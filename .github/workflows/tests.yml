@@ -1,0 +1,65 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"          # weekly: does the AnyLink patch still apply to its latest release?
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: offline tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover tests -v
+
+  anylink-v530:
+    name: AnyLink v5.3.0 patch tests
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      XBDSM_FIXTURES: ${{ github.workspace }}/fixtures
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: fetch AnyLink360 v5.3.0 (PeerPressure build) and check it
+        run: |
+          mkdir -p fixtures
+          gh release download v5.3.0 -R Tupapa2712/AnyLink360 -p AnyLink360_PeerPressure.xex -O fixtures/AnyLink360.xex
+          echo "c57176ae694e7b9d8cf397b82878998bc54ba87da38c7530a0c12a98c0fd629d  fixtures/AnyLink360.xex" | sha256sum -c
+      - run: python -m unittest discover tests -v
+
+  anylink-latest:
+    name: AnyLink latest release - patches still apply?
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: fetch the latest AnyLink360 release
+        run: |
+          gh release view -R Tupapa2712/AnyLink360 --json tagName -q .tagName
+          gh release download -R Tupapa2712/AnyLink360 -p AnyLink360_PeerPressure.xex -O latest.xex
+      - name: apply the patches
+        run: |
+          python -m xbdsm patch anylink-guitar latest.xex guitar.xex
+          python -m xbdsm patch anylink-inject guitar.xex inject.xex
+          python -m xbdsm check inject.xex
