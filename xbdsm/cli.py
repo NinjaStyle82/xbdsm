@@ -504,6 +504,23 @@ def cmd_remote(a, con, s):
                         print(f"  {k}: {v}")
                 except XbdmError as e:
                     print(f"  unavailable: {e}")
+        elif a.action == "dump-module":
+            from . import symbols
+            name = a.arg or "default.xex"
+            out = a.value or os.path.join(con.cfg.state_dir, "dumps", time.strftime("%Y%m%d-%H%M%S-")
+                                          + name.replace(".", "_") + ".bin")
+            os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+            meta = symbols.dump_module(
+                x, name, out, os.path.join(con.cfg.state_dir, "cache", "export-tables.json"),
+                progress=lambda d, t: print(f"\r  {d * 100 // max(t, 1)}%", end="", flush=True),
+                title=a.title)
+            named = sum(1 for t in meta["imports"] if t["name"])
+            print(f"\r{out}: {meta['size']:#x} bytes at {meta['base']:08X}, title {meta['title_id']}, "
+                  f"{len(meta['sections'])} sections, {meta['functions']} .pdata functions, "
+                  f"{len(meta['imports'])} import thunks ({named} named), "
+                  f"{len(meta['import_slots'])} import slots")
+            print(f"description: {os.path.splitext(out)[0]}.json  (load it in Ghidra: "
+                  "ghidra/XbdsmLoadDump.java)")
         elif a.action == "raw":
             print(x.cmd(a.arg))
 
@@ -607,6 +624,34 @@ def cmd_guitar_check(a, con, s):
     for r in bad:
         print(f"  FAIL {r[0]}: {r[2]}")
     return 1 if bad else 0
+
+
+def cmd_symbols(a, con, s):
+    """offline: build / check / summarize symbol files"""
+    import collections
+    import json as _json
+    from . import symbols
+    if a.action == "build":
+        with open(a.dump, "rb") as fh:
+            image = fh.read()
+        with open(os.path.splitext(a.dump)[0] + ".json", encoding="utf-8") as fh:
+            meta = _json.load(fh)
+        db = symbols.build_symbols(image, meta, a.game)
+        out = a.out or os.path.join("symbols", f"{meta.get('title_id') or 'unknown'}.json")
+        if os.path.exists(out):
+            old = symbols.load_symbols(out)
+            db = symbols.merge_symbols(old, db)
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        symbols.save_symbols(db, out)
+        print(f"{out}: {len(db['functions'])} functions")
+        a.dump = out
+    db = symbols.load_symbols(a.dump)
+    c = collections.Counter((f["source"], f["confidence"]) for f in db["functions"])
+    hashed = sum(1 for f in db["functions"] if f.get("fid"))
+    print(f"{db.get('game') or ''} {db.get('title_id')} {db.get('module')} "
+          f"{db.get('module_timestamp')}: {len(db['functions'])} functions, {hashed} with FID hashes")
+    for (src, conf), n in sorted(c.items(), key=lambda kv: symbols.SOURCES.index(kv[0][0])):
+        print(f"  {n:6}  {src} ({conf})")
 
 
 def cmd_games(a, con, s):
@@ -752,11 +797,18 @@ def main(argv=None):
     pg = sub.add_parser("plugins", help="list / add / remove plugins in pploader.ini (session only)")
     pg.add_argument("action", choices=["list", "add", "remove"])
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
+    sy = sub.add_parser("symbols", help="symbol databases for Ghidra: build one from a "
+                        "`remote dump-module` dump, or check / summarize one (offline)")
+    sy.add_argument("action", choices=["build", "check"])
+    sy.add_argument("dump", help="build: the dump's .bin (its .json beside it); check: a symbol file")
+    sy.add_argument("--out", help="build: symbol file (default symbols/<TITLEID>.json; merged "
+                    "if it exists, labels already there win)")
+    sy.add_argument("--game", help="build: the game's name, for the file")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "log", "gdb", "trace", "raw"])
-    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
+                                         "input-off", "fps", "log", "gdb", "trace", "dump-module", "raw"])
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
                     help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")
@@ -775,7 +827,8 @@ def main(argv=None):
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")
     rm.add_argument("--ms", type=int, default=120, help="press: hold time")
     rm.add_argument("--gap", type=int, default=400, help="press: time between presses")
-    rm.add_argument("value", nargs="?", help="search start/next, poke: the value")
+    rm.add_argument("value", nargs="?", help="search start/next, poke: the value; "
+                    "dump-module: output .bin (default ~/.xbdsm/dumps/)")
     rm.add_argument("--type", default="u32", choices=["u8", "u16", "u32", "s32", "f32"],
                     help="search/poke: value type (big-endian)")
     rm.add_argument("--range", help="search start: LO-HI hex addresses (default 40000000-90000000)")
@@ -783,6 +836,8 @@ def main(argv=None):
                     help="expect: largest difference that counts as a match (0-255)")
     rm.add_argument("--region", help="expect: compare only x,y,w,h of the reference")
     rm.add_argument("--timeout", type=float, default=30, help="expect: seconds to keep looking")
+    rm.add_argument("--title", help="dump-module: the game's title ID, for the description "
+                    "(xbdm doesn't say it for GOD games)")
 
     a = p.parse_args(argv)
     if a.cmd == "plugins" and a.action != "list" and not a.path:
@@ -797,9 +852,9 @@ def main(argv=None):
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
-        "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
-    offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
+    offline = a.cmd in ("check", "patch", "symbols") or (a.cmd == "games" and a.action == "verify-local")
     try:
         if offline:
             return handlers[a.cmd](a, None, None) or 0

@@ -20,3 +20,6 @@ xbdsm = "xbdsm.cli:main"
 
 [tool.setuptools]
 packages = ["xbdsm", "xbdsm.patches"]
+
+[tool.setuptools.package-data]
+xbdsm = ["data/*.json"]

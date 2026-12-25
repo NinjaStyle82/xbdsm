@@ -157,3 +157,24 @@ claude mcp add --scope user ghidra-mcp -- $HOME\tools\ghidra-mcp-bridge\Scripts\
 
 The bridge connects to whichever Ghidra is running with a program open; a new Claude Code
 session picks up the tools.
+
+### Symbol databases (Ghidra)
+
+`remote dump-module`, `symbols build` and the scripts in `ghidra/` were built and checked with
+Ghidra 12.2 and Java 25 (Temurin 25.0.5). The checked-in symbol files come from these builds
+(module timestamp and checksum as xbdm's `modules` reports them; `symbols check` and
+`XbdsmApplySymbols.java` compare the timestamp before applying by address):
+
+| Game | Title ID | Module | Timestamp | Symbol file |
+|---|---|---|---|---|
+| Guitar Hero III | 415607F7 | default.xex, check 0x00a6e966 | 4876A81A | `symbols/415607F7.json` |
+| Guitar Hero World Tour | 4156081A | default.xex | 48ED1A09 | `symbols/4156081A.json` |
+| Guitar Hero 5 | 41560840 | default.xex | 4A429FFB | `symbols/41560840.json` |
+
+Import names come from `xbdsm/data/x360_exports.json`, generated from
+[Xenia](https://github.com/xenia-project/xenia)'s `xboxkrnl_table.inc` and `xam_table.inc` at
+commit 95a5c3ee250f80c3b9d139658649d9ffb6db3eec (BSD 3-clause; the license text is in the file).
+
+Headless runs: a whole game needs more than the default 2 GB heap; set
+`$env:GHIDRA_HEADLESS_MAXMEM = "12G"` (8G was enough for GHWT and GH5) before `analyzeHeadless`.
+Ghidra holds a lock on an open project, so close the GUI (or use another project) first.

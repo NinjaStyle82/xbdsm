@@ -1,0 +1,10639 @@
+{
+"source": "xenia-project/xenia src/xenia/kernel/{xboxkrnl/xboxkrnl,xam/xam}_table.inc",
+"commit": "95a5c3ee250f80c3b9d139658649d9ffb6db3eec",
+"license": "BSD-3-Clause, Copyright (c) 2015, Ben Vanik. All rights reserved. (names only; see https://github.com/xenia-project/xenia/blob/master/LICENSE)",
+"modules": {
+"xboxkrnl.exe": {
+"1": [
+"DbgBreakPoint",
+"function"
+],
+"2": [
+"DbgBreakPointWithStatus",
+"function"
+],
+"3": [
+"DbgPrint",
+"function"
+],
+"4": [
+"DbgPrompt",
+"function"
+],
+"5": [
+"DumpGetRawDumpInfo",
+"function"
+],
+"6": [
+"DumpWriteDump",
+"function"
+],
+"7": [
+"ExAcquireReadWriteLockExclusive",
+"function"
+],
+"8": [
+"ExAcquireReadWriteLockShared",
+"function"
+],
+"9": [
+"ExAllocatePool",
+"function"
+],
+"10": [
+"ExAllocatePoolWithTag",
+"function"
+],
+"11": [
+"ExAllocatePoolTypeWithTag",
+"function"
+],
+"12": [
+"ExConsoleGameRegion",
+"variable"
+],
+"13": [
+"ExCreateThread",
+"function"
+],
+"14": [
+"ExEventObjectType",
+"variable"
+],
+"15": [
+"ExFreePool",
+"function"
+],
+"16": [
+"ExGetXConfigSetting",
+"function"
+],
+"17": [
+"ExInitializeReadWriteLock",
+"function"
+],
+"18": [
+"ExMutantObjectType",
+"variable"
+],
+"19": [
+"ExQueryPoolBlockSize",
+"function"
+],
+"20": [
+"ExRegisterThreadNotification",
+"function"
+],
+"21": [
+"ExRegisterTitleTerminateNotification",
+"function"
+],
+"22": [
+"ExReleaseReadWriteLock",
+"function"
+],
+"23": [
+"ExSemaphoreObjectType",
+"variable"
+],
+"24": [
+"ExSetXConfigSetting",
+"function"
+],
+"25": [
+"ExTerminateThread",
+"function"
+],
+"26": [
+"ExTerminateTitleProcess",
+"function"
+],
+"27": [
+"ExThreadObjectType",
+"variable"
+],
+"28": [
+"ExTimerObjectType",
+"variable"
+],
+"29": [
+"MmDoubleMapMemory",
+"function"
+],
+"30": [
+"MmUnmapMemory",
+"function"
+],
+"31": [
+"XeKeysGetConsoleCertificate",
+"function"
+],
+"32": [
+"FscGetCacheElementCount",
+"function"
+],
+"33": [
+"FscSetCacheElementCount",
+"function"
+],
+"34": [
+"HalGetCurrentAVPack",
+"function"
+],
+"35": [
+"HalGpioControl",
+"function"
+],
+"36": [
+"HalOpenCloseODDTray",
+"function"
+],
+"37": [
+"HalReadWritePCISpace",
+"function"
+],
+"38": [
+"HalRegisterPowerDownNotification",
+"function"
+],
+"39": [
+"HalRegisterSMCNotification",
+"function"
+],
+"40": [
+"HalReturnToFirmware",
+"function"
+],
+"41": [
+"HalSendSMCMessage",
+"function"
+],
+"42": [
+"HalSetAudioEnable",
+"function"
+],
+"43": [
+"InterlockedFlushSList",
+"function"
+],
+"44": [
+"InterlockedPopEntrySList",
+"function"
+],
+"45": [
+"InterlockedPushEntrySList",
+"function"
+],
+"46": [
+"IoAcquireDeviceObjectLock",
+"function"
+],
+"47": [
+"IoAllocateIrp",
+"function"
+],
+"48": [
+"IoBuildAsynchronousFsdRequest",
+"function"
+],
+"49": [
+"IoBuildDeviceIoControlRequest",
+"function"
+],
+"50": [
+"IoBuildSynchronousFsdRequest",
+"function"
+],
+"51": [
+"IoCallDriver",
+"function"
+],
+"52": [
+"IoCheckShareAccess",
+"function"
+],
+"53": [
+"IoCompleteRequest",
+"function"
+],
+"54": [
+"IoCompletionObjectType",
+"variable"
+],
+"55": [
+"IoCreateDevice",
+"function"
+],
+"56": [
+"IoCreateFile",
+"function"
+],
+"57": [
+"IoDeleteDevice",
+"function"
+],
+"58": [
+"IoDeviceObjectType",
+"variable"
+],
+"59": [
+"IoDismountVolume",
+"function"
+],
+"60": [
+"IoDismountVolumeByFileHandle",
+"function"
+],
+"61": [
+"IoDismountVolumeByName",
+"function"
+],
+"62": [
+"IoFileObjectType",
+"variable"
+],
+"63": [
+"IoFreeIrp",
+"function"
+],
+"64": [
+"IoInitializeIrp",
+"function"
+],
+"65": [
+"IoInvalidDeviceRequest",
+"function"
+],
+"66": [
+"ExSetBetaFeaturesEnabled",
+"function"
+],
+"67": [
+"IoQueueThreadIrp",
+"function"
+],
+"68": [
+"IoReleaseDeviceObjectLock",
+"function"
+],
+"69": [
+"IoRemoveShareAccess",
+"function"
+],
+"70": [
+"IoSetIoCompletion",
+"function"
+],
+"71": [
+"IoSetShareAccess",
+"function"
+],
+"72": [
+"IoStartNextPacket",
+"function"
+],
+"73": [
+"IoStartNextPacketByKey",
+"function"
+],
+"74": [
+"IoStartPacket",
+"function"
+],
+"75": [
+"IoSynchronousDeviceIoControlRequest",
+"function"
+],
+"76": [
+"IoSynchronousFsdRequest",
+"function"
+],
+"77": [
+"KeAcquireSpinLockAtRaisedIrql",
+"function"
+],
+"78": [
+"KeAlertResumeThread",
+"function"
+],
+"79": [
+"KeAlertThread",
+"function"
+],
+"80": [
+"KeBlowFuses",
+"function"
+],
+"81": [
+"KeBoostPriorityThread",
+"function"
+],
+"82": [
+"KeBugCheck",
+"function"
+],
+"83": [
+"KeBugCheckEx",
+"function"
+],
+"84": [
+"KeCancelTimer",
+"function"
+],
+"85": [
+"KeConnectInterrupt",
+"function"
+],
+"86": [
+"KeContextFromKframes",
+"function"
+],
+"87": [
+"KeContextToKframes",
+"function"
+],
+"88": [
+"KeCreateUserMode",
+"function"
+],
+"89": [
+"KeDebugMonitorData",
+"variable"
+],
+"90": [
+"KeDelayExecutionThread",
+"function"
+],
+"91": [
+"KeDeleteUserMode",
+"function"
+],
+"92": [
+"KeDisconnectInterrupt",
+"function"
+],
+"93": [
+"KeEnableFpuExceptions",
+"function"
+],
+"94": [
+"KeEnablePPUPerformanceMonitor",
+"function"
+],
+"95": [
+"KeEnterCriticalRegion",
+"function"
+],
+"96": [
+"KeEnterUserMode",
+"function"
+],
+"97": [
+"KeFlushCacheRange",
+"function"
+],
+"98": [
+"KeFlushCurrentEntireTb",
+"function"
+],
+"99": [
+"KeFlushEntireTb",
+"function"
+],
+"100": [
+"KeFlushUserModeCurrentTb",
+"function"
+],
+"101": [
+"KeFlushUserModeTb",
+"function"
+],
+"102": [
+"KeGetCurrentProcessType",
+"function"
+],
+"103": [
+"KeGetPMWRegister",
+"function"
+],
+"104": [
+"KeGetPRVRegister",
+"function"
+],
+"105": [
+"KeGetSocRegister",
+"function"
+],
+"106": [
+"KeGetSpecialPurposeRegister",
+"function"
+],
+"107": [
+"KeLockL2",
+"function"
+],
+"108": [
+"KeUnlockL2",
+"function"
+],
+"109": [
+"KeInitializeApc",
+"function"
+],
+"110": [
+"KeInitializeDeviceQueue",
+"function"
+],
+"111": [
+"KeInitializeDpc",
+"function"
+],
+"112": [
+"KeInitializeEvent",
+"function"
+],
+"113": [
+"KeInitializeInterrupt",
+"function"
+],
+"114": [
+"KeInitializeMutant",
+"function"
+],
+"115": [
+"KeInitializeQueue",
+"function"
+],
+"116": [
+"KeInitializeSemaphore",
+"function"
+],
+"117": [
+"KeInitializeTimerEx",
+"function"
+],
+"118": [
+"KeInsertByKeyDeviceQueue",
+"function"
+],
+"119": [
+"KeInsertDeviceQueue",
+"function"
+],
+"120": [
+"KeInsertHeadQueue",
+"function"
+],
+"121": [
+"KeInsertQueue",
+"function"
+],
+"122": [
+"KeInsertQueueApc",
+"function"
+],
+"123": [
+"KeInsertQueueDpc",
+"function"
+],
+"124": [
+"KeIpiGenericCall",
+"function"
+],
+"125": [
+"KeLeaveCriticalRegion",
+"function"
+],
+"126": [
+"KeLeaveUserMode",
+"function"
+],
+"127": [
+"KePulseEvent",
+"function"
+],
+"128": [
+"KeQueryBackgroundProcessors",
+"function"
+],
+"129": [
+"KeQueryBasePriorityThread",
+"function"
+],
+"130": [
+"KeQueryInterruptTime",
+"function"
+],
+"131": [
+"KeQueryPerformanceFrequency",
+"function"
+],
+"132": [
+"KeQuerySystemTime",
+"function"
+],
+"133": [
+"KeRaiseIrqlToDpcLevel",
+"function"
+],
+"134": [
+"KeRegisterDriverNotification",
+"function"
+],
+"135": [
+"KeReleaseMutant",
+"function"
+],
+"136": [
+"KeReleaseSemaphore",
+"function"
+],
+"137": [
+"KeReleaseSpinLockFromRaisedIrql",
+"function"
+],
+"138": [
+"KeRemoveByKeyDeviceQueue",
+"function"
+],
+"139": [
+"KeRemoveDeviceQueue",
+"function"
+],
+"140": [
+"KeRemoveEntryDeviceQueue",
+"function"
+],
+"141": [
+"KeRemoveQueue",
+"function"
+],
+"142": [
+"KeRemoveQueueDpc",
+"function"
+],
+"143": [
+"KeResetEvent",
+"function"
+],
+"144": [
+"KeRestoreFloatingPointState",
+"function"
+],
+"145": [
+"KeRestoreVectorUnitState",
+"function"
+],
+"146": [
+"KeResumeThread",
+"function"
+],
+"147": [
+"KeRetireDpcList",
+"function"
+],
+"148": [
+"KeRundownQueue",
+"function"
+],
+"149": [
+"KeSaveFloatingPointState",
+"function"
+],
+"150": [
+"KeSaveVectorUnitState",
+"function"
+],
+"151": [
+"KeSetAffinityThread",
+"function"
+],
+"152": [
+"KeSetBackgroundProcessors",
+"function"
+],
+"153": [
+"KeSetBasePriorityThread",
+"function"
+],
+"154": [
+"KeSetCurrentProcessType",
+"function"
+],
+"155": [
+"KeSetCurrentStackPointers",
+"function"
+],
+"156": [
+"KeSetDisableBoostThread",
+"function"
+],
+"157": [
+"KeSetEvent",
+"function"
+],
+"158": [
+"KeSetEventBoostPriority",
+"function"
+],
+"159": [
+"KeSetPMWRegister",
+"function"
+],
+"160": [
+"KeSetPowerMode",
+"function"
+],
+"161": [
+"KeSetPRVRegister",
+"function"
+],
+"162": [
+"KeSetPriorityClassThread",
+"function"
+],
+"163": [
+"KeSetPriorityThread",
+"function"
+],
+"164": [
+"KeSetSocRegister",
+"function"
+],
+"165": [
+"KeSetSpecialPurposeRegister",
+"function"
+],
+"166": [
+"KeSetTimer",
+"function"
+],
+"167": [
+"KeSetTimerEx",
+"function"
+],
+"168": [
+"KeStallExecutionProcessor",
+"function"
+],
+"169": [
+"KeSuspendThread",
+"function"
+],
+"170": [
+"KeSweepDcacheRange",
+"function"
+],
+"171": [
+"KeSweepIcacheRange",
+"function"
+],
+"172": [
+"KeTestAlertThread",
+"function"
+],
+"173": [
+"KeTimeStampBundle",
+"variable"
+],
+"174": [
+"KeTryToAcquireSpinLockAtRaisedIrql",
+"function"
+],
+"175": [
+"KeWaitForMultipleObjects",
+"function"
+],
+"176": [
+"KeWaitForSingleObject",
+"function"
+],
+"177": [
+"KfAcquireSpinLock",
+"function"
+],
+"178": [
+"KfRaiseIrql",
+"function"
+],
+"179": [
+"KfLowerIrql",
+"function"
+],
+"180": [
+"KfReleaseSpinLock",
+"function"
+],
+"181": [
+"KiBugCheckData",
+"variable"
+],
+"182": [
+"LDICreateDecompression",
+"function"
+],
+"183": [
+"LDIDecompress",
+"function"
+],
+"184": [
+"LDIDestroyDecompression",
+"function"
+],
+"185": [
+"MmAllocatePhysicalMemory",
+"function"
+],
+"186": [
+"MmAllocatePhysicalMemoryEx",
+"function"
+],
+"187": [
+"MmCreateKernelStack",
+"function"
+],
+"188": [
+"MmDeleteKernelStack",
+"function"
+],
+"189": [
+"MmFreePhysicalMemory",
+"function"
+],
+"190": [
+"MmGetPhysicalAddress",
+"function"
+],
+"191": [
+"MmIsAddressValid",
+"function"
+],
+"192": [
+"MmLockAndMapSegmentArray",
+"function"
+],
+"193": [
+"MmLockUnlockBufferPages",
+"function"
+],
+"194": [
+"MmMapIoSpace",
+"function"
+],
+"195": [
+"MmPersistPhysicalMemoryAllocation",
+"function"
+],
+"196": [
+"MmQueryAddressProtect",
+"function"
+],
+"197": [
+"MmQueryAllocationSize",
+"function"
+],
+"198": [
+"MmQueryStatistics",
+"function"
+],
+"199": [
+"MmSetAddressProtect",
+"function"
+],
+"200": [
+"MmSplitPhysicalMemoryAllocation",
+"function"
+],
+"201": [
+"MmUnlockAndUnmapSegmentArray",
+"function"
+],
+"202": [
+"MmUnmapIoSpace",
+"function"
+],
+"203": [
+"Nls844UnicodeCaseTable",
+"variable"
+],
+"204": [
+"NtAllocateVirtualMemory",
+"function"
+],
+"205": [
+"NtCancelTimer",
+"function"
+],
+"206": [
+"NtClearEvent",
+"function"
+],
+"207": [
+"NtClose",
+"function"
+],
+"208": [
+"NtCreateDirectoryObject",
+"function"
+],
+"209": [
+"NtCreateEvent",
+"function"
+],
+"210": [
+"NtCreateFile",
+"function"
+],
+"211": [
+"NtCreateIoCompletion",
+"function"
+],
+"212": [
+"NtCreateMutant",
+"function"
+],
+"213": [
+"NtCreateSemaphore",
+"function"
+],
+"214": [
+"NtCreateSymbolicLinkObject",
+"function"
+],
+"215": [
+"NtCreateTimer",
+"function"
+],
+"216": [
+"NtDeleteFile",
+"function"
+],
+"217": [
+"NtDeviceIoControlFile",
+"function"
+],
+"218": [
+"NtDuplicateObject",
+"function"
+],
+"219": [
+"NtFlushBuffersFile",
+"function"
+],
+"220": [
+"NtFreeVirtualMemory",
+"function"
+],
+"221": [
+"NtMakeTemporaryObject",
+"function"
+],
+"222": [
+"NtOpenDirectoryObject",
+"function"
+],
+"223": [
+"NtOpenFile",
+"function"
+],
+"224": [
+"NtOpenSymbolicLinkObject",
+"function"
+],
+"225": [
+"NtProtectVirtualMemory",
+"function"
+],
+"226": [
+"NtPulseEvent",
+"function"
+],
+"227": [
+"NtQueueApcThread",
+"function"
+],
+"228": [
+"NtQueryDirectoryFile",
+"function"
+],
+"229": [
+"NtQueryDirectoryObject",
+"function"
+],
+"230": [
+"NtQueryEvent",
+"function"
+],
+"231": [
+"NtQueryFullAttributesFile",
+"function"
+],
+"232": [
+"NtQueryInformationFile",
+"function"
+],
+"233": [
+"NtQueryIoCompletion",
+"function"
+],
+"234": [
+"NtQueryMutant",
+"function"
+],
+"235": [
+"NtQuerySemaphore",
+"function"
+],
+"236": [
+"NtQuerySymbolicLinkObject",
+"function"
+],
+"237": [
+"NtQueryTimer",
+"function"
+],
+"238": [
+"NtQueryVirtualMemory",
+"function"
+],
+"239": [
+"NtQueryVolumeInformationFile",
+"function"
+],
+"240": [
+"NtReadFile",
+"function"
+],
+"241": [
+"NtReadFileScatter",
+"function"
+],
+"242": [
+"NtReleaseMutant",
+"function"
+],
+"243": [
+"NtReleaseSemaphore",
+"function"
+],
+"244": [
+"NtRemoveIoCompletion",
+"function"
+],
+"245": [
+"NtResumeThread",
+"function"
+],
+"246": [
+"NtSetEvent",
+"function"
+],
+"247": [
+"NtSetInformationFile",
+"function"
+],
+"248": [
+"NtSetIoCompletion",
+"function"
+],
+"249": [
+"NtSetSystemTime",
+"function"
+],
+"250": [
+"NtSetTimerEx",
+"function"
+],
+"251": [
+"NtSignalAndWaitForSingleObjectEx",
+"function"
+],
+"252": [
+"NtSuspendThread",
+"function"
+],
+"253": [
+"NtWaitForSingleObjectEx",
+"function"
+],
+"254": [
+"NtWaitForMultipleObjectsEx",
+"function"
+],
+"255": [
+"NtWriteFile",
+"function"
+],
+"256": [
+"NtWriteFileGather",
+"function"
+],
+"257": [
+"NtYieldExecution",
+"function"
+],
+"258": [
+"ObCreateObject",
+"function"
+],
+"259": [
+"ObCreateSymbolicLink",
+"function"
+],
+"260": [
+"ObDeleteSymbolicLink",
+"function"
+],
+"261": [
+"ObDereferenceObject",
+"function"
+],
+"262": [
+"ObDirectoryObjectType",
+"variable"
+],
+"263": [
+"ObGetWaitableObject",
+"function"
+],
+"264": [
+"ObInsertObject",
+"function"
+],
+"265": [
+"ObIsTitleObject",
+"function"
+],
+"266": [
+"ObLookupAnyThreadByThreadId",
+"function"
+],
+"267": [
+"ObLookupThreadByThreadId",
+"function"
+],
+"268": [
+"ObMakeTemporaryObject",
+"function"
+],
+"269": [
+"ObOpenObjectByName",
+"function"
+],
+"270": [
+"ObOpenObjectByPointer",
+"function"
+],
+"271": [
+"ObReferenceObject",
+"function"
+],
+"272": [
+"ObReferenceObjectByHandle",
+"function"
+],
+"273": [
+"ObReferenceObjectByName",
+"function"
+],
+"274": [
+"ObSymbolicLinkObjectType",
+"variable"
+],
+"275": [
+"ObTranslateSymbolicLink",
+"function"
+],
+"276": [
+"RtlAnsiStringToUnicodeString",
+"function"
+],
+"277": [
+"RtlAppendStringToString",
+"function"
+],
+"278": [
+"RtlAppendUnicodeStringToString",
+"function"
+],
+"279": [
+"RtlAppendUnicodeToString",
+"function"
+],
+"280": [
+"RtlAssert",
+"function"
+],
+"281": [
+"RtlCaptureContext",
+"function"
+],
+"282": [
+"RtlCompareMemory",
+"function"
+],
+"283": [
+"RtlCompareMemoryUlong",
+"function"
+],
+"284": [
+"RtlCompareString",
+"function"
+],
+"285": [
+"RtlCompareStringN",
+"function"
+],
+"286": [
+"RtlCompareUnicodeString",
+"function"
+],
+"287": [
+"RtlCompareUnicodeStringN",
+"function"
+],
+"288": [
+"RtlCompareUtf8ToUnicode",
+"function"
+],
+"289": [
+"RtlCopyString",
+"function"
+],
+"290": [
+"RtlCopyUnicodeString",
+"function"
+],
+"291": [
+"RtlCreateUnicodeString",
+"function"
+],
+"292": [
+"RtlDowncaseUnicodeChar",
+"function"
+],
+"293": [
+"RtlEnterCriticalSection",
+"function"
+],
+"294": [
+"RtlFillMemoryUlong",
+"function"
+],
+"295": [
+"RtlFreeAnsiString",
+"function"
+],
+"296": [
+"RtlFreeUnicodeString",
+"function"
+],
+"297": [
+"RtlGetCallersAddress",
+"function"
+],
+"298": [
+"RtlGetStackLimits",
+"function"
+],
+"299": [
+"RtlImageXexHeaderField",
+"function"
+],
+"300": [
+"RtlInitAnsiString",
+"function"
+],
+"301": [
+"RtlInitUnicodeString",
+"function"
+],
+"302": [
+"RtlInitializeCriticalSection",
+"function"
+],
+"303": [
+"RtlInitializeCriticalSectionAndSpinCount",
+"function"
+],
+"304": [
+"RtlLeaveCriticalSection",
+"function"
+],
+"305": [
+"RtlLookupFunctionEntry",
+"function"
+],
+"306": [
+"RtlLowerChar",
+"function"
+],
+"307": [
+"RtlMultiByteToUnicodeN",
+"function"
+],
+"308": [
+"RtlMultiByteToUnicodeSize",
+"function"
+],
+"309": [
+"RtlNtStatusToDosError",
+"function"
+],
+"310": [
+"RtlRaiseException",
+"function"
+],
+"311": [
+"RtlRaiseStatus",
+"function"
+],
+"312": [
+"RtlRip",
+"function"
+],
+"313": [
+"_scprintf",
+"function"
+],
+"314": [
+"_snprintf",
+"function"
+],
+"315": [
+"sprintf",
+"function"
+],
+"316": [
+"_scwprintf",
+"function"
+],
+"317": [
+"_snwprintf",
+"function"
+],
+"318": [
+"swprintf",
+"function"
+],
+"319": [
+"RtlTimeFieldsToTime",
+"function"
+],
+"320": [
+"RtlTimeToTimeFields",
+"function"
+],
+"321": [
+"RtlTryEnterCriticalSection",
+"function"
+],
+"322": [
+"RtlUnicodeStringToAnsiString",
+"function"
+],
+"323": [
+"RtlUnicodeToMultiByteN",
+"function"
+],
+"324": [
+"RtlUnicodeToMultiByteSize",
+"function"
+],
+"325": [
+"RtlUnicodeToUtf8",
+"function"
+],
+"326": [
+"RtlUnicodeToUtf8Size",
+"function"
+],
+"327": [
+"RtlUnwind",
+"function"
+],
+"328": [
+"RtlUnwind2",
+"function"
+],
+"329": [
+"RtlUpcaseUnicodeChar",
+"function"
+],
+"330": [
+"RtlUpperChar",
+"function"
+],
+"331": [
+"RtlVirtualUnwind",
+"function"
+],
+"332": [
+"_vscprintf",
+"function"
+],
+"333": [
+"_vsnprintf",
+"function"
+],
+"334": [
+"vsprintf",
+"function"
+],
+"335": [
+"_vscwprintf",
+"function"
+],
+"336": [
+"_vsnwprintf",
+"function"
+],
+"337": [
+"vswprintf",
+"function"
+],
+"338": [
+"KeTlsAlloc",
+"function"
+],
+"339": [
+"KeTlsFree",
+"function"
+],
+"340": [
+"KeTlsGetValue",
+"function"
+],
+"341": [
+"KeTlsSetValue",
+"function"
+],
+"342": [
+"XboxHardwareInfo",
+"variable"
+],
+"343": [
+"XboxKrnlBaseVersion",
+"variable"
+],
+"344": [
+"XboxKrnlVersion",
+"variable"
+],
+"345": [
+"XeCryptAesKey",
+"function"
+],
+"346": [
+"XeCryptAesEcb",
+"function"
+],
+"347": [
+"XeCryptAesCbc",
+"function"
+],
+"348": [
+"XeCryptBnDwLeDhEqualBase",
+"function"
+],
+"349": [
+"XeCryptBnDwLeDhInvalBase",
+"function"
+],
+"350": [
+"XeCryptBnDwLeDhModExp",
+"function"
+],
+"351": [
+"XeCryptBnDw_Copy",
+"function"
+],
+"352": [
+"XeCryptBnDw_SwapLeBe",
+"function"
+],
+"353": [
+"XeCryptBnDw_Zero",
+"function"
+],
+"354": [
+"XeCryptBnDwLePkcs1Format",
+"function"
+],
+"355": [
+"XeCryptBnDwLePkcs1Verify",
+"function"
+],
+"356": [
+"XeCryptBnQwBeSigCreate",
+"function"
+],
+"357": [
+"XeCryptBnQwBeSigFormat",
+"function"
+],
+"358": [
+"XeCryptBnQwBeSigVerify",
+"function"
+],
+"359": [
+"XeCryptBnQwNeModExp",
+"function"
+],
+"360": [
+"XeCryptBnQwNeModExpRoot",
+"function"
+],
+"361": [
+"XeCryptBnQwNeModInv",
+"function"
+],
+"362": [
+"XeCryptBnQwNeModMul",
+"function"
+],
+"363": [
+"XeCryptBnQwNeRsaKeyGen",
+"function"
+],
+"364": [
+"XeCryptBnQwNeRsaPrvCrypt",
+"function"
+],
+"365": [
+"XeCryptBnQwNeRsaPubCrypt",
+"function"
+],
+"366": [
+"XeCryptBnQw_Copy",
+"function"
+],
+"367": [
+"XeCryptBnQw_SwapDwQw",
+"function"
+],
+"368": [
+"XeCryptBnQw_SwapDwQwLeBe",
+"function"
+],
+"369": [
+"XeCryptBnQw_SwapLeBe",
+"function"
+],
+"370": [
+"XeCryptBnQw_Zero",
+"function"
+],
+"371": [
+"XeCryptChainAndSumMac",
+"function"
+],
+"372": [
+"XeCryptDesParity",
+"function"
+],
+"373": [
+"XeCryptDesKey",
+"function"
+],
+"374": [
+"XeCryptDesEcb",
+"function"
+],
+"375": [
+"XeCryptDesCbc",
+"function"
+],
+"376": [
+"XeCryptDes3Key",
+"function"
+],
+"377": [
+"XeCryptDes3Ecb",
+"function"
+],
+"378": [
+"XeCryptDes3Cbc",
+"function"
+],
+"379": [
+"XeCryptHmacMd5Init",
+"function"
+],
+"380": [
+"XeCryptHmacMd5Update",
+"function"
+],
+"381": [
+"XeCryptHmacMd5Final",
+"function"
+],
+"382": [
+"XeCryptHmacMd5",
+"function"
+],
+"383": [
+"XeCryptHmacShaInit",
+"function"
+],
+"384": [
+"XeCryptHmacShaUpdate",
+"function"
+],
+"385": [
+"XeCryptHmacShaFinal",
+"function"
+],
+"386": [
+"XeCryptHmacSha",
+"function"
+],
+"387": [
+"XeCryptHmacShaVerify",
+"function"
+],
+"388": [
+"XeCryptMd5Init",
+"function"
+],
+"389": [
+"XeCryptMd5Update",
+"function"
+],
+"390": [
+"XeCryptMd5Final",
+"function"
+],
+"391": [
+"XeCryptMd5",
+"function"
+],
+"392": [
+"XeCryptParveEcb",
+"function"
+],
+"393": [
+"XeCryptParveCbcMac",
+"function"
+],
+"394": [
+"XeCryptRandom",
+"function"
+],
+"395": [
+"XeCryptRc4Key",
+"function"
+],
+"396": [
+"XeCryptRc4Ecb",
+"function"
+],
+"397": [
+"XeCryptRc4",
+"function"
+],
+"398": [
+"XeCryptRotSumSha",
+"function"
+],
+"399": [
+"XeCryptShaInit",
+"function"
+],
+"400": [
+"XeCryptShaUpdate",
+"function"
+],
+"401": [
+"XeCryptShaFinal",
+"function"
+],
+"402": [
+"XeCryptSha",
+"function"
+],
+"403": [
+"XexExecutableModuleHandle",
+"variable"
+],
+"404": [
+"XexCheckExecutablePrivilege",
+"function"
+],
+"405": [
+"XexGetModuleHandle",
+"function"
+],
+"406": [
+"XexGetModuleSection",
+"function"
+],
+"407": [
+"XexGetProcedureAddress",
+"function"
+],
+"408": [
+"XexLoadExecutable",
+"function"
+],
+"409": [
+"XexLoadImage",
+"function"
+],
+"410": [
+"XexLoadImageFromMemory",
+"function"
+],
+"411": [
+"XexLoadImageHeaders",
+"function"
+],
+"412": [
+"XexPcToFileHeader",
+"function"
+],
+"413": [
+"KiApcNormalRoutineNop_",
+"function"
+],
+"414": [
+"XexRegisterPatchDescriptor",
+"function"
+],
+"415": [
+"XexSendDeferredNotifications",
+"function"
+],
+"416": [
+"XexStartExecutable",
+"function"
+],
+"417": [
+"XexUnloadImage",
+"function"
+],
+"418": [
+"XexUnloadImageAndExitThread",
+"function"
+],
+"419": [
+"XexUnloadTitleModules",
+"function"
+],
+"420": [
+"XexVerifyImageHeaders",
+"function"
+],
+"421": [
+"__C_specific_handler",
+"function"
+],
+"422": [
+"DbgLoadImageSymbols",
+"function"
+],
+"423": [
+"DbgUnLoadImageSymbols",
+"function"
+],
+"424": [
+"RtlImageDirectoryEntryToData",
+"function"
+],
+"425": [
+"RtlImageNtHeader",
+"function"
+],
+"426": [
+"ExDebugMonitorService",
+"function"
+],
+"427": [
+"MmDbgReadCheck",
+"function"
+],
+"428": [
+"MmDbgReleaseAddress",
+"function"
+],
+"429": [
+"MmDbgWriteCheck",
+"function"
+],
+"430": [
+"ExLoadedCommandLine",
+"variable"
+],
+"431": [
+"ExLoadedImageName",
+"variable"
+],
+"432": [
+"VdBlockUntilGUIIdle",
+"function"
+],
+"433": [
+"VdCallGraphicsNotificationRoutines",
+"function"
+],
+"434": [
+"VdDisplayFatalError",
+"function"
+],
+"435": [
+"VdEnableClosedCaption",
+"function"
+],
+"436": [
+"VdEnableDisableClockGating",
+"function"
+],
+"437": [
+"VdEnableDisablePowerSavingMode",
+"function"
+],
+"438": [
+"VdEnableRingBufferRPtrWriteBack",
+"function"
+],
+"439": [
+"VdGenerateGPUCSCCoefficients",
+"function"
+],
+"440": [
+"VdGetClosedCaptionReadyStatus",
+"function"
+],
+"441": [
+"VdGetCurrentDisplayGamma",
+"function"
+],
+"442": [
+"VdGetCurrentDisplayInformation",
+"function"
+],
+"443": [
+"VdGetDisplayModeOverride",
+"function"
+],
+"444": [
+"VdGetGraphicsAsicID",
+"function"
+],
+"445": [
+"VdGetSystemCommandBuffer",
+"function"
+],
+"446": [
+"VdGlobalDevice",
+"variable"
+],
+"447": [
+"VdGlobalXamDevice",
+"variable"
+],
+"448": [
+"VdGpuClockInMHz",
+"variable"
+],
+"449": [
+"VdHSIOCalibrationLock",
+"variable"
+],
+"450": [
+"VdInitializeEngines",
+"function"
+],
+"451": [
+"VdInitializeRingBuffer",
+"function"
+],
+"452": [
+"VdInitializeScaler",
+"function"
+],
+"453": [
+"VdInitializeScalerCommandBuffer",
+"function"
+],
+"454": [
+"VdIsHSIOTrainingSucceeded",
+"function"
+],
+"455": [
+"VdPersistDisplay",
+"function"
+],
+"456": [
+"VdQuerySystemCommandBuffer",
+"function"
+],
+"457": [
+"VdQueryVideoFlags",
+"function"
+],
+"458": [
+"VdQueryVideoMode",
+"function"
+],
+"459": [
+"VdReadDVERegisterUlong",
+"function"
+],
+"460": [
+"VdReadWriteHSIOCalibrationFlag",
+"function"
+],
+"461": [
+"VdRegisterGraphicsNotification",
+"function"
+],
+"462": [
+"VdRegisterXamGraphicsNotification",
+"function"
+],
+"463": [
+"VdSendClosedCaptionData",
+"function"
+],
+"464": [
+"VdSetCGMSOption",
+"function"
+],
+"465": [
+"VdSetColorProfileAdjustment",
+"function"
+],
+"466": [
+"VdSetCscMatricesOverride",
+"function"
+],
+"467": [
+"VdSetDisplayMode",
+"function"
+],
+"468": [
+"VdSetDisplayModeOverride",
+"function"
+],
+"469": [
+"VdSetGraphicsInterruptCallback",
+"function"
+],
+"470": [
+"VdSetHDCPOption",
+"function"
+],
+"471": [
+"VdSetMacrovisionOption",
+"function"
+],
+"472": [
+"VdSetSystemCommandBuffer",
+"function"
+],
+"473": [
+"VdSetSystemCommandBufferGpuIdentifierAddress",
+"function"
+],
+"474": [
+"VdSetWSSData",
+"function"
+],
+"475": [
+"VdSetWSSOption",
+"function"
+],
+"476": [
+"VdShutdownEngines",
+"function"
+],
+"477": [
+"VdTurnDisplayOff",
+"function"
+],
+"478": [
+"VdTurnDisplayOn",
+"function"
+],
+"479": [
+"KiApcNormalRoutineNop",
+"function"
+],
+"480": [
+"VdWriteDVERegisterUlong",
+"function"
+],
+"481": [
+"XVoicedHeadsetPresent",
+"function"
+],
+"482": [
+"XVoicedSubmitPacket",
+"function"
+],
+"483": [
+"XVoicedClose",
+"function"
+],
+"484": [
+"XVoicedActivate",
+"function"
+],
+"485": [
+"XInputdGetCapabilities",
+"function"
+],
+"486": [
+"XInputdReadState",
+"function"
+],
+"487": [
+"XInputdWriteState",
+"function"
+],
+"488": [
+"XInputdNotify",
+"function"
+],
+"489": [
+"XInputdRawState",
+"function"
+],
+"490": [
+"HidGetCapabilities",
+"function"
+],
+"491": [
+"HidReadKeys",
+"function"
+],
+"492": [
+"XInputdGetDeviceStats",
+"function"
+],
+"493": [
+"XInputdResetDevice",
+"function"
+],
+"494": [
+"XInputdSetRingOfLight",
+"function"
+],
+"495": [
+"XInputdSetRFPowerMode",
+"function"
+],
+"496": [
+"XInputdSetRadioFrequency",
+"function"
+],
+"497": [
+"HidGetLastInputTime",
+"function"
+],
+"498": [
+"XAudioRenderDriverInitialize",
+"function"
+],
+"499": [
+"XAudioRegisterRenderDriverClient",
+"function"
+],
+"500": [
+"XAudioUnregisterRenderDriverClient",
+"function"
+],
+"501": [
+"XAudioSubmitRenderDriverFrame",
+"function"
+],
+"502": [
+"XAudioRenderDriverLock",
+"function"
+],
+"503": [
+"XAudioGetVoiceCategoryVolumeChangeMask",
+"function"
+],
+"504": [
+"XAudioGetVoiceCategoryVolume",
+"function"
+],
+"505": [
+"XAudioSetVoiceCategoryVolume",
+"function"
+],
+"506": [
+"XAudioBeginDigitalBypassMode",
+"function"
+],
+"507": [
+"XAudioEndDigitalBypassMode",
+"function"
+],
+"508": [
+"XAudioSubmitDigitalPacket",
+"function"
+],
+"509": [
+"XAudioQueryDriverPerformance",
+"function"
+],
+"510": [
+"XAudioGetRenderDriverThread",
+"function"
+],
+"511": [
+"XAudioGetSpeakerConfig",
+"function"
+],
+"512": [
+"XAudioSetSpeakerConfig",
+"function"
+],
+"513": [
+"NicSetUnicastAddress",
+"function"
+],
+"514": [
+"NicAttach",
+"function"
+],
+"515": [
+"NicDetach",
+"function"
+],
+"516": [
+"NicXmit",
+"function"
+],
+"517": [
+"NicUpdateMcastMembership",
+"function"
+],
+"518": [
+"NicFlushXmitQueue",
+"function"
+],
+"519": [
+"NicShutdown",
+"function"
+],
+"520": [
+"NicGetLinkState",
+"function"
+],
+"521": [
+"NicGetStats",
+"function"
+],
+"522": [
+"NicGetOpt",
+"function"
+],
+"523": [
+"NicSetOpt",
+"function"
+],
+"524": [
+"DrvSetSysReqCallback",
+"function"
+],
+"525": [
+"DrvSetUserBindingCallback",
+"function"
+],
+"526": [
+"DrvSetContentStorageCallback",
+"function"
+],
+"527": [
+"DrvSetAutobind",
+"function"
+],
+"528": [
+"DrvGetContentStorageNotification",
+"function"
+],
+"529": [
+"MtpdBeginTransaction",
+"function"
+],
+"530": [
+"MtpdCancelTransaction",
+"function"
+],
+"531": [
+"MtpdEndTransaction",
+"function"
+],
+"532": [
+"MtpdGetCurrentDevices",
+"function"
+],
+"533": [
+"MtpdReadData",
+"function"
+],
+"534": [
+"MtpdReadEvent",
+"function"
+],
+"535": [
+"MtpdResetDevice",
+"function"
+],
+"536": [
+"MtpdSendData",
+"function"
+],
+"537": [
+"MtpdVerifyProximity",
+"function"
+],
+"538": [
+"XUsbcamSetCaptureMode",
+"function"
+],
+"539": [
+"XUsbcamGetConfig",
+"function"
+],
+"540": [
+"XUsbcamSetConfig",
+"function"
+],
+"541": [
+"XUsbcamGetState",
+"function"
+],
+"542": [
+"XUsbcamReadFrame",
+"function"
+],
+"543": [
+"XUsbcamSnapshot",
+"function"
+],
+"544": [
+"XUsbcamSetView",
+"function"
+],
+"545": [
+"XUsbcamGetView",
+"function"
+],
+"546": [
+"XUsbcamCreate",
+"function"
+],
+"547": [
+"XUsbcamDestroy",
+"function"
+],
+"548": [
+"XMACreateContext",
+"function"
+],
+"549": [
+"XMAInitializeContext",
+"function"
+],
+"550": [
+"XMAReleaseContext",
+"function"
+],
+"551": [
+"XMAEnableContext",
+"function"
+],
+"552": [
+"XMADisableContext",
+"function"
+],
+"553": [
+"XMAGetOutputBufferWriteOffset",
+"function"
+],
+"554": [
+"XMASetOutputBufferReadOffset",
+"function"
+],
+"555": [
+"XMAGetOutputBufferReadOffset",
+"function"
+],
+"556": [
+"XMASetOutputBufferValid",
+"function"
+],
+"557": [
+"XMAIsOutputBufferValid",
+"function"
+],
+"558": [
+"XMASetInputBuffer0Valid",
+"function"
+],
+"559": [
+"XMAIsInputBuffer0Valid",
+"function"
+],
+"560": [
+"XMASetInputBuffer1Valid",
+"function"
+],
+"561": [
+"XMAIsInputBuffer1Valid",
+"function"
+],
+"562": [
+"XMASetInputBuffer0",
+"function"
+],
+"563": [
+"XMASetInputBuffer1",
+"function"
+],
+"564": [
+"XMAGetPacketMetadata",
+"function"
+],
+"565": [
+"XMABlockWhileInUse",
+"function"
+],
+"566": [
+"XMASetLoopData",
+"function"
+],
+"567": [
+"XMASetInputBufferReadOffset",
+"function"
+],
+"568": [
+"XMAGetInputBufferReadOffset",
+"function"
+],
+"569": [
+"ExIsBetaFeatureEnabled",
+"function"
+],
+"570": [
+"XeKeysGetFactoryChallenge",
+"function"
+],
+"571": [
+"XeKeysSetFactoryResponse",
+"function"
+],
+"572": [
+"XeKeysInitializeFuses",
+"function"
+],
+"573": [
+"XeKeysSaveBootLoader",
+"function"
+],
+"574": [
+"XeKeysSaveKeyVault",
+"function"
+],
+"575": [
+"XeKeysGetStatus",
+"function"
+],
+"576": [
+"XeKeysGeneratePrivateKey",
+"function"
+],
+"577": [
+"XeKeysGetKeyProperties",
+"function"
+],
+"578": [
+"XeKeysSetKey",
+"function"
+],
+"579": [
+"XeKeysGenerateRandomKey",
+"function"
+],
+"580": [
+"XeKeysGetKey",
+"function"
+],
+"581": [
+"XeKeysGetDigest",
+"function"
+],
+"582": [
+"XeKeysGetConsoleID",
+"function"
+],
+"583": [
+"XeKeysGetConsoleType",
+"function"
+],
+"584": [
+"XeKeysQwNeRsaPrvCrypt",
+"function"
+],
+"585": [
+"XeKeysHmacSha",
+"function"
+],
+"586": [
+"XInputdPassThroughRFCommand",
+"function"
+],
+"587": [
+"XeKeysAesCbc",
+"function"
+],
+"588": [
+"XeKeysDes2Cbc",
+"function"
+],
+"589": [
+"XeKeysDesCbc",
+"function"
+],
+"590": [
+"XeKeysObscureKey",
+"function"
+],
+"591": [
+"XeKeysHmacShaUsingKey",
+"function"
+],
+"592": [
+"XeKeysSaveBootLoaderEx",
+"function"
+],
+"593": [
+"XeKeysAesCbcUsingKey",
+"function"
+],
+"594": [
+"XeKeysDes2CbcUsingKey",
+"function"
+],
+"595": [
+"XeKeysDesCbcUsingKey",
+"function"
+],
+"596": [
+"XeKeysObfuscate",
+"function"
+],
+"597": [
+"XeKeysUnObfuscate",
+"function"
+],
+"598": [
+"XeKeysConsolePrivateKeySign",
+"function"
+],
+"599": [
+"XeKeysConsoleSignatureVerification",
+"function"
+],
+"600": [
+"XeKeysVerifyRSASignature",
+"function"
+],
+"601": [
+"StfsCreateDevice",
+"function"
+],
+"602": [
+"StfsControlDevice",
+"function"
+],
+"603": [
+"VdSwap",
+"function"
+],
+"604": [
+"HalFsbInterruptCount",
+"variable"
+],
+"605": [
+"XeKeysSaveSystemUpdate",
+"function"
+],
+"606": [
+"XeKeysLockSystemUpdate",
+"function"
+],
+"607": [
+"XeKeysExecute",
+"function"
+],
+"608": [
+"XeKeysGetVersions",
+"function"
+],
+"609": [
+"XInputdPowerDownDevice",
+"function"
+],
+"610": [
+"AniBlockOnAnimation",
+"function"
+],
+"611": [
+"AniTerminateAnimation",
+"function"
+],
+"612": [
+"XUsbcamReset",
+"function"
+],
+"613": [
+"AniSetLogo",
+"function"
+],
+"614": [
+"KeCertMonitorData",
+"variable"
+],
+"615": [
+"HalIsExecutingPowerDownDpc",
+"function"
+],
+"616": [
+"VdInitializeEDRAM",
+"function"
+],
+"617": [
+"VdRetrainEDRAM",
+"function"
+],
+"618": [
+"VdRetrainEDRAMWorker",
+"function"
+],
+"619": [
+"VdHSIOTrainCount",
+"variable"
+],
+"620": [
+"HalGetPowerUpCause",
+"function"
+],
+"621": [
+"VdHSIOTrainingStatus",
+"variable"
+],
+"622": [
+"RgcBindInfo",
+"variable"
+],
+"623": [
+"VdReadEEDIDBlock",
+"function"
+],
+"624": [
+"VdEnumerateVideoModes",
+"function"
+],
+"625": [
+"VdEnableHDCP",
+"function"
+],
+"626": [
+"VdRegisterHDCPNotification",
+"function"
+],
+"627": [
+"HidReadMouseChanges",
+"function"
+],
+"628": [
+"DumpSetCollectionFacility",
+"function"
+],
+"629": [
+"XexTransformImageKey",
+"function"
+],
+"630": [
+"XAudioOverrideSpeakerConfig",
+"function"
+],
+"631": [
+"XInputdReadTextKeystroke",
+"function"
+],
+"632": [
+"DrvXenonButtonPressed",
+"function"
+],
+"633": [
+"DrvBindToUser",
+"function"
+],
+"634": [
+"XexGetModuleImportVersions",
+"function"
+],
+"635": [
+"RtlComputeCrc32",
+"function"
+],
+"636": [
+"XeKeysSetRevocationList",
+"function"
+],
+"637": [
+"HalRegisterPowerDownCallback",
+"function"
+],
+"638": [
+"VdGetDisplayDiscoveryData",
+"function"
+],
+"639": [
+"XInputdSendStayAliveRequest",
+"function"
+],
+"640": [
+"XVoicedSendVPort",
+"function"
+],
+"641": [
+"XVoicedGetBatteryStatus",
+"function"
+],
+"642": [
+"XInputdFFGetDeviceInfo",
+"function"
+],
+"643": [
+"XInputdFFSetEffect",
+"function"
+],
+"644": [
+"XInputdFFUpdateEffect",
+"function"
+],
+"645": [
+"XInputdFFEffectOperation",
+"function"
+],
+"646": [
+"XInputdFFDeviceControl",
+"function"
+],
+"647": [
+"XInputdFFSetDeviceGain",
+"function"
+],
+"648": [
+"XInputdFFCancelIo",
+"function"
+],
+"649": [
+"XInputdFFSetRumble",
+"function"
+],
+"650": [
+"NtAllocateEncryptedMemory",
+"function"
+],
+"651": [
+"NtFreeEncryptedMemory",
+"function"
+],
+"652": [
+"XeKeysExSaveKeyVault",
+"function"
+],
+"653": [
+"XeKeysExSetKey",
+"function"
+],
+"654": [
+"XeKeysExGetKey",
+"function"
+],
+"655": [
+"DrvSetDeviceConfigChangeCallback",
+"function"
+],
+"656": [
+"DrvDeviceConfigChange",
+"function"
+],
+"657": [
+"HalRegisterHdDvdRomNotification",
+"function"
+],
+"658": [
+"XeKeysSecurityInitialize",
+"function"
+],
+"659": [
+"XeKeysSecurityLoadSettings",
+"function"
+],
+"660": [
+"XeKeysSecuritySaveSettings",
+"function"
+],
+"661": [
+"XeKeysSecuritySetDetected",
+"function"
+],
+"662": [
+"XeKeysSecurityGetDetected",
+"function"
+],
+"663": [
+"XeKeysSecuritySetActivated",
+"function"
+],
+"664": [
+"XeKeysSecurityGetActivated",
+"function"
+],
+"665": [
+"XeKeysDvdAuthAP25InstallTable",
+"function"
+],
+"666": [
+"XeKeysDvdAuthAP25GetTableVersion",
+"function"
+],
+"667": [
+"XeKeysGetProtectedFlag",
+"function"
+],
+"668": [
+"XeKeysSetProtectedFlag",
+"function"
+],
+"669": [
+"KeEnablePFMInterrupt",
+"function"
+],
+"670": [
+"KeDisablePFMInterrupt",
+"function"
+],
+"671": [
+"KeSetProfilerISR",
+"function"
+],
+"672": [
+"VdStartDisplayDiscovery",
+"function"
+],
+"673": [
+"VdSetHDCPRevocationList",
+"function"
+],
+"674": [
+"XeKeysGetUpdateSequence",
+"function"
+],
+"675": [
+"XeKeysDvdAuthExActivate",
+"function"
+],
+"676": [
+"KeGetImagePageTableEntry",
+"function"
+],
+"677": [
+"HalRegisterBackgroundModeTransitionCallback",
+"function"
+],
+"678": [
+"AniStartBootAnimation",
+"function"
+],
+"679": [
+"HalClampUnclampOutputDACs",
+"function"
+],
+"680": [
+"HalPowerDownToBackgroundMode",
+"function"
+],
+"681": [
+"HalNotifyAddRemoveBackgroundTask",
+"function"
+],
+"682": [
+"HalCallBackgroundModeNotificationRoutines",
+"function"
+],
+"683": [
+"HalFsbResetCount",
+"variable"
+],
+"684": [
+"HalGetMemoryInformation",
+"function"
+],
+"685": [
+"XInputdGetLastTextInputTime",
+"function"
+],
+"686": [
+"VdEnableWMAProOverHDMI",
+"function"
+],
+"687": [
+"XeKeysRevokeSaveSettings",
+"function"
+],
+"688": [
+"XInputdSetTextMessengerIndicator",
+"function"
+],
+"689": [
+"MicDeviceRequest",
+"function"
+],
+"690": [
+"XeKeysGetMediaID",
+"function"
+],
+"691": [
+"XeKeysLoadKeyVault",
+"function"
+],
+"692": [
+"KeGetVidInfo",
+"function"
+],
+"693": [
+"HalNotifyBackgroundModeTransitionComplete",
+"function"
+],
+"694": [
+"IoAcquireCancelSpinLock",
+"function"
+],
+"695": [
+"IoReleaseCancelSpinLock",
+"function"
+],
+"696": [
+"NtCancelIoFile",
+"function"
+],
+"697": [
+"NtCancelIoFileEx",
+"function"
+],
+"698": [
+"HalFinalizePowerLossRecovery",
+"function"
+],
+"699": [
+"HalSetPowerLossRecovery",
+"function"
+],
+"700": [
+"ExReadModifyWriteXConfigSettingUlong",
+"function"
+],
+"701": [
+"HalRegisterXamPowerDownCallback",
+"function"
+],
+"702": [
+"ExCancelAlarm",
+"function"
+],
+"703": [
+"ExInitializeAlarm",
+"function"
+],
+"704": [
+"ExSetAlarm",
+"function"
+],
+"705": [
+"XexActivationGetNonce",
+"function"
+],
+"706": [
+"XexActivationSetLicense",
+"function"
+],
+"707": [
+"IptvSetBoundaryKey",
+"function"
+],
+"708": [
+"IptvSetSessionKey",
+"function"
+],
+"709": [
+"IptvVerifyOmac1Signature",
+"function"
+],
+"710": [
+"IptvGetAesCtrTransform",
+"function"
+],
+"711": [
+"SataCdRomRecordReset",
+"function"
+],
+"712": [
+"XInputdSetTextDeviceKeyLocks",
+"function"
+],
+"713": [
+"XInputdGetTextDeviceKeyLocks",
+"function"
+],
+"714": [
+"XexActivationVerifyOwnership",
+"function"
+],
+"715": [
+"XexDisableVerboseDbgPrint",
+"function"
+],
+"716": [
+"SvodCreateDevice",
+"function"
+],
+"717": [
+"RtlCaptureStackBackTrace",
+"function"
+],
+"718": [
+"XeKeysRevokeUpdateDynamic",
+"function"
+],
+"719": [
+"XexImportTraceEnable",
+"function"
+],
+"720": [
+"ExRegisterXConfigNotification",
+"function"
+],
+"721": [
+"XeKeysSecuritySetStat",
+"function"
+],
+"722": [
+"VdQueryRealVideoMode",
+"function"
+],
+"723": [
+"XexSetExecutablePrivilege",
+"function"
+],
+"724": [
+"XAudioSuspendRenderDriverClients",
+"function"
+],
+"725": [
+"IptvGetSessionKeyHash",
+"function"
+],
+"726": [
+"VdSetCGMSState",
+"function"
+],
+"727": [
+"VdSetSCMSState",
+"function"
+],
+"728": [
+"KeFlushMultipleTb",
+"function"
+],
+"729": [
+"VdGetOption",
+"function"
+],
+"730": [
+"VdSetOption",
+"function"
+],
+"731": [
+"UsbdBootEnumerationDoneEvent",
+"variable"
+],
+"732": [
+"StfsDeviceErrorEvent",
+"variable"
+],
+"733": [
+"ExTryToAcquireReadWriteLockExclusive",
+"function"
+],
+"734": [
+"ExTryToAcquireReadWriteLockShared",
+"function"
+],
+"735": [
+"XexSetLastKdcTime",
+"function"
+],
+"736": [
+"XInputdControl",
+"function"
+],
+"737": [
+"RmcDeviceRequest",
+"function"
+],
+"738": [
+"LDIResetDecompression",
+"function"
+],
+"739": [
+"NicRegisterDevice",
+"function"
+],
+"740": [
+"UsbdAddDeviceComplete",
+"function"
+],
+"741": [
+"UsbdCancelAsyncTransfer",
+"function"
+],
+"742": [
+"UsbdGetDeviceSpeed",
+"function"
+],
+"743": [
+"UsbdGetDeviceTopology",
+"function"
+],
+"744": [
+"UsbdGetEndpointDescriptor",
+"function"
+],
+"745": [
+"UsbdIsDeviceAuthenticated",
+"function"
+],
+"746": [
+"UsbdOpenDefaultEndpoint",
+"function"
+],
+"747": [
+"UsbdOpenEndpoint",
+"function"
+],
+"748": [
+"UsbdQueueAsyncTransfer",
+"function"
+],
+"749": [
+"UsbdQueueCloseDefaultEndpoint",
+"function"
+],
+"750": [
+"UsbdQueueCloseEndpoint",
+"function"
+],
+"751": [
+"UsbdRemoveDeviceComplete",
+"function"
+],
+"752": [
+"KeRemoveQueueApc",
+"function"
+],
+"753": [
+"UsbdDriverLoadRequiredEvent",
+"variable"
+],
+"754": [
+"UsbdGetRequiredDrivers",
+"function"
+],
+"755": [
+"UsbdRegisterDriverObject",
+"function"
+],
+"756": [
+"UsbdUnregisterDriverObject",
+"function"
+],
+"757": [
+"UsbdCallAndBlockOnDpcRoutine",
+"function"
+],
+"758": [
+"UsbdResetDevice",
+"function"
+],
+"759": [
+"UsbdGetDeviceDescriptor",
+"function"
+],
+"760": [
+"NomnilGetExtension",
+"function"
+],
+"761": [
+"NomnilStartCloseDevice",
+"function"
+],
+"762": [
+"WifiBeginAuthentication",
+"function"
+],
+"763": [
+"WifiCheckCounterMeasures",
+"function"
+],
+"764": [
+"WifiChooseAuthenCipherSetFromBSSID",
+"function"
+],
+"765": [
+"WifiCompleteAuthentication",
+"function"
+],
+"766": [
+"WifiGetAssociationIE",
+"function"
+],
+"767": [
+"WifiOnMICError",
+"function"
+],
+"768": [
+"WifiPrepareAuthenticationContext",
+"function"
+],
+"769": [
+"WifiRecvEAPOLPacket",
+"function"
+],
+"770": [
+"WifiDeduceNetworkType",
+"function"
+],
+"771": [
+"NicUnregisterDevice",
+"function"
+],
+"772": [
+"DumpXitThread",
+"function"
+],
+"773": [
+"XInputdSetWifiChannel",
+"function"
+],
+"774": [
+"NomnilSetLed",
+"function"
+],
+"775": [
+"WifiCalculateRegulatoryDomain",
+"function"
+],
+"776": [
+"WifiSelectAdHocChannel",
+"function"
+],
+"777": [
+"WifiChannelToFrequency",
+"function"
+],
+"778": [
+"MmGetPoolPagesType",
+"function"
+],
+"779": [
+"ExExpansionInstall",
+"function"
+],
+"780": [
+"ExExpansionCall",
+"function"
+],
+"781": [
+"PsCamDeviceRequest",
+"function"
+],
+"782": [
+"McaDeviceRequest",
+"function"
+],
+"783": [
+"DetroitDeviceRequest",
+"function"
+],
+"784": [
+"XeCryptSha256Init",
+"function"
+],
+"785": [
+"XeCryptSha256Update",
+"function"
+],
+"786": [
+"XeCryptSha256Final",
+"function"
+],
+"787": [
+"XeCryptSha256",
+"function"
+],
+"788": [
+"XeCryptSha384Init",
+"function"
+],
+"789": [
+"XeCryptSha384Update",
+"function"
+],
+"790": [
+"XInputdGetDevicePid",
+"function"
+],
+"791": [
+"HalGetNotedArgonErrors",
+"function"
+],
+"792": [
+"XeCryptSha384Final",
+"function"
+],
+"793": [
+"HalReadArgonEeprom",
+"function"
+],
+"794": [
+"HalWriteArgonEeprom",
+"function"
+],
+"795": [
+"XeKeysFcrtLoad",
+"function"
+],
+"796": [
+"XeKeysFcrtSave",
+"function"
+],
+"797": [
+"XeKeysFcrtSet",
+"function"
+],
+"798": [
+"XeCryptSha384",
+"function"
+],
+"799": [
+"XeCryptSha512Init",
+"function"
+],
+"800": [
+"XAudioRegisterRenderDriverMECClient",
+"function"
+],
+"801": [
+"XAudioUnregisterRenderDriverMECClient",
+"function"
+],
+"802": [
+"XAudioCaptureRenderDriverFrame",
+"function"
+],
+"803": [
+"XeCryptSha512Update",
+"function"
+],
+"804": [
+"XeCryptSha512Final",
+"function"
+],
+"805": [
+"XeCryptSha512",
+"function"
+],
+"806": [
+"XeCryptBnQwNeCompare",
+"function"
+],
+"807": [
+"XVoicedGetDirectionalData",
+"function"
+],
+"808": [
+"DrvSetMicArrayStartCallback",
+"function"
+],
+"809": [
+"DevAuthGetStatistics",
+"function"
+],
+"810": [
+"NullCableRequest",
+"function"
+],
+"811": [
+"XeKeysRevokeIsDeviceRevoked",
+"function"
+],
+"812": [
+"DumpUpdateDumpSettings",
+"function"
+],
+"813": [
+"EtxConsumerDisableEventType",
+"function"
+],
+"814": [
+"EtxConsumerEnableEventType",
+"function"
+],
+"815": [
+"EtxConsumerProcessLogs",
+"function"
+],
+"816": [
+"EtxConsumerRegister",
+"function"
+],
+"817": [
+"EtxConsumerUnregister",
+"function"
+],
+"818": [
+"EtxProducerLog",
+"function"
+],
+"819": [
+"EtxProducerLogV",
+"function"
+],
+"820": [
+"EtxProducerRegister",
+"function"
+],
+"821": [
+"EtxProducerUnregister",
+"function"
+],
+"822": [
+"EtxConsumerFlushBuffers",
+"function"
+],
+"823": [
+"EtxProducerLogXwpp",
+"function"
+],
+"824": [
+"EtxProducerLogXwppV",
+"function"
+],
+"825": [
+"UsbdEnableDisableRootHubPort",
+"function"
+],
+"826": [
+"EtxBufferRegister",
+"function"
+],
+"827": [
+"EtxBufferUnregister",
+"function"
+],
+"828": [
+"DumpRegisterDedicatedDataBlock",
+"function"
+],
+"829": [
+"XeKeysDvdAuthExSave",
+"function"
+],
+"830": [
+"XeKeysDvdAuthExInstall",
+"function"
+],
+"831": [
+"XexShimDisable",
+"function"
+],
+"832": [
+"XexShimEnable",
+"function"
+],
+"833": [
+"XexShimEntryDisable",
+"function"
+],
+"834": [
+"XexShimEntryEnable",
+"function"
+],
+"835": [
+"XexShimEntryRegister",
+"function"
+],
+"836": [
+"XexShimLock",
+"function"
+],
+"837": [
+"XboxKrnlVersion4Digit",
+"variable"
+],
+"838": [
+"XeKeysObfuscateEx",
+"function"
+],
+"839": [
+"XeKeysUnObfuscateEx",
+"function"
+],
+"840": [
+"XexTitleHash",
+"function"
+],
+"841": [
+"XexTitleHashClose",
+"function"
+],
+"842": [
+"XexTitleHashContinue",
+"function"
+],
+"843": [
+"XexTitleHashOpen",
+"function"
+],
+"844": [
+"XAudioGetRenderDriverTic",
+"function"
+],
+"845": [
+"XAudioEnableDucker",
+"function"
+],
+"846": [
+"XAudioSetDuckerLevel",
+"function"
+],
+"847": [
+"XAudioIsDuckerEnabled",
+"function"
+],
+"848": [
+"XAudioGetDuckerLevel",
+"function"
+],
+"849": [
+"XAudioGetDuckerThreshold",
+"function"
+],
+"850": [
+"XAudioSetDuckerThreshold",
+"function"
+],
+"851": [
+"XAudioGetDuckerAttackTime",
+"function"
+],
+"852": [
+"XAudioSetDuckerAttackTime",
+"function"
+],
+"853": [
+"XAudioGetDuckerReleaseTime",
+"function"
+],
+"854": [
+"XAudioSetDuckerReleaseTime",
+"function"
+],
+"855": [
+"XAudioGetDuckerHoldTime",
+"function"
+],
+"856": [
+"XAudioSetDuckerHoldTime",
+"function"
+],
+"857": [
+"DevAuthShouldAlwaysEnforce",
+"function"
+],
+"858": [
+"XAudioGetUnderrunCount",
+"function"
+],
+"859": [
+"DrvSetAudioLatencyCallback",
+"function"
+],
+"860": [
+"XVoicedIsActiveProcess",
+"function"
+],
+"861": [
+"KeExecuteOnProtectedStack",
+"function"
+],
+"862": [
+"XeKeysVerifyPIRSSignature",
+"function"
+],
+"863": [
+"XeCryptAesCtr",
+"function"
+],
+"864": [
+"XeCryptAesCbcMac",
+"function"
+],
+"865": [
+"XeCryptAesDmMac",
+"function"
+],
+"866": [
+"EmaExecute",
+"function"
+],
+"867": [
+"XeKeysGetTruncatedSecondaryConsoleId",
+"function"
+],
+"868": [
+"ExFreeDebugPool",
+"function"
+],
+"869": [
+"VdQueryVideoCapabilities",
+"function"
+],
+"870": [
+"UsbdGetDeviceRootPortType",
+"function"
+],
+"871": [
+"VdGet3dVideoFormat",
+"function"
+],
+"872": [
+"VdGetWSS2Data",
+"function"
+],
+"873": [
+"VdSet3dVideoFormat",
+"function"
+],
+"874": [
+"VdSetWSS2Data",
+"function"
+],
+"875": [
+"XexReserveCodeBuffer",
+"function"
+],
+"876": [
+"XexCommitCodeBuffer",
+"function"
+],
+"877": [
+"RtlSetVectoredExceptionHandler",
+"function"
+],
+"878": [
+"RtlClearVectoredExceptionHandler",
+"function"
+],
+"879": [
+"XAudioSetProcessFrameCallback",
+"function"
+],
+"880": [
+"UsbdGetRootHubDeviceNode",
+"function"
+],
+"881": [
+"UsbdGetPortDeviceNode",
+"function"
+],
+"882": [
+"UsbdGetNatalHub",
+"function"
+],
+"883": [
+"UsbdGetNatalHardwareVersion",
+"function"
+],
+"884": [
+"UsbdNatalHubRegisterNotificationCallback",
+"function"
+],
+"885": [
+"KeCallAndBlockOnDpcRoutine",
+"function"
+],
+"886": [
+"KeCallAndWaitForDpcRoutine",
+"function"
+],
+"887": [
+"TidDeviceRequest",
+"function"
+],
+"888": [
+"DmPrintData",
+"function"
+],
+"889": [
+"VdSetStudioRGBMode",
+"function"
+],
+"890": [
+"UsbdTitleDriverResetAllUnrecognizedPorts",
+"function"
+],
+"891": [
+"UsbdTitleDriverSetUnrecognizedPort",
+"function"
+],
+"892": [
+"UsbdResetEndpoint",
+"function"
+],
+"893": [
+"UsbdSetTimer",
+"function"
+],
+"894": [
+"UsbdCancelTimer",
+"function"
+],
+"895": [
+"UsbdQueueIsochTransfer",
+"function"
+],
+"896": [
+"KeSetPageRelocationCallback",
+"function"
+],
+"897": [
+"XexRegisterUsermodeModule",
+"function"
+],
+"899": [
+"TitleDeviceAuthRequest",
+"function"
+],
+"900": [
+"KeRegisterSwapNotification",
+"function"
+],
+"901": [
+"XInputdGetFailedConnectionOrBind",
+"function"
+],
+"902": [
+"XInputdSetFailedConnectionOrBindCallback",
+"function"
+],
+"904": [
+"XInputdSetMinMaxAuthDelay",
+"function"
+],
+"905": [
+"VgcHandler_SetHandlers",
+"function"
+],
+"906": [
+"VvcHandlerCancelTransfers",
+"function"
+],
+"907": [
+"VvcHandlerRetrieveVoiceExtension",
+"function"
+],
+"909": [
+"MmResetLowestAvailablePages",
+"function"
+],
+"916": [
+"VeSetHandlers",
+"function"
+],
+"917": [
+"HalConfigureVeDevice",
+"function"
+],
+"918": [
+"XeCryptSha224Init",
+"function"
+],
+"919": [
+"XeCryptAesCreateKeySchedule",
+"function"
+],
+"920": [
+"XeCryptAesEncryptOne",
+"function"
+],
+"921": [
+"XeCryptAesDecryptOne",
+"function"
+],
+"922": [
+"XeCryptAesCbcEncrypt",
+"function"
+],
+"923": [
+"XeCryptAesCbcDecrypt",
+"function"
+],
+"924": [
+"XeCryptAesGcmInitialize",
+"function"
+],
+"925": [
+"XeCryptAesGcmUpdate",
+"function"
+],
+"926": [
+"XeCryptAesGcmFinalize",
+"function"
+],
+"927": [
+"XeCryptEccGetCurveParameters",
+"function"
+],
+"928": [
+"XeCryptEccEcdhGenerateKeypair",
+"function"
+],
+"929": [
+"XeCryptEccEcdhExponentiate",
+"function"
+],
+"930": [
+"XeCryptEccEcdsaGenerateSignature",
+"function"
+],
+"931": [
+"XeCryptEccEcdsaVerifySignature",
+"function"
+]
+},
+"xam.xex": {
+"1": [
+"NetDll_WSAStartup",
+"function"
+],
+"2": [
+"NetDll_WSACleanup",
+"function"
+],
+"3": [
+"NetDll_socket",
+"function"
+],
+"4": [
+"NetDll_closesocket",
+"function"
+],
+"5": [
+"NetDll_shutdown",
+"function"
+],
+"6": [
+"NetDll_ioctlsocket",
+"function"
+],
+"7": [
+"NetDll_setsockopt",
+"function"
+],
+"8": [
+"NetDll_getsockopt",
+"function"
+],
+"9": [
+"NetDll_getsockname",
+"function"
+],
+"10": [
+"NetDll_getpeername",
+"function"
+],
+"11": [
+"NetDll_bind",
+"function"
+],
+"12": [
+"NetDll_connect",
+"function"
+],
+"13": [
+"NetDll_listen",
+"function"
+],
+"14": [
+"NetDll_accept",
+"function"
+],
+"15": [
+"NetDll_select",
+"function"
+],
+"16": [
+"NetDll_WSAGetOverlappedResult",
+"function"
+],
+"17": [
+"NetDll_WSACancelOverlappedIO",
+"function"
+],
+"18": [
+"NetDll_recv",
+"function"
+],
+"19": [
+"NetDll_WSARecv",
+"function"
+],
+"20": [
+"NetDll_recvfrom",
+"function"
+],
+"21": [
+"NetDll_WSARecvFrom",
+"function"
+],
+"22": [
+"NetDll_send",
+"function"
+],
+"23": [
+"NetDll_WSASend",
+"function"
+],
+"24": [
+"NetDll_sendto",
+"function"
+],
+"25": [
+"NetDll_WSASendTo",
+"function"
+],
+"26": [
+"NetDll_inet_addr",
+"function"
+],
+"27": [
+"NetDll_WSAGetLastError",
+"function"
+],
+"28": [
+"NetDll_WSASetLastError",
+"function"
+],
+"29": [
+"NetDll_WSACreateEvent",
+"function"
+],
+"30": [
+"NetDll_WSACloseEvent",
+"function"
+],
+"31": [
+"NetDll_WSASetEvent",
+"function"
+],
+"32": [
+"NetDll_WSAResetEvent",
+"function"
+],
+"33": [
+"NetDll_WSAWaitForMultipleEvents",
+"function"
+],
+"34": [
+"NetDll___WSAFDIsSet",
+"function"
+],
+"35": [
+"NetDll_WSAEventSelect",
+"function"
+],
+"36": [
+"NetDll_WSAStartupEx",
+"function"
+],
+"51": [
+"NetDll_XNetStartup",
+"function"
+],
+"52": [
+"NetDll_XNetCleanup",
+"function"
+],
+"53": [
+"NetDll_XNetRandom",
+"function"
+],
+"54": [
+"NetDll_XNetCreateKey",
+"function"
+],
+"55": [
+"NetDll_XNetRegisterKey",
+"function"
+],
+"56": [
+"NetDll_XNetUnregisterKey",
+"function"
+],
+"57": [
+"NetDll_XNetXnAddrToInAddr",
+"function"
+],
+"58": [
+"NetDll_XNetServerToInAddr",
+"function"
+],
+"59": [
+"NetDll_XNetTsAddrToInAddr",
+"function"
+],
+"60": [
+"NetDll_XNetInAddrToXnAddr",
+"function"
+],
+"61": [
+"NetDll_XNetInAddrToServer",
+"function"
+],
+"62": [
+"NetDll_XNetInAddrToString",
+"function"
+],
+"63": [
+"NetDll_XNetUnregisterInAddr",
+"function"
+],
+"64": [
+"NetDll_XNetXnAddrToMachineId",
+"function"
+],
+"65": [
+"NetDll_XNetConnect",
+"function"
+],
+"66": [
+"NetDll_XNetGetConnectStatus",
+"function"
+],
+"67": [
+"NetDll_XNetDnsLookup",
+"function"
+],
+"68": [
+"NetDll_XNetDnsRelease",
+"function"
+],
+"69": [
+"NetDll_XNetQosListen",
+"function"
+],
+"70": [
+"NetDll_XNetQosLookup",
+"function"
+],
+"71": [
+"NetDll_XNetQosServiceLookup",
+"function"
+],
+"72": [
+"NetDll_XNetQosRelease",
+"function"
+],
+"73": [
+"NetDll_XNetGetTitleXnAddr",
+"function"
+],
+"74": [
+"NetDll_XNetGetDebugXnAddr",
+"function"
+],
+"75": [
+"NetDll_XNetGetEthernetLinkStatus",
+"function"
+],
+"76": [
+"NetDll_XNetGetBroadcastVersionStatus",
+"function"
+],
+"77": [
+"NetDll_XNetQosGetListenStats",
+"function"
+],
+"78": [
+"NetDll_XNetGetOpt",
+"function"
+],
+"79": [
+"NetDll_XNetSetOpt",
+"function"
+],
+"80": [
+"NetDll_XNetStartupEx",
+"function"
+],
+"81": [
+"NetDll_XNetReplaceKey",
+"function"
+],
+"82": [
+"NetDll_XNetGetXnAddrPlatform",
+"function"
+],
+"83": [
+"NetDll_XNetGetSystemLinkPort",
+"function"
+],
+"84": [
+"NetDll_XNetSetSystemLinkPort",
+"function"
+],
+"85": [
+"NetDll_XNetDnsReverseLookup",
+"function"
+],
+"86": [
+"NetDll_XNetDnsReverseRelease",
+"function"
+],
+"101": [
+"NetDll_XnpLoadConfigParams",
+"function"
+],
+"102": [
+"NetDll_XnpSaveConfigParams",
+"function"
+],
+"103": [
+"NetDll_XnpConfigUPnP",
+"function"
+],
+"104": [
+"NetDll_XnpConfig",
+"function"
+],
+"105": [
+"NetDll_XnpGetConfigStatus",
+"function"
+],
+"106": [
+"NetDll_XnpLoadMachineAccount",
+"function"
+],
+"107": [
+"NetDll_XnpSaveMachineAccount",
+"function"
+],
+"108": [
+"NetDll_XnpCapture",
+"function"
+],
+"109": [
+"NetDll_XnpEthernetInterceptSetCallbacks",
+"function"
+],
+"110": [
+"NetDll_XnpEthernetInterceptXmit",
+"function"
+],
+"111": [
+"NetDll_XnpEthernetInterceptRecv",
+"function"
+],
+"112": [
+"NetDll_XnpLogonGetStatus",
+"function"
+],
+"113": [
+"NetDll_XnpLogonGetQFlags",
+"function"
+],
+"114": [
+"NetDll_XnpLogonSetQFlags",
+"function"
+],
+"115": [
+"NetDll_XnpLogonSetQEvent",
+"function"
+],
+"116": [
+"NetDll_XnpLogonClearQEvent",
+"function"
+],
+"117": [
+"NetDll_XnpLogonGetQVals",
+"function"
+],
+"118": [
+"NetDll_XnpLogonSetQVals",
+"function"
+],
+"119": [
+"NetDll_XnpLogonSetPState",
+"function"
+],
+"120": [
+"NetDll_XnpGetVlanXboxName",
+"function"
+],
+"121": [
+"NetDll_XnpSetVlanXboxName",
+"function"
+],
+"122": [
+"NetDll_XnpGetActiveSocketList",
+"function"
+],
+"123": [
+"NetDll_XnpNoteSystemTime",
+"function"
+],
+"124": [
+"NetDll_XnpRegisterKeyForCallerType",
+"function"
+],
+"125": [
+"NetDll_XnpUnregisterKeyForCallerType",
+"function"
+],
+"126": [
+"NetDll_XnpLogonGetChallenge",
+"function"
+],
+"127": [
+"NetDll_XnpLogonClearChallenge",
+"function"
+],
+"128": [
+"NetDll_XnpLogonSetChallengeResponse",
+"function"
+],
+"129": [
+"NetDll_XnpGetSecAssocList",
+"function"
+],
+"130": [
+"NetDll_XnpGetKeyList",
+"function"
+],
+"131": [
+"NetDll_XnpGetQosLookupList",
+"function"
+],
+"132": [
+"NetDll_XnpPersistTitleState",
+"function"
+],
+"133": [
+"NetDll_XnpReplaceKeyForCallerType",
+"function"
+],
+"134": [
+"NetDll_XnpEthernetInterceptSetExtendedReceiveCallback",
+"function"
+],
+"135": [
+"NetDll_XnpQosHistoryLoad",
+"function"
+],
+"136": [
+"NetDll_XnpQosHistorySaveMeasurements",
+"function"
+],
+"137": [
+"NetDll_XnpQosHistoryGetEntries",
+"function"
+],
+"138": [
+"NetDll_XnpQosHistoryGetAggregateMeasurement",
+"function"
+],
+"139": [
+"NetDll_XnpToolSetCallbacks",
+"function"
+],
+"140": [
+"NetDll_XnpToolIpProxyInject",
+"function"
+],
+"141": [
+"NetDll_XnpUpdateConfigParams",
+"function"
+],
+"142": [
+"NetDll_XnpEthernetInterceptXmitAsIp",
+"function"
+],
+"143": [
+"NetDll_XnpConfigUPnPPortAndExternalAddr",
+"function"
+],
+"151": [
+"NetDll_XmlDownloadStart",
+"function"
+],
+"152": [
+"NetDll_XmlDownloadContinue",
+"function"
+],
+"153": [
+"NetDll_XmlDownloadStop",
+"function"
+],
+"154": [
+"NetDll_XmlDownloadGetParseTime",
+"function"
+],
+"155": [
+"NetDll_XmlDownloadGetReceivedDataSize",
+"function"
+],
+"198": [
+"XnpGetXwppMemoryLogSnapshot",
+"function"
+],
+"199": [
+"XnpGetXwppRuntimeFilter",
+"function"
+],
+"201": [
+"NetDll_XHttpStartup",
+"function"
+],
+"202": [
+"NetDll_XHttpShutdown",
+"function"
+],
+"203": [
+"NetDll_XHttpOpen",
+"function"
+],
+"204": [
+"NetDll_XHttpCloseHandle",
+"function"
+],
+"205": [
+"NetDll_XHttpConnect",
+"function"
+],
+"206": [
+"NetDll_XHttpSetStatusCallback",
+"function"
+],
+"207": [
+"NetDll_XHttpOpenRequest",
+"function"
+],
+"208": [
+"NetDll_XHttpOpenRequestUsingMemory",
+"function"
+],
+"209": [
+"NetDll_XHttpSendRequest",
+"function"
+],
+"210": [
+"NetDll_XHttpReceiveResponse",
+"function"
+],
+"211": [
+"NetDll_XHttpQueryHeaders",
+"function"
+],
+"212": [
+"NetDll_XHttpReadData",
+"function"
+],
+"213": [
+"NetDll_XHttpWriteData",
+"function"
+],
+"214": [
+"NetDll_XHttpQueryOption",
+"function"
+],
+"215": [
+"NetDll_XHttpSetOption",
+"function"
+],
+"216": [
+"NetDll_XHttpDoWork",
+"function"
+],
+"217": [
+"NetDll_XHttpSetCredentials",
+"function"
+],
+"218": [
+"NetDll_XHttpQueryAuthSchemes",
+"function"
+],
+"219": [
+"NetDll_XHttpCrackUrlW",
+"function"
+],
+"220": [
+"NetDll_XHttpCrackUrl",
+"function"
+],
+"221": [
+"NetDll_XHttpCreateUrl",
+"function"
+],
+"222": [
+"NetDll_XHttpCreateUrlW",
+"function"
+],
+"223": [
+"NetDll_XHttpResetPerfCounters",
+"function"
+],
+"224": [
+"NetDll_XHttpGetPerfCounters",
+"function"
+],
+"251": [
+"NetDll_UpnpStartup",
+"function"
+],
+"252": [
+"NetDll_UpnpCleanup",
+"function"
+],
+"253": [
+"NetDll_UpnpSearchCreate",
+"function"
+],
+"254": [
+"NetDll_UpnpSearchGetDevices",
+"function"
+],
+"255": [
+"NetDll_UpnpDescribeCreate",
+"function"
+],
+"256": [
+"NetDll_UpnpDescribeGetResults",
+"function"
+],
+"257": [
+"NetDll_UpnpActionCalculateWorkBufferSize",
+"function"
+],
+"258": [
+"NetDll_UpnpActionCreate",
+"function"
+],
+"259": [
+"NetDll_UpnpActionGetResults",
+"function"
+],
+"260": [
+"NetDll_UpnpEventCreate",
+"function"
+],
+"261": [
+"NetDll_UpnpEventGetCurrentState",
+"function"
+],
+"262": [
+"NetDll_UpnpEventUnsubscribe",
+"function"
+],
+"263": [
+"NetDll_UpnpDoWork",
+"function"
+],
+"264": [
+"NetDll_UpnpCloseHandle",
+"function"
+],
+"301": [
+"XNetLogonGetLoggedOnUsers",
+"function"
+],
+"302": [
+"XNetLogonGetNatType",
+"function"
+],
+"303": [
+"XNetLogonTaskStart",
+"function"
+],
+"304": [
+"XNetLogonTaskClose",
+"function"
+],
+"305": [
+"XNetLogonTaskContinue",
+"function"
+],
+"306": [
+"XNetLogonGetServiceInfo",
+"function"
+],
+"307": [
+"XNetLogonGetUserPrivileges",
+"function"
+],
+"308": [
+"XNetLogonSetConsoleCertificate",
+"function"
+],
+"309": [
+"XNetLogonGetMachineID",
+"function"
+],
+"310": [
+"XNetLogonGetTitleID",
+"function"
+],
+"311": [
+"XNetLogonGetTitleVersion",
+"function"
+],
+"312": [
+"XNetLogonGetServiceNetworkID",
+"function"
+],
+"313": [
+"XNetLogonGetDnsString",
+"function"
+],
+"314": [
+"XNetLogonSetTitleID",
+"function"
+],
+"315": [
+"XNetLogonGetExtendedStatus",
+"function"
+],
+"316": [
+"XNetLogonClearTicketCaches",
+"function"
+],
+"317": [
+"XNetLogonInitOverrideInfo",
+"function"
+],
+"318": [
+"XNetLogonGetLastUPnPStatus",
+"function"
+],
+"319": [
+"XNetLogonGetFlowToken",
+"function"
+],
+"320": [
+"XNetLogonGetTicketOpt",
+"function"
+],
+"321": [
+"XNetLogonSetTicketOpt",
+"function"
+],
+"322": [
+"XNetLogonGetState",
+"function"
+],
+"400": [
+"XamInputGetCapabilities",
+"function"
+],
+"401": [
+"XamInputGetState",
+"function"
+],
+"402": [
+"XamInputSetState",
+"function"
+],
+"403": [
+"XamInputGetKeystroke",
+"function"
+],
+"404": [
+"XamInputEnableAutobind",
+"function"
+],
+"405": [
+"XamInputRawState",
+"function"
+],
+"406": [
+"XamEnableSystemAppInput",
+"function"
+],
+"407": [
+"XamInputGetDeviceStats",
+"function"
+],
+"408": [
+"XamInputGetKeystrokeEx",
+"function"
+],
+"409": [
+"XamInputGetKeystrokeHud",
+"function"
+],
+"410": [
+"XamInputSetLayoutKeyboard",
+"function"
+],
+"411": [
+"XamInputToggleKeyLocks",
+"function"
+],
+"412": [
+"XamInputResetLayoutKeyboard",
+"function"
+],
+"413": [
+"XamInputGetKeystrokeHudEx",
+"function"
+],
+"414": [
+"XamInputSetKeyboardTranslationHud",
+"function"
+],
+"415": [
+"XamSetInactivityTime",
+"function"
+],
+"416": [
+"XamEnableInactivityProcessing",
+"function"
+],
+"417": [
+"XamResetInactivity",
+"function"
+],
+"418": [
+"XamSetInactivityTimeFromConfig",
+"function"
+],
+"419": [
+"XamLoaderGetMediaInfo",
+"function"
+],
+"420": [
+"XamLoaderLaunchTitle",
+"function"
+],
+"421": [
+"XamLoaderLaunchTitleEx",
+"function"
+],
+"422": [
+"XamLoaderSetLaunchData",
+"function"
+],
+"423": [
+"XamLoaderGetLaunchDataSize",
+"function"
+],
+"424": [
+"XamLoaderGetLaunchData",
+"function"
+],
+"425": [
+"XamLoaderTerminateTitle",
+"function"
+],
+"426": [
+"XamLoaderGetDvdTrayState",
+"function"
+],
+"427": [
+"XamLoaderGetGameInfo",
+"function"
+],
+"428": [
+"XamLoaderLaunchTitleOnDvd",
+"function"
+],
+"429": [
+"XamLoaderSetSpindleSpeed",
+"function"
+],
+"430": [
+"XamTaskCreateQueue",
+"function"
+],
+"431": [
+"XamTaskSchedule",
+"function"
+],
+"432": [
+"XamTaskReschedule",
+"function"
+],
+"433": [
+"XamTaskCloseHandle",
+"function"
+],
+"434": [
+"XamTaskCancel",
+"function"
+],
+"435": [
+"XamTaskShouldExit",
+"function"
+],
+"436": [
+"XamTaskWaitOnCompletion",
+"function"
+],
+"437": [
+"XamTaskModify",
+"function"
+],
+"438": [
+"XamTaskGetCurrentTask",
+"function"
+],
+"439": [
+"XamTaskGetAttributes",
+"function"
+],
+"440": [
+"XamExecutingOnBehalfOfTitle",
+"function"
+],
+"441": [
+"XamInputSendStayAliveRequest",
+"function"
+],
+"442": [
+"XamInputGetUserVibrationLevel",
+"function"
+],
+"443": [
+"XamIsSystemTitleId",
+"function"
+],
+"444": [
+"XamLoaderIsTitleTerminatePending",
+"function"
+],
+"445": [
+"XamInputSetTextMessengerIndicator",
+"function"
+],
+"446": [
+"XamLoaderGetPriorTitleId",
+"function"
+],
+"447": [
+"XamIsXbox1TitleId",
+"function"
+],
+"448": [
+"XamInputSetKeyLocks",
+"function"
+],
+"449": [
+"XamInputGetKeyLocks",
+"function"
+],
+"450": [
+"XamTaskGetStatus",
+"function"
+],
+"451": [
+"XamGetRootObj",
+"function"
+],
+"452": [
+"XamDevAuthSetFault",
+"function"
+],
+"453": [
+"XamGetDefaultSystemImage",
+"function"
+],
+"454": [
+"XamGetWCNConfigFile",
+"function"
+],
+"455": [
+"XamSetPowerMode",
+"function"
+],
+"456": [
+"XamExecuteChallenge",
+"function"
+],
+"457": [
+"XamGetDefaultImage",
+"function"
+],
+"458": [
+"XamMuteSound",
+"function"
+],
+"459": [
+"XamGetOnlineSchema",
+"function"
+],
+"460": [
+"XamSetDashContext",
+"function"
+],
+"461": [
+"XamGetDashContext",
+"function"
+],
+"462": [
+"XamIsCurrentTitleDash",
+"function"
+],
+"463": [
+"XamGetCurrentTitleId",
+"function"
+],
+"464": [
+"XamSetCurrentTitleDash",
+"function"
+],
+"465": [
+"XamAllocHeapFreeSpace",
+"function"
+],
+"466": [
+"XamSetDashContextEx",
+"function"
+],
+"467": [
+"XamGetDashContextEx",
+"function"
+],
+"468": [
+"XamSetHudContext",
+"function"
+],
+"469": [
+"XamGetHudContext",
+"function"
+],
+"470": [
+"XCustomGetBannerImage",
+"function"
+],
+"471": [
+"Refresh",
+"function"
+],
+"472": [
+"XCustomSetAction",
+"function"
+],
+"473": [
+"XCustomGetLastActionPress",
+"function"
+],
+"474": [
+"XCustomSetDynamicActions",
+"function"
+],
+"475": [
+"XCustomBroadcastActionEvent",
+"function"
+],
+"476": [
+"XCustomGetLastActionPressEx",
+"function"
+],
+"477": [
+"XCustomRegisterDynamicActions",
+"function"
+],
+"478": [
+"XCustomUnregisterDynamicActions",
+"function"
+],
+"479": [
+"XCustomGetCurrentGamercard",
+"function"
+],
+"480": [
+"XamDbgPrint",
+"function"
+],
+"481": [
+"XamDbgSetOutputLevel",
+"function"
+],
+"482": [
+"XamDbgSetBreakLevel",
+"function"
+],
+"483": [
+"XamLoaderGetMediaInfoEx",
+"function"
+],
+"484": [
+"XamLoaderSetGameInfo",
+"function"
+],
+"485": [
+"XamFormatMessage",
+"function"
+],
+"486": [
+"XamUniSortCmpString",
+"function"
+],
+"487": [
+"XamFormatTimeString",
+"function"
+],
+"488": [
+"XamFormatDateString",
+"function"
+],
+"489": [
+"XamGetLocaleDateFormat",
+"function"
+],
+"490": [
+"XamAlloc",
+"function"
+],
+"491": [
+"XamAllocEx",
+"function"
+],
+"492": [
+"XamFree",
+"function"
+],
+"493": [
+"XamAllocSize",
+"function"
+],
+"494": [
+"XamAllocMountIPTVHeap",
+"function"
+],
+"495": [
+"XamAllocUnmountIPTVHeap",
+"function"
+],
+"496": [
+"XamAllocFreeIPTVHeap",
+"function"
+],
+"497": [
+"XamDeviceRemap",
+"function"
+],
+"498": [
+"XamLoaderGetClearCache",
+"function"
+],
+"499": [
+"XamLoaderSetClearCache",
+"function"
+],
+"500": [
+"XMsgInProcessCall",
+"function"
+],
+"501": [
+"XMsgCompleteIORequest",
+"function"
+],
+"502": [
+"XMsgSystemProcessCall",
+"function"
+],
+"503": [
+"XMsgStartIORequest",
+"function"
+],
+"504": [
+"XMsgCancelIORequest",
+"function"
+],
+"505": [
+"XMsgAcquireAsyncMessageFromOverlapped",
+"function"
+],
+"506": [
+"XMsgReleaseAsyncMessageToOverlapped",
+"function"
+],
+"507": [
+"XamGetOverlappedResult",
+"function"
+],
+"508": [
+"XMsgStartIORequestEx",
+"function"
+],
+"509": [
+"XamAppAllocateInterappWorkspace",
+"function"
+],
+"510": [
+"XamAppGetInterappWorkspace",
+"function"
+],
+"511": [
+"XamAppFreeInterappWorkspace",
+"function"
+],
+"512": [
+"XamFeatureEnabled",
+"function"
+],
+"513": [
+"XamFeatureEnforceImageBudget",
+"function"
+],
+"514": [
+"XamFeatureSetMask",
+"function"
+],
+"515": [
+"XamFeatureEnableDisable",
+"function"
+],
+"516": [
+"XuiControlSetItemAssociation",
+"function"
+],
+"517": [
+"XamGetTitleGlobalStorageValue",
+"function"
+],
+"518": [
+"XamSetTitleGlobalStorageValue",
+"function"
+],
+"519": [
+"XamUserValidateAvatarManifest",
+"function"
+],
+"520": [
+"XamUserGetDeviceContext",
+"function"
+],
+"521": [
+"XamUserLookupDevice",
+"function"
+],
+"522": [
+"XamUserGetXUID",
+"function"
+],
+"523": [
+"XamUserLogon",
+"function"
+],
+"524": [
+"XamUserGetGamerTag",
+"function"
+],
+"525": [
+"XamUserGetUserIndexMask",
+"function"
+],
+"526": [
+"XamUserGetName",
+"function"
+],
+"527": [
+"XamLookupCommonStringByIndex",
+"function"
+],
+"528": [
+"XamUserGetSigninState",
+"function"
+],
+"529": [
+"XamUserGetIndexFromXUID",
+"function"
+],
+"530": [
+"XamUserCheckPrivilege",
+"function"
+],
+"531": [
+"XamUserAreUsersFriends",
+"function"
+],
+"532": [
+"XamSetUserPresetPresenceState",
+"function"
+],
+"533": [
+"XamGetUserPresetPresenceState",
+"function"
+],
+"534": [
+"XamUserGetUserFlagsFromXUID",
+"function"
+],
+"535": [
+"XamUserGetMembershipTierFromXUID",
+"function"
+],
+"536": [
+"XamUserGetOnlineCountryFromXUID",
+"function"
+],
+"537": [
+"XamUserReadProfileSettings",
+"function"
+],
+"538": [
+"XamUserWriteProfileSettings",
+"function"
+],
+"539": [
+"XamUserGetMembershipTier",
+"function"
+],
+"540": [
+"XamUserGetUserFlags",
+"function"
+],
+"541": [
+"XamUserGetRequestedUserIndexMask",
+"function"
+],
+"542": [
+"XamUserIsGuest",
+"function"
+],
+"543": [
+"XamUserProfileSync",
+"function"
+],
+"544": [
+"XamUserFlushLogonQueue",
+"function"
+],
+"545": [
+"XamUserIsOnlineEnabled",
+"function"
+],
+"546": [
+"XamUserGetCachedUserFlags",
+"function"
+],
+"547": [
+"XamAreMixedAccountsSignedIn",
+"function"
+],
+"548": [
+"XamUserLogonEx",
+"function"
+],
+"549": [
+"XamSetUserShowMessengerFriends",
+"function"
+],
+"550": [
+"XamGetUserShowMessengerFriends",
+"function"
+],
+"551": [
+"XamUserGetSigninInfo",
+"function"
+],
+"552": [
+"XamUserIsPartial",
+"function"
+],
+"553": [
+"XamUserGetOnlineLanguageFromXUID",
+"function"
+],
+"554": [
+"XamUserReadProfileSettingsEx",
+"function"
+],
+"555": [
+"XamSystemUpdaterLogon",
+"function"
+],
+"556": [
+"XamUserGetUsersMissingAvatars",
+"function"
+],
+"557": [
+"XamIsChildAccountSignedIn",
+"function"
+],
+"558": [
+"XamUserPrefetchProfileSettings",
+"function"
+],
+"559": [
+"XamUserInvalidateProfileSetting",
+"function"
+],
+"560": [
+"XamProfileCreate",
+"function"
+],
+"561": [
+"XamProfileCreateEnumerator",
+"function"
+],
+"562": [
+"XamProfileEnumerate",
+"function"
+],
+"563": [
+"XamProfileDelete",
+"function"
+],
+"564": [
+"XamProfileGetCreationStatus",
+"function"
+],
+"565": [
+"XamProfileFindAccount",
+"function"
+],
+"566": [
+"XamProfileRenameAccount",
+"function"
+],
+"567": [
+"XamProfileOpen",
+"function"
+],
+"568": [
+"XamProfileClose",
+"function"
+],
+"569": [
+"XamProfileSaveAccountInfo",
+"function"
+],
+"570": [
+"XamProfileLoadAccountInfo",
+"function"
+],
+"571": [
+"XamProfileRecoverTitle",
+"function"
+],
+"572": [
+"XamProfileSaveWindowsLiveCredentials",
+"function"
+],
+"573": [
+"XamProfileLoadWindowsLiveCredentials",
+"function"
+],
+"574": [
+"XamProfileIsSaveWindowsLiveCredsEnabled",
+"function"
+],
+"575": [
+"XamProfileSetSaveWindowsLiveCredsEnabled",
+"function"
+],
+"576": [
+"XamSetProfileReadTestHook",
+"function"
+],
+"577": [
+"XamProfileGetLastSync",
+"function"
+],
+"578": [
+"XamAccountRecoveryRecoverTitle",
+"function"
+],
+"579": [
+"XamProfileControlPec",
+"function"
+],
+"580": [
+"XamAppLoad",
+"function"
+],
+"581": [
+"XamAppUnloadSelf",
+"function"
+],
+"582": [
+"XamAppUnloadStack",
+"function"
+],
+"583": [
+"XamSendMessageToLoadedApps",
+"function"
+],
+"584": [
+"XamAppRequestLoad",
+"function"
+],
+"585": [
+"XamAppUnrequestLoad",
+"function"
+],
+"586": [
+"XamNavigate",
+"function"
+],
+"587": [
+"XamRegisterSysApp",
+"function"
+],
+"588": [
+"XamUnregisterSysApp",
+"function"
+],
+"589": [
+"XamAppReinitialize",
+"function"
+],
+"590": [
+"XamCreateEnumeratorHandle",
+"function"
+],
+"591": [
+"XamGetPrivateEnumStructureFromHandle",
+"function"
+],
+"592": [
+"XamEnumerate",
+"function"
+],
+"593": [
+"XamLoadSysApp",
+"function"
+],
+"594": [
+"XamUnloadSysApp",
+"function"
+],
+"595": [
+"XamReloadSysApp",
+"function"
+],
+"596": [
+"XamAppLoadPass2SysApps",
+"function"
+],
+"597": [
+"XamProfileGetLiveLegalLocale",
+"function"
+],
+"598": [
+"XamUserIsParentalControlled",
+"function"
+],
+"599": [
+"XamContentLaunchImageFromFileInternal",
+"function"
+],
+"600": [
+"XamContentCreate",
+"function"
+],
+"601": [
+"XamContentCreateEx",
+"function"
+],
+"602": [
+"XamContentClose",
+"function"
+],
+"603": [
+"XamContentDelete",
+"function"
+],
+"604": [
+"XamContentCreateEnumerator",
+"function"
+],
+"605": [
+"XamContentCreateDeviceEnumerator",
+"function"
+],
+"606": [
+"XamContentGetDeviceData",
+"function"
+],
+"607": [
+"XamContentGetDeviceName",
+"function"
+],
+"608": [
+"XamContentSetThumbnail",
+"function"
+],
+"609": [
+"XamContentGetThumbnail",
+"function"
+],
+"610": [
+"XamContentGetCreator",
+"function"
+],
+"611": [
+"XamContentLaunchImage",
+"function"
+],
+"612": [
+"XamContentGetAttributes",
+"function"
+],
+"613": [
+"XamContentGetDeviceState",
+"function"
+],
+"614": [
+"XamContentGetLicenseMask",
+"function"
+],
+"615": [
+"XamContentFlush",
+"function"
+],
+"616": [
+"XamContentResolve",
+"function"
+],
+"617": [
+"XamContentOpenFile",
+"function"
+],
+"618": [
+"XamContentInstall",
+"function"
+],
+"619": [
+"XamContentLockUnlockPackageHeaders",
+"function"
+],
+"620": [
+"XamContentCopyInternal",
+"function"
+],
+"621": [
+"XamContentMoveInternal",
+"function"
+],
+"622": [
+"XamContentGetMetaDataInternal",
+"function"
+],
+"623": [
+"XamContentCreateEnumeratorInternal",
+"function"
+],
+"624": [
+"XamContentDeleteInternal",
+"function"
+],
+"625": [
+"XamContentCreateInternal",
+"function"
+],
+"626": [
+"XamContentSetThumbnailInternal",
+"function"
+],
+"627": [
+"XamContentLaunchImageInternal",
+"function"
+],
+"628": [
+"XamContentWritePackageHeader",
+"function"
+],
+"629": [
+"XamContentDismountAndClosePackage",
+"function"
+],
+"630": [
+"XamContentResolveInternal",
+"function"
+],
+"631": [
+"XamContentGetAttributesInternal",
+"function"
+],
+"632": [
+"XamContentOpenFileInternal",
+"function"
+],
+"633": [
+"XamContentAggregateCreateEnumerator",
+"function"
+],
+"634": [
+"XamContentCreateAndMountPackage",
+"function"
+],
+"635": [
+"XamContentOpenPackageFile",
+"function"
+],
+"636": [
+"XamContentMountPackage",
+"function"
+],
+"637": [
+"XamContentFlushPackage",
+"function"
+],
+"638": [
+"XamContentClosePackageFile",
+"function"
+],
+"639": [
+"XamContentDuplicateFileHandle",
+"function"
+],
+"640": [
+"XamGetExecutionId",
+"function"
+],
+"641": [
+"XamGetGameRatings",
+"function"
+],
+"642": [
+"XamGetSystemVersion",
+"function"
+],
+"643": [
+"XamContentGetLocalizedString",
+"function"
+],
+"644": [
+"XamContentGetDefaultDevice",
+"function"
+],
+"645": [
+"XamContentInstallInternal",
+"function"
+],
+"646": [
+"XamContentSetMediaMetaDataInternal",
+"function"
+],
+"647": [
+"XamContentGetDeviceSerialNumber",
+"function"
+],
+"648": [
+"XamContentGetMountedPackageByRootName",
+"function"
+],
+"649": [
+"XamContentRegisterChangeCallback",
+"function"
+],
+"650": [
+"XamNotifyCreateListener",
+"function"
+],
+"651": [
+"XNotifyGetNext",
+"function"
+],
+"652": [
+"XNotifyPositionUI",
+"function"
+],
+"653": [
+"XNotifyDelayUI",
+"function"
+],
+"654": [
+"XNotifyBroadcast",
+"function"
+],
+"655": [
+"XNotifyRegisterArea",
+"function"
+],
+"656": [
+"XNotifyQueueUI",
+"function"
+],
+"657": [
+"XamNotifyCreateListenerInternal",
+"function"
+],
+"658": [
+"XNotifyUISetOptions",
+"function"
+],
+"659": [
+"XNotifyUIGetOptions",
+"function"
+],
+"660": [
+"XamContentLaunchImageInternalEx",
+"function"
+],
+"661": [
+"XamShutdown",
+"function"
+],
+"662": [
+"XamAllocDevkitHeapAvailable",
+"function"
+],
+"663": [
+"XamNotifyCreateListenerRangeInternal",
+"function"
+],
+"664": [
+"XNotifyQueueUIEx",
+"function"
+],
+"665": [
+"XamAppRequestLoadEx",
+"function"
+],
+"666": [
+"XuiPNGTextureLoader",
+"function"
+],
+"667": [
+"XuiRenderGetXuiDevice",
+"function"
+],
+"668": [
+"XuiDefault_False",
+"function"
+],
+"669": [
+"XamUserGetReportingInfo",
+"function"
+],
+"670": [
+"XamUpdateStart",
+"function"
+],
+"671": [
+"XamUpdateGetProgress",
+"function"
+],
+"672": [
+"XamUpdateGetExtenderInstance",
+"function"
+],
+"673": [
+"XamUpdateFinish",
+"function"
+],
+"674": [
+"XamUpdateAttachExtenderInstance",
+"function"
+],
+"675": [
+"XamUpdateAllocateExtenderBuffer",
+"function"
+],
+"676": [
+"XamRestartTitleLoadAfterUpdate",
+"function"
+],
+"677": [
+"XamUIThreadDisableFontPatching",
+"function"
+],
+"678": [
+"XamUpdateGetBaseSystemVersion",
+"function"
+],
+"679": [
+"XamUpdateGetCurrentSystemVersion",
+"function"
+],
+"680": [
+"XamUIThreadEnableFontPatching",
+"function"
+],
+"681": [
+"XamTerminateTitleForUpdate",
+"function"
+],
+"682": [
+"XamSystemUpdateInstallLocal",
+"function"
+],
+"683": [
+"XamUpdateChainPass3FromPass2",
+"function"
+],
+"685": [
+"XamInputGetCapabilitiesEx",
+"function"
+],
+"686": [
+"XamUserIsUnsafeProgrammingAllowed",
+"function"
+],
+"687": [
+"XamDevAuthSetFaultEx",
+"function"
+],
+"688": [
+"XamUpdateGetData",
+"function"
+],
+"689": [
+"XamCacheIntegrityCheck",
+"function"
+],
+"690": [
+"XamCacheStoreFile",
+"function"
+],
+"691": [
+"XamCacheFetchFile",
+"function"
+],
+"692": [
+"XamCacheOpenFile",
+"function"
+],
+"693": [
+"XamCacheCloseFile",
+"function"
+],
+"694": [
+"XamGetCachedTitleName",
+"function"
+],
+"695": [
+"XamCacheReset",
+"function"
+],
+"696": [
+"XamGetCachedGamerTag",
+"function"
+],
+"697": [
+"XamGetCachedGamerTagW",
+"function"
+],
+"698": [
+"XamCacheDeleteFile",
+"function"
+],
+"699": [
+"XamCacheRenameFile",
+"function"
+],
+"700": [
+"XamShowSigninUI",
+"function"
+],
+"701": [
+"XamShowSigninUIEx",
+"function"
+],
+"702": [
+"XamShowSigninUIp",
+"function"
+],
+"703": [
+"XamShowFriendsUI",
+"function"
+],
+"704": [
+"XamShowMessagesUI",
+"function"
+],
+"705": [
+"XamShowKeyboardUI",
+"function"
+],
+"706": [
+"XamShowQuickChatUI",
+"function"
+],
+"707": [
+"XamShowVoiceMailUI",
+"function"
+],
+"708": [
+"XamShowGamerCardUI",
+"function"
+],
+"709": [
+"XamShowAchievementsUI",
+"function"
+],
+"710": [
+"XamShowPlayerReviewUI",
+"function"
+],
+"711": [
+"XamShowMarketplaceUI",
+"function"
+],
+"712": [
+"XamShowPlayersUI",
+"function"
+],
+"713": [
+"XamShowUpdaterUI",
+"function"
+],
+"714": [
+"XamShowMessageBoxUI",
+"function"
+],
+"715": [
+"XamShowDeviceSelectorUI",
+"function"
+],
+"716": [
+"XamShowMessageComposeUI",
+"function"
+],
+"717": [
+"XamShowGameInviteUI",
+"function"
+],
+"718": [
+"XamShowFriendRequestUI",
+"function"
+],
+"719": [
+"XamShowCreateProfileUI",
+"function"
+],
+"720": [
+"XamShowGamesUI",
+"function"
+],
+"721": [
+"XamShowLiveSignupUI",
+"function"
+],
+"722": [
+"XamShowFriendsUIp",
+"function"
+],
+"723": [
+"XamShowComplaintUI",
+"function"
+],
+"724": [
+"XamShowReputationUI",
+"function"
+],
+"725": [
+"XamShowGamerCardUIForXUID",
+"function"
+],
+"726": [
+"XamShowForcedNameChangeUI",
+"function"
+],
+"727": [
+"XamShowLiveUpsellUI",
+"function"
+],
+"728": [
+"XamShowPasscodeVerifyUI",
+"function"
+],
+"729": [
+"XamShowDirtyDiscErrorUI",
+"function"
+],
+"730": [
+"XamShowSignupCreditCardUI",
+"function"
+],
+"731": [
+"XamShowPrivateChatInviteUI",
+"function"
+],
+"732": [
+"XamShowMessageBoxUIEx",
+"function"
+],
+"733": [
+"XamShowRecentMessageUI",
+"function"
+],
+"734": [
+"XamShowRecentMessageUIEx",
+"function"
+],
+"735": [
+"XamShowMessagesUIEx",
+"function"
+],
+"736": [
+"XamShowAchievementDetailsUI",
+"function"
+],
+"737": [
+"XamShowPersonalizationUI",
+"function"
+],
+"738": [
+"XamShowChangeGamerTileUI",
+"function"
+],
+"739": [
+"XamShowVoiceSettingsUI",
+"function"
+],
+"740": [
+"XamShowVideoChatInviteUI",
+"function"
+],
+"741": [
+"XamShowCustomMessageComposeUI",
+"function"
+],
+"742": [
+"XamShowCustomPlayerListUI",
+"function"
+],
+"743": [
+"XamShowMarketplaceDownloadItemsUI",
+"function"
+],
+"744": [
+"XamShowMarketplaceUIEx",
+"function"
+],
+"745": [
+"XamShowMessageBox",
+"function"
+],
+"746": [
+"XamIsSysUiInvokedByXenonButton",
+"function"
+],
+"747": [
+"XamIsSysUiInvokedByTitle",
+"function"
+],
+"748": [
+"XamIsUIActive",
+"function"
+],
+"749": [
+"XamSysUiDisableAutoClose",
+"function"
+],
+"750": [
+"XamUserCreateAchievementEnumerator",
+"function"
+],
+"751": [
+"XamReadTile",
+"function"
+],
+"752": [
+"XamWriteGamerTile",
+"function"
+],
+"753": [
+"XamWriteTile",
+"function"
+],
+"754": [
+"XamReadImage",
+"function"
+],
+"755": [
+"XamUserCreateTitlesPlayedEnumerator",
+"function"
+],
+"756": [
+"XamDecompressPNGToTexture",
+"function"
+],
+"757": [
+"XamReadTileToTexture",
+"function"
+],
+"758": [
+"XamReadString",
+"function"
+],
+"759": [
+"XamUserCreateStatsEnumerator",
+"function"
+],
+"760": [
+"XamPrepareGamerTiles",
+"function"
+],
+"761": [
+"XamClearTitle",
+"function"
+],
+"762": [
+"XamReadStrings",
+"function"
+],
+"763": [
+"XamWriteGamerTileEx",
+"function"
+],
+"764": [
+"XamReadTileEx",
+"function"
+],
+"765": [
+"XamReadTileToTextureEx",
+"function"
+],
+"766": [
+"XamShowMessengerUI",
+"function"
+],
+"767": [
+"XamShowKeyboardUIMessenger",
+"function"
+],
+"768": [
+"XamShowLiveUpsellUIEx",
+"function"
+],
+"769": [
+"XamShowJoinSessionInProgressUI",
+"function"
+],
+"770": [
+"XamShowGraduateUserUI",
+"function"
+],
+"771": [
+"XamShowGamerCardUIForXUIDp",
+"function"
+],
+"772": [
+"XamShowGuideUI",
+"function"
+],
+"773": [
+"XamShowPartyUI",
+"function"
+],
+"774": [
+"XamShowPartyInviteUI",
+"function"
+],
+"775": [
+"XamUserAddRecentPlayer",
+"function"
+],
+"776": [
+"XamUserUpdateRecentPlayer",
+"function"
+],
+"777": [
+"XamUserCreatePlayerEnumerator",
+"function"
+],
+"778": [
+"XamParseGamerTileKey",
+"function"
+],
+"779": [
+"XamShowCommunitySessionsUI",
+"function"
+],
+"780": [
+"XamVoiceCreate",
+"function"
+],
+"781": [
+"XamVoiceHeadsetPresent",
+"function"
+],
+"782": [
+"XamVoiceSubmitPacket",
+"function"
+],
+"783": [
+"XamVoiceClose",
+"function"
+],
+"784": [
+"XamVoiceGetBatteryStatus",
+"function"
+],
+"785": [
+"Refresh_",
+"function"
+],
+"786": [
+"Refresh_0",
+"function"
+],
+"787": [
+"XamShowJoinSessionByIdInProgressUI",
+"function"
+],
+"788": [
+"XamShowPartyJoinInProgressUI",
+"function"
+],
+"789": [
+"XamBuildSharedSystemResourceLocator",
+"function"
+],
+"790": [
+"XamSessionCreateHandle",
+"function"
+],
+"791": [
+"XamSessionRefObjByHandle",
+"function"
+],
+"792": [
+"XamVoiceGetMicArrayStatus",
+"function"
+],
+"793": [
+"XamVoiceSetAudioCaptureRoutine",
+"function"
+],
+"794": [
+"XamVoiceGetDirectionalData",
+"function"
+],
+"795": [
+"XamBuildResourceLocator",
+"function"
+],
+"796": [
+"XamBuildLegacySystemResourceLocator",
+"function"
+],
+"797": [
+"XamBuildGamercardResourceLocator",
+"function"
+],
+"798": [
+"XamBuildDynamicResourceLocator",
+"function"
+],
+"799": [
+"XamBuildXamResourceLocator",
+"function"
+],
+"800": [
+"XuiAnimRun",
+"function"
+],
+"801": [
+"XuiApplyLocale",
+"function"
+],
+"802": [
+"XuiBubbleMessage",
+"function"
+],
+"803": [
+"XuiControlIsBackButton",
+"function"
+],
+"804": [
+"XuiControlIsNavButton",
+"function"
+],
+"805": [
+"XuiCreateObject",
+"function"
+],
+"806": [
+"XuiDestroyObject",
+"function"
+],
+"807": [
+"XuiDynamicCast",
+"function"
+],
+"808": [
+"XuiElementAddChild",
+"function"
+],
+"809": [
+"XuiElementFindNamedFrame",
+"function"
+],
+"810": [
+"XuiElementGetChildById",
+"function"
+],
+"811": [
+"XuiElementGetFirstChild",
+"function"
+],
+"812": [
+"XuiElementGetFocus",
+"function"
+],
+"813": [
+"XuiElementGetFocusUser",
+"function"
+],
+"814": [
+"XuiElementGetId",
+"function"
+],
+"815": [
+"XuiElementGetLastChild",
+"function"
+],
+"816": [
+"XuiElementGetNext",
+"function"
+],
+"817": [
+"XuiElementGetParent",
+"function"
+],
+"818": [
+"XuiElementGetUserFocus",
+"function"
+],
+"819": [
+"XuiElementInitFocus",
+"function"
+],
+"820": [
+"XuiElementInitUserFocus",
+"function"
+],
+"821": [
+"XuiElementPlayTimeline",
+"function"
+],
+"822": [
+"XuiElementSetBounds",
+"function"
+],
+"823": [
+"XuiElementSetFocus",
+"function"
+],
+"824": [
+"XuiElementSetUserFocus",
+"function"
+],
+"825": [
+"XuiElementTreeGetFocus",
+"function"
+],
+"826": [
+"XuiFindClass",
+"function"
+],
+"827": [
+"XuiFreeStringTable",
+"function"
+],
+"828": [
+"XuiGetBaseObject",
+"function"
+],
+"829": [
+"XuiGetClass",
+"function"
+],
+"830": [
+"XuiGetObjectClass",
+"function"
+],
+"831": [
+"XuiGetOuter",
+"function"
+],
+"832": [
+"XuiInit",
+"function"
+],
+"833": [
+"XuiLoadFromBinary",
+"function"
+],
+"834": [
+"XuiLoadStringTableFromFile",
+"function"
+],
+"835": [
+"XuiVisualGetBasePath",
+"function"
+],
+"836": [
+"XuiLookupStringTable",
+"function"
+],
+"837": [
+"XuiNavButtonGetPressPath",
+"function"
+],
+"838": [
+"XuiObjectFromHandle",
+"function"
+],
+"839": [
+"XuiObjectGetProperty",
+"function"
+],
+"840": [
+"XuiObjectGetPropertyId",
+"function"
+],
+"841": [
+"XuiProcessInput",
+"function"
+],
+"842": [
+"XuiRegisterClass",
+"function"
+],
+"843": [
+"XuiRenderBegin",
+"function"
+],
+"844": [
+"XuiRenderCreateDC",
+"function"
+],
+"845": [
+"XuiRenderDCDeviceChanged",
+"function"
+],
+"846": [
+"XuiRenderDestroyDC",
+"function"
+],
+"847": [
+"XuiRenderEnd",
+"function"
+],
+"848": [
+"XuiRenderGetBackBufferSize",
+"function"
+],
+"849": [
+"XuiRenderInit",
+"function"
+],
+"850": [
+"XuiRenderInitShared",
+"function"
+],
+"851": [
+"XuiRenderPresent",
+"function"
+],
+"852": [
+"XuiRenderSetViewTransform",
+"function"
+],
+"853": [
+"XuiRenderUninit",
+"function"
+],
+"854": [
+"XamShowNuiGuideUI",
+"function"
+],
+"855": [
+"XuiSceneCreate",
+"function"
+],
+"856": [
+"XuiSceneNavigateBack",
+"function"
+],
+"857": [
+"XuiSceneNavigateFirst",
+"function"
+],
+"858": [
+"XuiSceneNavigateForward",
+"function"
+],
+"859": [
+"XuiScenePlayBackFromTransition",
+"function"
+],
+"860": [
+"XuiScenePlayBackToTransition",
+"function"
+],
+"861": [
+"XuiScenePlayFromTransition",
+"function"
+],
+"862": [
+"XuiScenePlayToTransition",
+"function"
+],
+"863": [
+"XuiSendMessage",
+"function"
+],
+"864": [
+"XuiSetLocale",
+"function"
+],
+"865": [
+"XuiUninit",
+"function"
+],
+"866": [
+"XuiUnregisterClass",
+"function"
+],
+"867": [
+"XuiTextElementSetText",
+"function"
+],
+"868": [
+"XuiSetTimer",
+"function"
+],
+"869": [
+"XuiTimersRun",
+"function"
+],
+"870": [
+"XuiTextElementGetText",
+"function"
+],
+"871": [
+"XuiVisualSetBasePath",
+"function"
+],
+"872": [
+"XuiHandleIsValid",
+"function"
+],
+"873": [
+"XuiAlloc",
+"function"
+],
+"874": [
+"XuiFree",
+"function"
+],
+"875": [
+"XuiDefault_True",
+"function"
+],
+"876": [
+"XuiDefault_EmptyString",
+"function"
+],
+"877": [
+"XuiDefault_IntegerZero",
+"function"
+],
+"878": [
+"XuiCopyString",
+"function"
+],
+"879": [
+"XuiRealloc",
+"function"
+],
+"880": [
+"XuiControlPlayOptionalVisual",
+"function"
+],
+"881": [
+"XuiKillTimer",
+"function"
+],
+"882": [
+"XuiElementEnableInput",
+"function"
+],
+"883": [
+"XuiElementInputEnabled",
+"function"
+],
+"884": [
+"XuiIsInstanceOf",
+"function"
+],
+"885": [
+"XuiResourceComposeLocator",
+"function"
+],
+"886": [
+"XuiResourceLocatorIsAbsolute",
+"function"
+],
+"887": [
+"XuiBroadcastMessage",
+"function"
+],
+"888": [
+"XuiElementDisallowRecursiveTimelineControl",
+"function"
+],
+"889": [
+"XUIElementPropVal_Construct",
+"function"
+],
+"890": [
+"XUIElementPropVal_Destruct",
+"function"
+],
+"891": [
+"XUIElementPropVal_SetString",
+"function"
+],
+"892": [
+"XuiObjectSetProperty",
+"function"
+],
+"893": [
+"XuiElementGetOpacity",
+"function"
+],
+"894": [
+"XuiElementSetOpacity",
+"function"
+],
+"895": [
+"XuiEditSetTextLimit",
+"function"
+],
+"896": [
+"XuiEditGetTextLimit",
+"function"
+],
+"897": [
+"XuiSliderSetValue",
+"function"
+],
+"898": [
+"XuiSliderGetValue",
+"function"
+],
+"899": [
+"XuiSliderSetRange",
+"function"
+],
+"900": [
+"XuiElementUnlink",
+"function"
+],
+"901": [
+"XuiElementInsertChild",
+"function"
+],
+"902": [
+"XuiSceneNavigateBackToFirst",
+"function"
+],
+"903": [
+"XuiProgressBarSetRange",
+"function"
+],
+"904": [
+"XuiProgressBarSetValue",
+"function"
+],
+"905": [
+"XuiProgressBarGetValue",
+"function"
+],
+"906": [
+"XuiControlAttachVisual",
+"function"
+],
+"907": [
+"XuiCreateTextureBrush",
+"function"
+],
+"908": [
+"XuiDestroyBrush",
+"function"
+],
+"909": [
+"XUIElementPropVal_SetColorFromUint",
+"function"
+],
+"910": [
+"XuiFigureSetFill",
+"function"
+],
+"911": [
+"XuiSliderGetRange",
+"function"
+],
+"912": [
+"XuiFigureSetTexture",
+"function"
+],
+"913": [
+"XuiControlGetItemAssociation",
+"function"
+],
+"914": [
+"XuiResourceLoadAll",
+"function"
+],
+"915": [
+"XuiImageElementSetImagePath",
+"function"
+],
+"916": [
+"XuiImageElementGetImagePath",
+"function"
+],
+"917": [
+"XuiControlGetVisual",
+"function"
+],
+"918": [
+"XuiControlGetNavigation",
+"function"
+],
+"919": [
+"XuiLookupStringTableByIndex",
+"function"
+],
+"920": [
+"XUIElementPropVal_SetBool",
+"function"
+],
+"921": [
+"XuiElementHasFocus",
+"function"
+],
+"922": [
+"XUIElementPropVal_SetUint",
+"function"
+],
+"923": [
+"XUIElementPropVal_Clear",
+"function"
+],
+"924": [
+"XuiEditSetTextFormatInfo",
+"function"
+],
+"925": [
+"XuiCreateSolidBrush",
+"function"
+],
+"926": [
+"XuiSceneInterruptTransitions",
+"function"
+],
+"927": [
+"XuiResourceOpen",
+"function"
+],
+"928": [
+"XuiResourceRead",
+"function"
+],
+"929": [
+"XuiResourceClose",
+"function"
+],
+"930": [
+"XuiVisualCreateInstance",
+"function"
+],
+"931": [
+"XuiElementGetTimeline",
+"function"
+],
+"932": [
+"GetCodecVersion",
+"function"
+],
+"933": [
+"XuiElementIsDescendant",
+"function"
+],
+"934": [
+"XuiSetMessageFilter",
+"function"
+],
+"935": [
+"XuiAttachTextureBrush",
+"function"
+],
+"936": [
+"XuiElementBeginRender",
+"function"
+],
+"937": [
+"XuiElementEndRender",
+"function"
+],
+"938": [
+"XuiDrawShape",
+"function"
+],
+"939": [
+"XuiSelectBrushEx",
+"function"
+],
+"940": [
+"XuiFigureGetShape",
+"function"
+],
+"941": [
+"XuiFillRect",
+"function"
+],
+"942": [
+"XuiVec2TransformCoord",
+"function"
+],
+"943": [
+"XuiMatrixMultiply",
+"function"
+],
+"944": [
+"XuiElementGetXForm",
+"function"
+],
+"945": [
+"XuiElementSetPosition",
+"function"
+],
+"946": [
+"XuiSelectBrush",
+"function"
+],
+"947": [
+"XuiElementRenderChildren",
+"function"
+],
+"948": [
+"XuiFreeUnusedTextures",
+"function"
+],
+"949": [
+"XuiListEnableItemOverride",
+"function"
+],
+"950": [
+"XuiListGetDefaultItemSize",
+"function"
+],
+"951": [
+"XuiResourceSeek",
+"function"
+],
+"952": [
+"XuiElementDiscardResources",
+"function"
+],
+"953": [
+"XuiTabSceneGoto",
+"function"
+],
+"954": [
+"XuiTabSceneGetCurrentTab",
+"function"
+],
+"955": [
+"XamShowWhatsOnUI",
+"function"
+],
+"956": [
+"XamShowEditProfileUI",
+"function"
+],
+"957": [
+"XamShowStorePickerUI",
+"function"
+],
+"958": [
+"XamShowTermsOfUseUI",
+"function"
+],
+"959": [
+"XamShowJoinPartyUI",
+"function"
+],
+"960": [
+"XamShowWordRegisterUI",
+"function"
+],
+"961": [
+"XamOverrideHudOpenType",
+"function"
+],
+"962": [
+"XamShowAchievementsUIEx",
+"function"
+],
+"963": [
+"XamUserGetUserTenure",
+"function"
+],
+"964": [
+"XamUserGetSubscriptionType",
+"function"
+],
+"965": [
+"XamShowGameVoiceChannelUI",
+"function"
+],
+"966": [
+"XamShowAvatarAwardsUI",
+"function"
+],
+"967": [
+"XamShowAvatarAwardGamesUI",
+"function"
+],
+"968": [
+"XamShowVideoRichPresenceUI",
+"function"
+],
+"969": [
+"XamHudGetUserIndex",
+"function"
+],
+"970": [
+"XGetAudioFlags",
+"function"
+],
+"971": [
+"XGetAVPack",
+"function"
+],
+"972": [
+"XGetGameRegion",
+"function"
+],
+"973": [
+"XGetLanguage",
+"function"
+],
+"974": [
+"XapipGetLocale",
+"function"
+],
+"975": [
+"XGetVideoFlags",
+"function"
+],
+"976": [
+"XGetVideoStandard",
+"function"
+],
+"977": [
+"XGetVideoMode",
+"function"
+],
+"978": [
+"XamGetLanguage",
+"function"
+],
+"979": [
+"XUITimeline_Run",
+"function"
+],
+"980": [
+"XamSetAutomation",
+"function"
+],
+"981": [
+"XAutomationpBindController",
+"function"
+],
+"982": [
+"XAutomationpUnbindController",
+"function"
+],
+"983": [
+"XAutomationpInputXenonButton",
+"function"
+],
+"984": [
+"XAutomationpInputPress",
+"function"
+],
+"985": [
+"XAutomationpInputSetState",
+"function"
+],
+"986": [
+"XamEnableOverdraw",
+"function"
+],
+"987": [
+"g_XuiAutomation",
+"variable"
+],
+"988": [
+"XamVoiceGetMicArrayAudio",
+"function"
+],
+"989": [
+"XampSystemInput",
+"function"
+],
+"990": [
+"XamInputControl",
+"function"
+],
+"991": [
+"XuiElementGetPosition",
+"function"
+],
+"992": [
+"XamIsMessageBoxActive",
+"function"
+],
+"993": [
+"XamIsBackgroundSceneInTransition",
+"function"
+],
+"994": [
+"XuiElementTreeHasFocus",
+"function"
+],
+"995": [
+"XuiFigureClose",
+"function"
+],
+"996": [
+"GamerCardStartup",
+"function"
+],
+"997": [
+"GamerCardCleanup",
+"function"
+],
+"998": [
+"GamerCardRegisterControls",
+"function"
+],
+"999": [
+"GamerCardUnregisterControls",
+"function"
+],
+"1000": [
+"RtlFindFirstFile",
+"function"
+],
+"1001": [
+"RtlFindNextFile",
+"function"
+],
+"1002": [
+"RtlGetModuleFileName",
+"function"
+],
+"1003": [
+"RtlOutputDebugString",
+"function"
+],
+"1004": [
+"RtlRemoveDirectory",
+"function"
+],
+"1005": [
+"RtlSleep",
+"function"
+],
+"1006": [
+"RtlGetLastError",
+"function"
+],
+"1007": [
+"RtlSetLastError",
+"function"
+],
+"1008": [
+"RtlSetLastNTError",
+"function"
+],
+"1009": [
+"RtlDebugPrint",
+"function"
+],
+"1010": [
+"RtlDebugError",
+"function"
+],
+"1011": [
+"XDebugWarning",
+"function"
+],
+"1012": [
+"RtlDebugTrace",
+"function"
+],
+"1013": [
+"RtlDebugEntry",
+"function"
+],
+"1014": [
+"RtlDebugExit",
+"function"
+],
+"1015": [
+"RtlGetAttributesOnHeapAlloc",
+"function"
+],
+"1016": [
+"RtlSetAttributesOnHeapAlloc",
+"function"
+],
+"1017": [
+"XuiFigureSetShape",
+"function"
+],
+"1018": [
+"RtlCreateHeap",
+"function"
+],
+"1019": [
+"RtlDestroyHeap",
+"function"
+],
+"1020": [
+"RtlAllocateHeap",
+"function"
+],
+"1021": [
+"RtlAllocateHeapSlowly",
+"function"
+],
+"1022": [
+"RtlReAllocateHeap",
+"function"
+],
+"1023": [
+"RtlFreeHeap",
+"function"
+],
+"1024": [
+"RtlFreeHeapSlowly",
+"function"
+],
+"1025": [
+"RtlSizeHeap",
+"function"
+],
+"1026": [
+"RtlZeroHeap",
+"function"
+],
+"1027": [
+"RtlDebugWalkHeap",
+"function"
+],
+"1028": [
+"RtlWalkHeap",
+"function"
+],
+"1029": [
+"RtlLockHeap",
+"function"
+],
+"1030": [
+"RtlUnlockHeap",
+"function"
+],
+"1031": [
+"RtlValidateHeap",
+"function"
+],
+"1032": [
+"RtlDebugCompactHeap",
+"function"
+],
+"1033": [
+"RtlCompactHeap",
+"function"
+],
+"1034": [
+"XamAppSetTestOption",
+"function"
+],
+"1035": [
+"XamAppReportError",
+"function"
+],
+"1036": [
+"XamIsNuiUIActive",
+"function"
+],
+"1037": [
+"XamVerifyPasscode",
+"function"
+],
+"1038": [
+"OutputDebugStringA",
+"function"
+],
+"1039": [
+"DebugBreak",
+"function"
+],
+"1040": [
+"GetCurrentThreadId",
+"function"
+],
+"1041": [
+"XDebugError",
+"function"
+],
+"1042": [
+"XDebugWarning_",
+"function"
+],
+"1043": [
+"RtlDebugSetLevel",
+"function"
+],
+"1044": [
+"CloseHandle",
+"function"
+],
+"1045": [
+"GetTickCount",
+"function"
+],
+"1046": [
+"GetLastError",
+"function"
+],
+"1047": [
+"SetFilePointer",
+"function"
+],
+"1048": [
+"SetFilePointerEx",
+"function"
+],
+"1049": [
+"SetLastError",
+"function"
+],
+"1050": [
+"MultiByteToWideChar",
+"function"
+],
+"1051": [
+"WideCharToMultiByte",
+"function"
+],
+"1052": [
+"ReadFile",
+"function"
+],
+"1053": [
+"FlushFileBuffers",
+"function"
+],
+"1054": [
+"WriteFile",
+"function"
+],
+"1055": [
+"OutputDebugStringW",
+"function"
+],
+"1056": [
+"SetEvent",
+"function"
+],
+"1057": [
+"XapiFormatTimeOut",
+"function"
+],
+"1058": [
+"CreateMutexA",
+"function"
+],
+"1059": [
+"OpenMutexA",
+"function"
+],
+"1060": [
+"ReleaseMutex",
+"function"
+],
+"1061": [
+"WaitForSingleObject",
+"function"
+],
+"1062": [
+"WaitForSingleObjectEx",
+"function"
+],
+"1063": [
+"GetFileSize",
+"function"
+],
+"1064": [
+"GetFileSizeEx",
+"function"
+],
+"1065": [
+"XapiDirectoryInformationToFindData",
+"function"
+],
+"1066": [
+"XapiFormatObjectAttributes",
+"function"
+],
+"1067": [
+"ResetEvent",
+"function"
+],
+"1068": [
+"wsprintfA",
+"function"
+],
+"1069": [
+"wsprintfW",
+"function"
+],
+"1070": [
+"GetOverlappedResult",
+"function"
+],
+"1071": [
+"QueryPerformanceCounter",
+"function"
+],
+"1072": [
+"QueryPerformanceFrequency",
+"function"
+],
+"1073": [
+"LocalAlloc",
+"function"
+],
+"1074": [
+"LocalFree",
+"function"
+],
+"1075": [
+"RaiseException",
+"function"
+],
+"1076": [
+"RtlUniform",
+"function"
+],
+"1077": [
+"RtlRandom",
+"function"
+],
+"1078": [
+"Sleep",
+"function"
+],
+"1079": [
+"SleepEx",
+"function"
+],
+"1080": [
+"XMemSet",
+"function"
+],
+"1081": [
+"XRegisterThreadNotifyRoutine",
+"function"
+],
+"1082": [
+"XGetOverlappedExtendedError",
+"function"
+],
+"1083": [
+"XGetOverlappedResult",
+"function"
+],
+"1084": [
+"CreateThread",
+"function"
+],
+"1085": [
+"ResumeThread",
+"function"
+],
+"1086": [
+"ExitThread",
+"function"
+],
+"1087": [
+"GetTimeZoneInformation",
+"function"
+],
+"1088": [
+"GetSystemTimeAsFileTime",
+"function"
+],
+"1089": [
+"SystemTimeToFileTime",
+"function"
+],
+"1090": [
+"FileTimeToSystemTime",
+"function"
+],
+"1091": [
+"GetSystemTime",
+"function"
+],
+"1092": [
+"GetLocalTime",
+"function"
+],
+"1093": [
+"CreateDirectoryA",
+"function"
+],
+"1094": [
+"CreateEventA",
+"function"
+],
+"1095": [
+"CreateFileA",
+"function"
+],
+"1096": [
+"DeleteFileA",
+"function"
+],
+"1097": [
+"FindFirstFileA",
+"function"
+],
+"1098": [
+"FindNextFileA",
+"function"
+],
+"1099": [
+"GetFileAttributesA",
+"function"
+],
+"1100": [
+"XamLoaderGetCurrentTitleD3DVersion",
+"function"
+],
+"1101": [
+"GetFileAttributesExA",
+"function"
+],
+"1102": [
+"GetModuleHandleA",
+"function"
+],
+"1103": [
+"GetDiskFreeSpaceExA",
+"function"
+],
+"1104": [
+"CopyFileA",
+"function"
+],
+"1105": [
+"SetEndOfFile",
+"function"
+],
+"1106": [
+"XamFamilyAddParentalExemptionToList",
+"function"
+],
+"1107": [
+"XamFamilyIsParentalValidationRequired",
+"function"
+],
+"1108": [
+"PIXBeginCapture",
+"function"
+],
+"1109": [
+"PIXEndCapture",
+"function"
+],
+"1110": [
+"PIXAddCounter",
+"function"
+],
+"1111": [
+"PIXGetGPUSlot",
+"function"
+],
+"1112": [
+"SetWaitableTimer",
+"function"
+],
+"1113": [
+"CancelWaitableTimer",
+"function"
+],
+"1114": [
+"CreateWaitableTimerA",
+"function"
+],
+"1115": [
+"DuplicateHandle",
+"function"
+],
+"1116": [
+"XapipCreateThread",
+"function"
+],
+"1117": [
+"lstrcpyA",
+"function"
+],
+"1118": [
+"lstrcpyW",
+"function"
+],
+"1119": [
+"lstrcpynA",
+"function"
+],
+"1120": [
+"lstrcpynW",
+"function"
+],
+"1121": [
+"lstrcatA",
+"function"
+],
+"1122": [
+"lstrcatW",
+"function"
+],
+"1123": [
+"lstrlenA",
+"function"
+],
+"1124": [
+"lstrlenW",
+"function"
+],
+"1125": [
+"IsBadReadPtr",
+"function"
+],
+"1126": [
+"IsBadWritePtr",
+"function"
+],
+"1127": [
+"FileTimeToLocalFileTime",
+"function"
+],
+"1128": [
+"XMemCpy",
+"function"
+],
+"1129": [
+"XMemCpyStreaming",
+"function"
+],
+"1130": [
+"XamHudSetUserIndex",
+"function"
+],
+"1131": [
+"XamShowNuiTroubleshooterUI",
+"function"
+],
+"1132": [
+"XamTestShowNuiTroubleshooterUI",
+"function"
+],
+"1133": [
+"XamShowPasscodeVerifyUIEx",
+"function"
+],
+"1134": [
+"XamShowNuiAchievementsUI",
+"function"
+],
+"1135": [
+"XamShowNuiCommunitySessionsUI",
+"function"
+],
+"1136": [
+"XamShowNuiDeviceSelectorUI",
+"function"
+],
+"1137": [
+"XamShowNuiDirtyDiscErrorUI",
+"function"
+],
+"1138": [
+"XamShowNuiFriendsUI",
+"function"
+],
+"1139": [
+"XamShowNuiGameInviteUI",
+"function"
+],
+"1140": [
+"XamShowNuiGamerCardUIForXUID",
+"function"
+],
+"1141": [
+"XamShowNuiMarketplaceDownloadItemsUI",
+"function"
+],
+"1142": [
+"XamShowNuiMarketplaceUI",
+"function"
+],
+"1143": [
+"XamShowNuiMessageBoxUI",
+"function"
+],
+"1144": [
+"XamShowNuiPartyUI",
+"function"
+],
+"1145": [
+"XamShowNuiFriendRequestUI",
+"function"
+],
+"1146": [
+"XamShowNuiSigninUI",
+"function"
+],
+"1147": [
+"XamShowNuiControllerRequiredUI",
+"function"
+],
+"1148": [
+"XamShowNuiGamesUI",
+"function"
+],
+"1149": [
+"XamShowNuiHardwareRequiredUI",
+"function"
+],
+"1150": [
+"XamCacheStoreFileByString",
+"function"
+],
+"1151": [
+"XamCacheFetchFileByString",
+"function"
+],
+"1152": [
+"XamCacheDeleteFileByString",
+"function"
+],
+"1153": [
+"XamGetCachedTitleNameEx",
+"function"
+],
+"1154": [
+"XamXlfsInitializeUploadQueue",
+"function"
+],
+"1155": [
+"XamXlfsUninitializeUploadQueue",
+"function"
+],
+"1156": [
+"XamXlfsMountUploadQueueInstance",
+"function"
+],
+"1157": [
+"XamXlfsUnmountUploadQueueInstance",
+"function"
+],
+"1158": [
+"XamVoiceRecordUserPrivileges",
+"function"
+],
+"1159": [
+"XamXlfsInitializeUploadQueueWithTestHooks",
+"function"
+],
+"1160": [
+"XamXlfsNotifyContentDeletion",
+"function"
+],
+"1161": [
+"XMemAlloc",
+"function"
+],
+"1162": [
+"XMemFree",
+"function"
+],
+"1163": [
+"XMemSize",
+"function"
+],
+"1164": [
+"XamVoiceSetMicArrayIdleUsers",
+"function"
+],
+"1165": [
+"XamVoiceMuteMicArray",
+"function"
+],
+"1166": [
+"XamVoiceGetMicArrayUnderrunStatus",
+"function"
+],
+"1167": [
+"XuiSceneEnableTransitionDependency",
+"function"
+],
+"1168": [
+"XamVoiceGetMicArrayAudioEx",
+"function"
+],
+"1169": [
+"XamVoiceDisableMicArray",
+"function"
+],
+"1170": [
+"XamUserGetDeviceId",
+"function"
+],
+"1171": [
+"XamUpdateEtxLogUpdateTaskStart",
+"function"
+],
+"1172": [
+"XamUpdateEtxLogUpdateTaskSuccess",
+"function"
+],
+"1173": [
+"XamUpdateEtxLogUpdateTaskFailure",
+"function"
+],
+"1174": [
+"XamEtxFlushLogs",
+"function"
+],
+"1175": [
+"XamVoiceIsActiveProcess",
+"function"
+],
+"1176": [
+"XamInactivityGetInactivityInterruptTime",
+"function"
+],
+"1177": [
+"XamInactivitySetInactivityInterruptTime",
+"function"
+],
+"1178": [
+"XamInactivityGetLastActivityTime",
+"function"
+],
+"1179": [
+"XamInactivitySetDetectionTaskPeriod",
+"function"
+],
+"1180": [
+"XamInactivityEnablePowerDown",
+"function"
+],
+"1181": [
+"XamUpdateGetChainMarker",
+"function"
+],
+"1182": [
+"XGetVideoCapabilities",
+"function"
+],
+"1183": [
+"XMsgProcessRequest",
+"function"
+],
+"1184": [
+"XGetDisplaySize",
+"function"
+],
+"1185": [
+"XamInputNonControllerGetRaw",
+"function"
+],
+"1186": [
+"XamInputNonControllerSetRaw",
+"function"
+],
+"1187": [
+"XamVoiceSetMicArrayBeamAngle",
+"function"
+],
+"1188": [
+"XamUserGetAge",
+"function"
+],
+"1189": [
+"XamUserGetAgeGroup",
+"function"
+],
+"1190": [
+"XamVoiceGetMicArrayFilenameDesc",
+"function"
+],
+"1191": [
+"XamLoaderGetState",
+"function"
+],
+"1192": [
+"XamTaskQueryProperty",
+"function"
+],
+"1193": [
+"XamGetLocale",
+"function"
+],
+"1194": [
+"XamQueryTimeZoneInformation",
+"function"
+],
+"1195": [
+"XamSetTimeZoneInformation",
+"function"
+],
+"1196": [
+"XamLaunchURI",
+"function"
+],
+"1199": [
+"XamShowNuiMessagesUI",
+"function"
+],
+"1200": [
+"XMPRegisterCodec",
+"function"
+],
+"1201": [
+"XamNavigateBack",
+"function"
+],
+"1202": [
+"XamPushBackURI",
+"function"
+],
+"1203": [
+"XamUserOverrideDeviceBindings",
+"function"
+],
+"1204": [
+"XamUserOverrideBindingCallbacks",
+"function"
+],
+"1205": [
+"XamUserOverrideUserInfo",
+"function"
+],
+"1206": [
+"XamUserContentRestrictionGetFlags",
+"function"
+],
+"1207": [
+"XamUserContentRestrictionGetRating",
+"function"
+],
+"1208": [
+"XamUserContentRestrictionCheckAccess",
+"function"
+],
+"1209": [
+"XamShowFitnessBodyProfileUI",
+"function"
+],
+"1210": [
+"XamFitnessAddBodyProfileRecord",
+"function"
+],
+"1211": [
+"XamFamilyGetMembers",
+"function"
+],
+"1212": [
+"XampXAuthStartup",
+"function"
+],
+"1213": [
+"XampXAuthShutdown",
+"function"
+],
+"1214": [
+"XamGetToken",
+"function"
+],
+"1215": [
+"XamFreeToken",
+"function"
+],
+"1216": [
+"XamGetAppliesTo",
+"function"
+],
+"1217": [
+"XamFitnessClearBodyProfileRecords",
+"function"
+],
+"1218": [
+"XamFitnessGetCurrentBodyProfileRecord",
+"function"
+],
+"1219": [
+"XamFitnessGetAllBodyProfileRecords",
+"function"
+],
+"1220": [
+"XamFitnessGetAllTitleSummaries",
+"function"
+],
+"1221": [
+"XamFitnessGetOverallSummary",
+"function"
+],
+"1222": [
+"XamFitnessAddFitnessEvent",
+"function"
+],
+"1223": [
+"XamLrcGetInput",
+"function"
+],
+"1224": [
+"XamLrcGetInputWithSeek",
+"function"
+],
+"1225": [
+"XamLrcSetMediaState",
+"function"
+],
+"1226": [
+"XamPixSetDirtyCounters",
+"function"
+],
+"1227": [
+"XamFitnessCreateFitnessEventEnumerator",
+"function"
+],
+"1228": [
+"XamFitnessInitialize",
+"function"
+],
+"1229": [
+"XamRequestToken",
+"function"
+],
+"1230": [
+"XamResolveURI",
+"function"
+],
+"1231": [
+"XamContentGetOnlineCreator",
+"function"
+],
+"1232": [
+"XamShowBrandedKeyboardUI",
+"function"
+],
+"1233": [
+"XamBackgroundDownloadNetworkStorageEnable",
+"function"
+],
+"1234": [
+"XamBackgroundDownloadNetworkStorageIsEnabled",
+"function"
+],
+"1235": [
+"XamShowNuiJoinSessionInProgressUI",
+"function"
+],
+"1236": [
+"XamBase64Decode",
+"function"
+],
+"1237": [
+"XamCertDecode",
+"function"
+],
+"1238": [
+"XamCertDecodeRsaPublicKey",
+"function"
+],
+"1239": [
+"XamCertValidateStruct",
+"function"
+],
+"1240": [
+"XamFitnessConvertByteMetToFloatMet",
+"function"
+],
+"1241": [
+"XamXgiBlobTrackerSetMockInfo",
+"function"
+],
+"1242": [
+"XamFitnessMsgTimeToSystemTime",
+"function"
+],
+"1243": [
+"XamFitnessSystemTimeToMsgTime",
+"function"
+],
+"1244": [
+"XamShowFitnessWarnAboutPrivacyUI",
+"function"
+],
+"1245": [
+"XamShowFitnessWarnAboutTimeUI",
+"function"
+],
+"1246": [
+"XamFitnessUnInitialize",
+"function"
+],
+"1247": [
+"XamBackgroundDownloadNetworkStorageOnContentChange",
+"function"
+],
+"1248": [
+"XamLiveBaseConfigureInMemoryMockResponse",
+"function"
+],
+"1249": [
+"InjectConnectionServerNotification",
+"function"
+],
+"1250": [
+"XamFitnessConvertFloatMetToByteMet",
+"function"
+],
+"1251": [
+"XamGetGamerTileKeyFromGamertag",
+"function"
+],
+"1252": [
+"XamBackgroundDownloadNetworkStorageRegisterChangeCallback",
+"function"
+],
+"1253": [
+"XamFindOrCreateInternalPassportAccount",
+"function"
+],
+"1254": [
+"XOnlinepFriendsRequest",
+"function"
+],
+"1255": [
+"XOnlinepFriendsAcceptRequest",
+"function"
+],
+"1256": [
+"XOnlinepFriendsRejectRequest",
+"function"
+],
+"1257": [
+"XOnlinepFriendsRemove",
+"function"
+],
+"1258": [
+"XFriendsCreateEnumerator",
+"function"
+],
+"1259": [
+"XamBackgroundDownloadNetworkStorageIsRunning",
+"function"
+],
+"1260": [
+"XamCertGetSerialNumber",
+"function"
+],
+"1261": [
+"XamShowOptionsUI",
+"function"
+],
+"1262": [
+"XampXAuthGetTitleBuffer",
+"function"
+],
+"1263": [
+"XamGetSTSTokenCache",
+"function"
+],
+"1264": [
+"XamUserGetOnlineXUIDFromOfflineXUID",
+"function"
+],
+"1265": [
+"XamIsUserUsingMetricSystem",
+"function"
+],
+"1266": [
+"XamShowNuiVideoRichPresenceUI",
+"function"
+],
+"1267": [
+"XamAppAllocateInterappWorkspaceEx",
+"function"
+],
+"1268": [
+"XampKioskSetTestMock",
+"function"
+],
+"1269": [
+"XamNetworkStatusGetInformation",
+"function"
+],
+"1270": [
+"XamNetworkStatusAddAddress",
+"function"
+],
+"1271": [
+"XamUserReadUserPreference",
+"function"
+],
+"1272": [
+"XamUserWriteUserPreference",
+"function"
+],
+"1273": [
+"XamShowFitnessClearUI",
+"function"
+],
+"1274": [
+"XamFitnessClearAll",
+"function"
+],
+"1275": [
+"XamFitnessGetPrivacySettings",
+"function"
+],
+"1276": [
+"XamWaitForNSAL",
+"function"
+],
+"1277": [
+"XamMarkInternalAccountTrustedOnConsole",
+"function"
+],
+"1278": [
+"XamBackgroundDownloadNetworkStorageGetProgress",
+"function"
+],
+"1279": [
+"XamCopyFile",
+"function"
+],
+"1280": [
+"XamMoveFile",
+"function"
+],
+"1281": [
+"XamDeleteFile",
+"function"
+],
+"1282": [
+"XamUserOverrideGlobalState",
+"function"
+],
+"1283": [
+"XamGetAdaptersCollection",
+"function"
+],
+"1284": [
+"XampKioskIsSimulationMode",
+"function"
+],
+"1285": [
+"XamIsUIThread",
+"function"
+],
+"1286": [
+"XamInputSendXenonButtonPress",
+"function"
+],
+"1287": [
+"XamDebugGetURISchemeCount",
+"function"
+],
+"1288": [
+"XamDebugGetURISchemeInfo",
+"function"
+],
+"1289": [
+"XamGetOnlineCountryFromLocale",
+"function"
+],
+"1290": [
+"XTestOnlineIsConnectedToLive",
+"function"
+],
+"1291": [
+"XamGetConsoleFriendlyName",
+"function"
+],
+"1292": [
+"XamSetConsoleFriendlyName",
+"function"
+],
+"1293": [
+"XamGetCountry",
+"function"
+],
+"1294": [
+"XamPackageManagerGetFilePathW",
+"function"
+],
+"1295": [
+"XamGetCurrentDemand",
+"function"
+],
+"1296": [
+"XamCompleteDemand",
+"function"
+],
+"1297": [
+"XamDemand",
+"function"
+],
+"1298": [
+"XamFormatSystemDateString",
+"function"
+],
+"1299": [
+"XamDebugGetBackURI",
+"function"
+],
+"1300": [
+"XamIsCurrentTitleIptv",
+"function"
+],
+"1301": [
+"XamIsIptvEnabled",
+"function"
+],
+"1302": [
+"XamIsDvrRecording",
+"function"
+],
+"1303": [
+"XamIptvUninstall",
+"function"
+],
+"1304": [
+"XamGetDvrStorage",
+"function"
+],
+"1305": [
+"XamSetDvrStorage",
+"function"
+],
+"1306": [
+"XamIptvGetServiceName",
+"function"
+],
+"1307": [
+"XamNuiHudGetEngagedEnrollmentIndex",
+"function"
+],
+"1308": [
+"XamProfileSetCachedWindowsLiveEmail",
+"function"
+],
+"1309": [
+"XamProfileGetCachedWindowsLiveEmail",
+"function"
+],
+"1310": [
+"XamUserResetSubscriptionType",
+"function"
+],
+"1311": [
+"XamLrcSetTitlePort",
+"function"
+],
+"1312": [
+"XamLrcVerifyClientId",
+"function"
+],
+"1313": [
+"XamLrcEncryptDecryptTitleMessage",
+"function"
+],
+"1314": [
+"XamFitnessGetSyncStatus",
+"function"
+],
+"1315": [
+"XamFitnessInitializeForOneUser",
+"function"
+],
+"1316": [
+"XamFitnessGetSuggestedPrivacySettings",
+"function"
+],
+"1317": [
+"XampFitnessLetFireAndForgetsCatchUpInternal",
+"function"
+],
+"1318": [
+"XamInputGetFailedConnectionOrBind",
+"function"
+],
+"1319": [
+"XuiSceneIsInTransition",
+"function"
+],
+"1320": [
+"XamIsOnPrivateNetwork",
+"function"
+],
+"1321": [
+"XamInputSetMinMaxAuthDelay",
+"function"
+],
+"1322": [
+"XamInputNonControllerGetRawEx",
+"function"
+],
+"1323": [
+"XamInputNonControllerSetRawEx",
+"function"
+],
+"1324": [
+"XamMarketplaceAcquireFreeContent",
+"function"
+],
+"1325": [
+"XamGetClosedCaptioningState",
+"function"
+],
+"1326": [
+"XamGetClosedCaptioningSettings",
+"function"
+],
+"1327": [
+"XamSetClosedCaptioningState",
+"function"
+],
+"1328": [
+"XamLoaderGetLogonTitle",
+"function"
+],
+"1329": [
+"XamBeginDemand",
+"function"
+],
+"1330": [
+"XamGetErrorStringFromWebService",
+"function"
+],
+"1331": [
+"XamGetModernPresenceWorkspaceSize",
+"function"
+],
+"1332": [
+"XamGetModernPresence",
+"function"
+],
+"1333": [
+"XamGetSingleModernPresence",
+"function"
+],
+"1334": [
+"XamGetModernPresenceImageUrl",
+"function"
+],
+"1335": [
+"XGetSSLCertBypassEnabled",
+"function"
+],
+"1336": [
+"XamIsNetworkCaptivePortal",
+"function"
+],
+"1337": [
+"XamShowAndWaitForMessageBoxEx",
+"function"
+],
+"1339": [
+"XamGetCurrencyFormat",
+"function"
+],
+"1340": [
+"XamFormatCurrency",
+"function"
+],
+"1341": [
+"XamReportTLSConnect",
+"function"
+],
+"1342": [
+"XamGetXSTSTokenExpiryPeriodMS",
+"function"
+],
+"1343": [
+"XamGetUserBalance",
+"function"
+],
+"1344": [
+"XamIsGuideDisabled",
+"function"
+],
+"1345": [
+"XampCallXAccountTransitionStoredValuePointsToCurrency",
+"function"
+],
+"1346": [
+"XampSetMockCallXAccountTransitionStoredValuePointsToCurrency",
+"function"
+],
+"1347": [
+"XamShowCsvTransitionUI",
+"function"
+],
+"1348": [
+"XamAskUserForCSVDrainagePermission",
+"function"
+],
+"1349": [
+"XamIsCSVDrainageSupported",
+"function"
+],
+"1388": [
+"XamGetTLSConfig",
+"function"
+],
+"1399": [
+"XamGetServiceEndpoint",
+"function"
+],
+"1400": [
+"XamReminderGetItems",
+"function"
+],
+"1401": [
+"XamReminderClearItems",
+"function"
+],
+"1402": [
+"XamReminderItemAdd",
+"function"
+],
+"1403": [
+"XamReminderItemRemove",
+"function"
+],
+"1404": [
+"XamReminderGetNextItem",
+"function"
+],
+"1405": [
+"XamReminderGetModifiedTime",
+"function"
+],
+"1406": [
+"XamReminderClearCache",
+"function"
+],
+"1407": [
+"XamLrcKeyboardGetInput",
+"function"
+],
+"1408": [
+"XamLrcKeyboardGetRequiredBufferSize",
+"function"
+],
+"1409": [
+"XamLrcKeyboardRegister",
+"function"
+],
+"1410": [
+"XamLrcKeyboardUnregister",
+"function"
+],
+"1411": [
+"XamLrcKeyboardUpdateText",
+"function"
+],
+"1412": [
+"XamValidateCountry",
+"function"
+],
+"1413": [
+"XamGetOnlineCountryString",
+"function"
+],
+"1414": [
+"XamGetCountryString",
+"function"
+],
+"1415": [
+"XamGetLanguageString",
+"function"
+],
+"1416": [
+"XamGetLanguageLocaleString",
+"function"
+],
+"1417": [
+"XamGetOnlineLanguageAndCountryString",
+"function"
+],
+"1418": [
+"XamGetLanguageLocaleFallbackString",
+"function"
+],
+"1419": [
+"XamGetOnlineLanguageAndCountry",
+"function"
+],
+"1420": [
+"XamGetLanguageTypeface",
+"function"
+],
+"1421": [
+"XamGetLanguageTypefacePatch",
+"function"
+],
+"1422": [
+"XamGetLocaleString",
+"function"
+],
+"1423": [
+"XamGetLocaleFromOnlineCountry",
+"function"
+],
+"1424": [
+"XamOfflineTimerSetData",
+"function"
+],
+"1425": [
+"XamOfflineTimerResume",
+"function"
+],
+"1426": [
+"XamOfflineTimerSuspend",
+"function"
+],
+"1427": [
+"XamOfflineTimerIsRunning",
+"function"
+],
+"1428": [
+"XamOfflineTimerIsEnabled",
+"function"
+],
+"1429": [
+"XamOfflineTimerGetTimeRemaining",
+"function"
+],
+"1430": [
+"XamOfflineTimerGetContractData",
+"function"
+],
+"1431": [
+"XamOfflineTimerInitialize",
+"function"
+],
+"1432": [
+"XamOfflineTimerGetData",
+"function"
+],
+"1433": [
+"XamPlayToRegister",
+"function"
+],
+"1434": [
+"XamPlayToReportPlaybackState",
+"function"
+],
+"1435": [
+"XamPlayToUnregister",
+"function"
+],
+"1436": [
+"XamShowTFAUI",
+"function"
+],
+"1437": [
+"OnReconnect",
+"function"
+],
+"1438": [
+"XamGetOnlineCountryFeatures",
+"function"
+],
+"1439": [
+"XamLogLocalizationEtx",
+"function"
+],
+"1440": [
+"XampXAuthIsLocalSocketAllowed",
+"function"
+],
+"1441": [
+"XamPlayToGetRequest",
+"function"
+],
+"1442": [
+"XamPlayToCancelGetRequest",
+"function"
+],
+"1443": [
+"XamPlayToCompleteRequest",
+"function"
+],
+"1444": [
+"XamFitnessGetTitleSummaries",
+"function"
+],
+"1445": [
+"XamFitnessGetTitleSummary",
+"function"
+],
+"1446": [
+"XamOfflineTimerShutdown",
+"function"
+],
+"1447": [
+"XamFitnessContainsFitnessData",
+"function"
+],
+"1448": [
+"XamGetLanguageFromOnlineLanguage",
+"function"
+],
+"1449": [
+"XamGetOnlineLanguageString",
+"function"
+],
+"1450": [
+"XamGetCountryFromOnlineCountry",
+"function"
+],
+"1495": [
+"XamGetLocaleEx",
+"function"
+],
+"1496": [
+"XamOfflineTimerForceQuery",
+"function"
+],
+"1497": [
+"XamShowCreateProfileUIEx",
+"function"
+],
+"1498": [
+"XTLGetLanguageV2",
+"function"
+],
+"1499": [
+"XTLGetLocaleV1",
+"function"
+],
+"1500": [
+"XamAvatarInitialize",
+"function"
+],
+"1501": [
+"XamAvatarShutdown",
+"function"
+],
+"1502": [
+"XamAvatarGetManifestLocalUser",
+"function"
+],
+"1503": [
+"XamAvatarGetManifestsByXuid",
+"function"
+],
+"1504": [
+"XamAvatarGetAssetsResultSize",
+"function"
+],
+"1505": [
+"XamAvatarGetAssets",
+"function"
+],
+"1506": [
+"XamAvatarGenerateMipMaps",
+"function"
+],
+"1507": [
+"XamAvatarSetCustomAsset",
+"function"
+],
+"1508": [
+"XamAvatarSetManifest",
+"function"
+],
+"1509": [
+"EnumerateMediaObjects",
+"function"
+],
+"1510": [
+"EnumerateMediaObjects_",
+"function"
+],
+"1511": [
+"XamAvatarLoadAnimation",
+"function"
+],
+"1512": [
+"XamAvatarBeginEnumAssets",
+"function"
+],
+"1513": [
+"XamAvatarEndEnumAssets",
+"function"
+],
+"1514": [
+"XamAvatarEnumAssets",
+"function"
+],
+"1515": [
+"XamAvatarGetMetadataRandom",
+"function"
+],
+"1516": [
+"EnumerateMediaObjects_0",
+"function"
+],
+"1517": [
+"EnumerateMediaObjects_1",
+"function"
+],
+"1518": [
+"XamAvatarGetMetadataSignedOutProfileCount",
+"function"
+],
+"1519": [
+"XamAvatarGetMetadataSignedOutProfile",
+"function"
+],
+"1520": [
+"EnumerateMediaObjects_2",
+"function"
+],
+"1521": [
+"XamAvatarManifestGetBodyType",
+"function"
+],
+"1522": [
+"XamAvatarGetInstrumentation",
+"function"
+],
+"1523": [
+"XamAvatarGetAssetIcon",
+"function"
+],
+"1524": [
+"XamAvatarWearNow",
+"function"
+],
+"1525": [
+"XamAvatarGetAssetBinary",
+"function"
+],
+"1526": [
+"XamAvatarReinstallAwardedAsset",
+"function"
+],
+"1527": [
+"XamAvatarGetInstalledAssetPackageDescription",
+"function"
+],
+"1528": [
+"XamAvatarSetMocks",
+"function"
+],
+"1529": [
+"XamLrcKeyboardValidateTextChange",
+"function"
+],
+"1530": [
+"XamLrcKeyboardApplyTextChange",
+"function"
+],
+"1531": [
+"XamLrcLogSessionSummary",
+"function"
+],
+"1532": [
+"XamLrcLogError",
+"function"
+],
+"1550": [
+"XamContentMountInstalledGame",
+"function"
+],
+"1551": [
+"XamContentIsGameInstalledToHDD",
+"function"
+],
+"1552": [
+"XamContentQueryLicenseInternal",
+"function"
+],
+"1553": [
+"XamContentGetDeviceVolumePath",
+"function"
+],
+"1554": [
+"XamContentDeviceCheckUpdates",
+"function"
+],
+"1555": [
+"XamContentGetHeaderInternal",
+"function"
+],
+"1556": [
+"XamNetworkStorageGetNetworkDevice",
+"function"
+],
+"1557": [
+"XamNetworkStorageDeviceHasCacheFile",
+"function"
+],
+"1558": [
+"XamNetworkStorageCreateCacheOnDevice",
+"function"
+],
+"1559": [
+"XamNetworkStorageDeleteCacheOnDevice",
+"function"
+],
+"1560": [
+"XamNetworkStorageGetStatus",
+"function"
+],
+"1561": [
+"XamNetworkStorageIsSupportedContentType",
+"function"
+],
+"1562": [
+"XamNetworkStorageSetTestMock",
+"function"
+],
+"1563": [
+"XamNetworkStorageGetLastSyncTime",
+"function"
+],
+"1564": [
+"XamShowNetworkStorageSyncUI",
+"function"
+],
+"1565": [
+"XamUserIsLogonPreviewModeEnabled",
+"function"
+],
+"1566": [
+"XamUserLockLogonPreviewMode",
+"function"
+],
+"1567": [
+"XamUserUnlockLogonPreviewMode",
+"function"
+],
+"1568": [
+"XamNetworkStorageIsUserInSync",
+"function"
+],
+"1569": [
+"XamNetworkStorageSetUserInSync",
+"function"
+],
+"1570": [
+"XamNetworkStorageOnSigninChanged",
+"function"
+],
+"1571": [
+"XamNetworkStorageSignInTestMock",
+"function"
+],
+"1572": [
+"XamShowFofUI",
+"function"
+],
+"1573": [
+"CompareFileTime",
+"function"
+],
+"1574": [
+"SetFileTime",
+"function"
+],
+"1575": [
+"XamNetworkStorageGetTitleProperties",
+"function"
+],
+"1576": [
+"XamNetworkStorageLockFile",
+"function"
+],
+"1577": [
+"XamNetworkStorageUserHasPrivilege",
+"function"
+],
+"1578": [
+"XamNetworkStorageIsTitleExempt",
+"function"
+],
+"1579": [
+"XamContentExistsOnDeviceInternal",
+"function"
+],
+"1580": [
+"XamNetworkStorageGetBackingDevice",
+"function"
+],
+"1581": [
+"XamNetworkStorageIsEnabledInLiveHive",
+"function"
+],
+"1582": [
+"XamNetworkStorageIsCheckingSyncStates",
+"function"
+],
+"1583": [
+"XamNetworkStorageUserNeedsToSync",
+"function"
+],
+"1584": [
+"XamNetworkStorageGetUserNetworkSyncTime",
+"function"
+],
+"1585": [
+"XamNetworkStorageGetUserProperties",
+"function"
+],
+"1586": [
+"XamNetworkStorageAppLauncherLaunchIfRunning",
+"function"
+],
+"1587": [
+"XamNetworkStorageSetTitleProperties",
+"function"
+],
+"1588": [
+"XamNetworkStorageGetUserLastError",
+"function"
+],
+"1589": [
+"XamNetworkStorageCheckOutTitle",
+"function"
+],
+"1590": [
+"XamNetworkStorageShouldHideFromTitle",
+"function"
+],
+"1591": [
+"XamNetworkStorageOnUserSyncChange",
+"function"
+],
+"1592": [
+"XamNetworkStorageHasUserEnabledStorage",
+"function"
+],
+"1593": [
+"XamContentGetLocalizedDeviceData",
+"function"
+],
+"1600": [
+"XamPackageManagerFindPackageContainingIndexedXEX",
+"function"
+],
+"1601": [
+"XamPackageManagerReinitialize",
+"function"
+],
+"1602": [
+"XamPackageManagerGetAuthoritativeManifestVersion",
+"function"
+],
+"1603": [
+"XamGetCurrentSystemOnlineManifestRevision",
+"function"
+],
+"1604": [
+"XamPackageManagerDeleteExtendedPartition",
+"function"
+],
+"1605": [
+"XamPackageManagerHasExtendedPartition",
+"function"
+],
+"1606": [
+"XamPackageManagerGetExperienceMode",
+"function"
+],
+"1607": [
+"XamPackageManagerGetFeatureRequiresUpdateStrings",
+"function"
+],
+"1608": [
+"XamPackageManagerGetFileSize",
+"function"
+],
+"1609": [
+"XampDemandUpdateGetAttributes",
+"function"
+],
+"1610": [
+"XampDemandUpdateGetExtendedAttributes",
+"function"
+],
+"1611": [
+"XampDemandUpdateGetInstance",
+"function"
+],
+"1612": [
+"XampDemandUpdateSetRefreshTestFlags",
+"function"
+],
+"1613": [
+"XampDemandUpdateIsRefreshTestFlagSet",
+"function"
+],
+"1614": [
+"XampDemandUpdateGetManifestLocalPath",
+"function"
+],
+"1615": [
+"XampDemandUpdateRefreshManifest",
+"function"
+],
+"1616": [
+"XdfInitialize",
+"function"
+],
+"1617": [
+"XdfShutdown",
+"function"
+],
+"1618": [
+"XdfGetExpectedDownloadSize",
+"function"
+],
+"1619": [
+"XdfGetItem",
+"function"
+],
+"1620": [
+"XdfCacheItem",
+"function"
+],
+"1621": [
+"XdfLoadXexFromCache",
+"function"
+],
+"1622": [
+"XdfLoadXex",
+"function"
+],
+"1623": [
+"XdfCancelRequest",
+"function"
+],
+"1624": [
+"XdfResumeDelayedItem",
+"function"
+],
+"1625": [
+"XdfLaunchNewImageFromCache",
+"function"
+],
+"1626": [
+"XampDemandUpdateRefreshManifestDuringLogon",
+"function"
+],
+"1627": [
+"XampDemandUpdateCheckOnlineManifestChanged",
+"function"
+],
+"1628": [
+"XampDemandUpdateRunCacheCleaner",
+"function"
+],
+"1669": [
+"XamUpdateGetTitleUpdateSizeThreshold",
+"function"
+],
+"1670": [
+"XamXStudioRequest",
+"function"
+],
+"1671": [
+"XamNotifyDelayUIInternal",
+"function"
+],
+"1700": [
+"XamShowAvatarMiniCreatorUI",
+"function"
+],
+"1701": [
+"XamShowGoldUpgradeUI",
+"function"
+],
+"1702": [
+"XamResumeUpdaterUI",
+"function"
+],
+"1703": [
+"XamShowDirectAcquireUI",
+"function"
+],
+"1704": [
+"XamShowPaymentOptionsUI",
+"function"
+],
+"1705": [
+"XamShowMultiplayerUpgradeUI",
+"function"
+],
+"1800": [
+"XamGetLiveHiveValueA",
+"function"
+],
+"1801": [
+"XamGetLiveHiveValueW",
+"function"
+],
+"1802": [
+"XamGetLiveHiveValueDuringLogonAttemptA",
+"function"
+],
+"1803": [
+"XamSetUserPresetWindowsLiveCreds",
+"function"
+],
+"1804": [
+"XamQueryLiveHiveA",
+"function"
+],
+"1805": [
+"XamQueryLiveHiveW",
+"function"
+],
+"1806": [
+"XamGetLiveHiveValueDuringLogonAttemptExA",
+"function"
+],
+"1807": [
+"XamGetUserPresetWindowsLiveCreds",
+"function"
+],
+"1808": [
+"XamGetUserNeedTFA",
+"function"
+],
+"1809": [
+"XamSetUserNeedTFA",
+"function"
+],
+"1810": [
+"XamGetUserInMemoryWindowsLiveCreds",
+"function"
+],
+"1900": [
+"XamDownloadMarketplaceStoresList",
+"function"
+],
+"1901": [
+"XamGetStoreFront",
+"function"
+],
+"1902": [
+"XamSetStagingMode",
+"function"
+],
+"1903": [
+"XamGetStagingMode",
+"function"
+],
+"1904": [
+"XamAppGetSessionId",
+"function"
+],
+"1905": [
+"XamAccountRecoveryRecoverAllProfileData",
+"function"
+],
+"1906": [
+"XamAccountRecoveryGetProgress",
+"function"
+],
+"2000": [
+"XamDoesOmniNeedConfiguration",
+"function"
+],
+"2001": [
+"XamFirstRunExperienceShouldRun",
+"function"
+],
+"2002": [
+"GetProcessHeap",
+"function"
+],
+"2003": [
+"UnhandledExceptionFilter",
+"function"
+],
+"2004": [
+"SetUnhandledExceptionFilter",
+"function"
+],
+"2005": [
+"XamIsOptionalMediaUpdateInstalled",
+"function"
+],
+"2006": [
+"XamShowOptionalMediaUpdateRequiredUI",
+"function"
+],
+"2007": [
+"XamShowOptionalMediaUpdateRequiredUIEx",
+"function"
+],
+"2008": [
+"XamShowFirstRunWelcomeUI",
+"function"
+],
+"2009": [
+"XamTaskCreateQueueEx",
+"function"
+],
+"2010": [
+"XamSetDashBackstackData",
+"function"
+],
+"2011": [
+"XamLaunchAvatarEditor",
+"function"
+],
+"2012": [
+"XamGetDashBackstackData",
+"function"
+],
+"2013": [
+"XamGetDashBackstackNodesCount",
+"function"
+],
+"2014": [
+"XamSetLastActiveUserData",
+"function"
+],
+"2015": [
+"XamGetLastActiveUserData",
+"function"
+],
+"2016": [
+"XamSetActiveDashAppInfo",
+"function"
+],
+"2017": [
+"XamGetActiveDashAppInfo",
+"function"
+],
+"2018": [
+"XamLoaderRegisterLaunchRequestCallback",
+"function"
+],
+"2019": [
+"XamLoadExtraAVCodecs2",
+"function"
+],
+"2020": [
+"XamUnloadExtraAVCodecs2",
+"function"
+],
+"2050": [
+"XamUserCreateAvatarAssetEnumerator",
+"function"
+],
+"2051": [
+"XamInitializeGameTileCache",
+"function"
+],
+"2052": [
+"XamDestroyGameTileCache",
+"function"
+],
+"2053": [
+"XamReadGameTileImage",
+"function"
+],
+"2054": [
+"XamShouldThrottleAccountInfoCall",
+"function"
+],
+"2055": [
+"XuiClassDerivesFrom",
+"function"
+],
+"2056": [
+"XuiFreeVisuals",
+"function"
+],
+"2057": [
+"XuiGetBaseClass",
+"function"
+],
+"2058": [
+"XuiLoadVisualFromBinary",
+"function"
+],
+"2059": [
+"XuiResourceGetBuffer",
+"function"
+],
+"2060": [
+"XuiResourceGetTotalSize",
+"function"
+],
+"2061": [
+"XuiElementGetUserData",
+"function"
+],
+"2062": [
+"XuiElementSetUserData",
+"function"
+],
+"2063": [
+"XuiTabSceneGetCount",
+"function"
+],
+"2064": [
+"XuiSliderGetStep",
+"function"
+],
+"2065": [
+"XuiSliderSetStep",
+"function"
+],
+"2066": [
+"XuiProgressBarGetRange",
+"function"
+],
+"2067": [
+"XuiElementSetHittable",
+"function"
+],
+"2068": [
+"XuiElementPlayNamedFrames",
+"function"
+],
+"2069": [
+"XuiElementGetPivot",
+"function"
+],
+"2070": [
+"XuiElementGetPrev",
+"function"
+],
+"2071": [
+"XuiElementGetScale",
+"function"
+],
+"2072": [
+"XuiElementSetPivot",
+"function"
+],
+"2073": [
+"XuiElementSetRotation",
+"function"
+],
+"2074": [
+"XuiElementSetScale",
+"function"
+],
+"2075": [
+"XuiControlWantsUnfocusedInput",
+"function"
+],
+"2076": [
+"XuiResourceOpenNoLoc",
+"function"
+],
+"2077": [
+"XuiResourceReleasePackage",
+"function"
+],
+"2078": [
+"XuiResourceGetPackageEntryInfo",
+"function"
+],
+"2079": [
+"XuiResourceGetPackageEntryCount",
+"function"
+],
+"2080": [
+"XuiResourceOpenPackage",
+"function"
+],
+"2081": [
+"XamCodeCoverageFileOpen",
+"function"
+],
+"2082": [
+"XamCodeCoverageFileClose",
+"function"
+],
+"2083": [
+"XamCodeCoverageFileLseek",
+"function"
+],
+"2084": [
+"XamCodeCoverageFileRead",
+"function"
+],
+"2085": [
+"XamCodeCoverageFileWrite",
+"function"
+],
+"2086": [
+"Refresh_1",
+"function"
+],
+"2087": [
+"XampHeapGetInfo",
+"function"
+],
+"2088": [
+"XampHeapGetCount",
+"function"
+],
+"2089": [
+"XamShowPamUI",
+"function"
+],
+"2090": [
+"XuiElementLayoutTree",
+"function"
+],
+"2091": [
+"XamRegisterScreenSaverCallback",
+"function"
+],
+"2092": [
+"XUIElementPropVal_SetInt",
+"function"
+],
+"2093": [
+"XUIElementPropVal_SetFloat",
+"function"
+],
+"2094": [
+"XuiObjectGetPropertyDef",
+"function"
+],
+"2095": [
+"XuiRenderGetDevice",
+"function"
+],
+"2096": [
+"XuiRenderRestoreState",
+"function"
+],
+"2097": [
+"XuiElementGetFullXForm",
+"function"
+],
+"2098": [
+"XuiRenderGetViewTransform",
+"function"
+],
+"2099": [
+"XuiRenderGetColorSpace",
+"function"
+],
+"2100": [
+"XamPngEncode",
+"function"
+],
+"2101": [
+"XamPngDecode",
+"function"
+],
+"2102": [
+"XamPngEncodeEx",
+"function"
+],
+"2103": [
+"XuiTextElementMeasureText",
+"function"
+],
+"2104": [
+"XamLoaderShouldConfirmReboot",
+"function"
+],
+"2105": [
+"XamLoaderRebootToDash",
+"function"
+],
+"2106": [
+"XamNuiHudGetEngagedTrackingID",
+"function"
+],
+"2107": [
+"XamLoaderLaunchTitleForReason",
+"function"
+],
+"2108": [
+"XamNuiHudSetEngagedTrackingID",
+"function"
+],
+"2109": [
+"XuiBrushGetTexture",
+"function"
+],
+"2110": [
+"XamSetupTexture",
+"function"
+],
+"2111": [
+"XuiElementGetDescendantById",
+"function"
+],
+"2112": [
+"XamLoaderIsKinectUIPreferredForLogonTitle",
+"function"
+],
+"2113": [
+"XamSetupCameraPreviewStuff",
+"function"
+],
+"2114": [
+"XamReleaseCameraPreviewStuff",
+"function"
+],
+"2115": [
+"XamRenderCameraPreviewStuff",
+"function"
+],
+"2120": [
+"XamAccountRecoveryGetSetTitleSyncTime",
+"function"
+],
+"2121": [
+"XamReadBiometricData",
+"function"
+],
+"2122": [
+"XamWriteBiometricData",
+"function"
+],
+"2123": [
+"XamD3DResourceDescriptorCreate",
+"function"
+],
+"2124": [
+"XamD3DResourceDescriptorAddRef",
+"function"
+],
+"2125": [
+"XamD3DResourceDescriptorRelease",
+"function"
+],
+"2126": [
+"XamD3DResourceAddRef",
+"function"
+],
+"2127": [
+"XamD3DResourceSet",
+"function"
+],
+"2128": [
+"XamD3DResourceIsBusy",
+"function"
+],
+"2129": [
+"XamD3DResourceRelease",
+"function"
+],
+"2130": [
+"ControlPackGetCursorPosition",
+"function"
+],
+"2131": [
+"ControlPackShouldShowCursor",
+"function"
+],
+"2136": [
+"XamFlushAgraTemperatureReport",
+"function"
+],
+"2137": [
+"XamNatalDeviceAudioCalibrate",
+"function"
+],
+"2138": [
+"XamNuiIdentityGetEnrollmentInfo",
+"function"
+],
+"2139": [
+"XamNuiIdentityUnenroll",
+"function"
+],
+"2140": [
+"XamNuiIdentityGetColorTexture",
+"function"
+],
+"2141": [
+"XamReportKinectSettingsChangedEvent",
+"function"
+],
+"2142": [
+"XamNuiEnableChatMic",
+"function"
+],
+"2143": [
+"XamNuiIsChatMicEnabled",
+"function"
+],
+"2144": [
+"XamNuiGetDepthCalibration",
+"function"
+],
+"2145": [
+"XamNuiStoreDepthCalibration",
+"function"
+],
+"2146": [
+"XamUserNuiIsBiometricEnabled",
+"function"
+],
+"2147": [
+"XamUserNuiEnableBiometric",
+"function"
+],
+"2148": [
+"XamNuiCameraSetFlags",
+"function"
+],
+"2149": [
+"XamNuiCameraRememberFloor",
+"function"
+],
+"2150": [
+"XamUserNuiGetUserIndexForBind",
+"function"
+],
+"2151": [
+"XamUserNuiGetUserIndexForSignin",
+"function"
+],
+"2152": [
+"XamUserNuiBind",
+"function"
+],
+"2153": [
+"XamUserNuiGetUserIndex",
+"function"
+],
+"2154": [
+"XamUserNuiGetEnrollmentIndex",
+"function"
+],
+"2155": [
+"XamUserNuiUnbind",
+"function"
+],
+"2156": [
+"XamNuiIdentityGetQualityFlagsMessage",
+"function"
+],
+"2157": [
+"XamNuiCameraTiltSetCallback",
+"function"
+],
+"2158": [
+"XamNuiHudIsEnabled",
+"function"
+],
+"2159": [
+"XamNuiCameraGetTiltControllerType",
+"function"
+],
+"2160": [
+"XamNuiCameraTiltGetStatus",
+"function"
+],
+"2161": [
+"XamNuiIdentityGetQualityFlags",
+"function"
+],
+"2162": [
+"XamNuiIdentityEnrollForSignIn",
+"function"
+],
+"2163": [
+"XamNuiIdentityGetSessionId",
+"function"
+],
+"2164": [
+"XamNuiIdentityIdentifyWithBiometric",
+"function"
+],
+"2165": [
+"ControlPackGetHandleManager",
+"function"
+],
+"2166": [
+"XamEnableNuiAutomation",
+"function"
+],
+"2167": [
+"XamNuiGetSystemGestureControl",
+"function"
+],
+"2168": [
+"XamGetPasscodeKeyFromVirtualKey",
+"function"
+],
+"2169": [
+"XamEnableNatalPlayback",
+"function"
+],
+"2170": [
+"XamIsNuiAutomationEnabled",
+"function"
+],
+"2171": [
+"XamIsNatalPlaybackEnabled",
+"function"
+],
+"2172": [
+"XamNuiHudInterpretFrame",
+"function"
+],
+"2173": [
+"XamNuiHudEnableInputFilter",
+"function"
+],
+"2174": [
+"ControlpackNuiCursorSetTrackingId",
+"function"
+],
+"2175": [
+"XamNuiHudGetInitializeFlags",
+"function"
+],
+"2176": [
+"XamNuiCameraElevationSetAngle",
+"function"
+],
+"2177": [
+"XamNuiCameraElevationGetAngle",
+"function"
+],
+"2178": [
+"XamNuiCameraElevationAutoTilt",
+"function"
+],
+"2179": [
+"XamNuiCameraElevationStopMovement",
+"function"
+],
+"2180": [
+"XamNuiCameraElevationSetCallback",
+"function"
+],
+"2181": [
+"XamNuiGetDeviceStatus",
+"function"
+],
+"2182": [
+"XamNuiNatalCameraUpdateStarting",
+"function"
+],
+"2183": [
+"XamNuiNatalCameraUpdateComplete",
+"function"
+],
+"2184": [
+"XamNuiHudGetVersions",
+"function"
+],
+"2185": [
+"XamGetHUDElementByPath",
+"function"
+],
+"2186": [
+"XamGetHUDElementByAutoId",
+"function"
+],
+"2187": [
+"XuiElementGetScreenPositionCenter",
+"function"
+],
+"2188": [
+"XamNuiCameraElevationReverseAutoTilt",
+"function"
+],
+"2189": [
+"ControlPackSimpleCursorGetRayFromScreenPosition",
+"function"
+],
+"2190": [
+"ControlPackSideNavControlGetNuiHandle",
+"function"
+],
+"2191": [
+"XamFindHUDElementByXuiId",
+"function"
+],
+"2192": [
+"XamNuiIsDeviceReady",
+"function"
+],
+"2193": [
+"XamNuiSetForceDeviceOff",
+"function"
+],
+"2194": [
+"XamNuiPlayerEngagementUpdate",
+"function"
+],
+"2195": [
+"XamNuiSkeletonGetBestSkeletonIndex",
+"function"
+],
+"2196": [
+"XamNuiSkeletonScoreUpdate",
+"function"
+],
+"2197": [
+"XamNuiCameraTiltReportStatus",
+"function"
+],
+"2198": [
+"XamNuiCameraAdjustTilt",
+"function"
+],
+"2199": [
+"XamNuiIdentityAbort",
+"function"
+],
+"2200": [
+"D3DDevice_CreateVertexShader",
+"function"
+],
+"2201": [
+"D3DDevice_CreatePixelShader",
+"function"
+],
+"2202": [
+"D3DDevice_CreateTexture",
+"function"
+],
+"2203": [
+"D3DDevice_CreateVertexBuffer",
+"function"
+],
+"2204": [
+"D3DDevice_CreateIndexBuffer",
+"function"
+],
+"2205": [
+"D3DDevice_CreateVertexDeclaration",
+"function"
+],
+"2206": [
+"D3DVertexBuffer_Unlock",
+"function"
+],
+"2207": [
+"D3DVertexBuffer_Lock",
+"function"
+],
+"2208": [
+"D3DIndexBuffer_Unlock",
+"function"
+],
+"2209": [
+"D3DIndexBuffer_Lock",
+"function"
+],
+"2210": [
+"D3DTexture_UnlockRect",
+"function"
+],
+"2211": [
+"D3DTexture_LockRect",
+"function"
+],
+"2212": [
+"D3DDevice_Clear",
+"function"
+],
+"2213": [
+"D3DDevice_SetViewport",
+"function"
+],
+"2214": [
+"D3DDevice_GetViewport",
+"function"
+],
+"2215": [
+"D3DVertexShader_Release",
+"function"
+],
+"2216": [
+"D3DPixelShader_Release",
+"function"
+],
+"2217": [
+"D3DVertexDeclaration_Release",
+"function"
+],
+"2218": [
+"D3DResource_Release",
+"function"
+],
+"2219": [
+"D3DDevice_Release",
+"function"
+],
+"2220": [
+"D3DDevice_SetVertexShader",
+"function"
+],
+"2221": [
+"D3DDevice_SetPixelShader",
+"function"
+],
+"2222": [
+"D3DDevice_SetTexture",
+"function"
+],
+"2223": [
+"D3DDevice_SetVertexDeclaration",
+"function"
+],
+"2224": [
+"D3DDevice_SetIndices",
+"function"
+],
+"2225": [
+"D3DDevice_SetStreamSource",
+"function"
+],
+"2226": [
+"D3DDevice_DrawVertices",
+"function"
+],
+"2227": [
+"D3DDevice_DrawVerticesUP",
+"function"
+],
+"2228": [
+"D3DDevice_DrawIndexedVertices",
+"function"
+],
+"2229": [
+"D3DDevice_DrawIndexedVerticesUP",
+"function"
+],
+"2230": [
+"D3DDevice_SetVertexShaderConstantF_ParameterCheck",
+"function"
+],
+"2231": [
+"D3DDevice_SetPixelShaderConstantF_ParameterCheck",
+"function"
+],
+"2232": [
+"D3DDevice_SetSamplerState_ParameterCheck",
+"function"
+],
+"2233": [
+"D3DDevice_SetRenderState_ParameterCheck",
+"function"
+],
+"2234": [
+"D3DDevice_GetRenderState_ParameterCheck",
+"function"
+],
+"2235": [
+"D3DDevice_SetVertexShaderConstantFN",
+"function"
+],
+"2236": [
+"D3DDevice_SetPixelShaderConstantFN",
+"function"
+],
+"2237": [
+"D3DDevice_GetRenderState_ZEnable",
+"function"
+],
+"2238": [
+"D3DDevice_GetRenderState_CullMode",
+"function"
+],
+"2239": [
+"D3DDevice_GetRenderState_AlphaBlendEnable",
+"function"
+],
+"2240": [
+"D3DDevice_GetRenderState_SrcBlendAlpha",
+"function"
+],
+"2241": [
+"D3DDevice_GetRenderState_DestBlendAlpha",
+"function"
+],
+"2242": [
+"D3DDevice_GetRenderState_BlendOp",
+"function"
+],
+"2243": [
+"D3DDevice_GetRenderState_ViewportEnable",
+"function"
+],
+"2244": [
+"D3DDevice_SetRenderState_ZEnable",
+"function"
+],
+"2245": [
+"D3DDevice_SetRenderState_CullMode",
+"function"
+],
+"2246": [
+"D3DDevice_SetRenderState_AlphaBlendEnable",
+"function"
+],
+"2247": [
+"D3DDevice_SetRenderState_SrcBlendAlpha",
+"function"
+],
+"2248": [
+"D3DDevice_SetRenderState_DestBlendAlpha",
+"function"
+],
+"2249": [
+"D3DDevice_SetRenderState_BlendOp",
+"function"
+],
+"2250": [
+"D3DDevice_SetRenderState_ViewportEnable",
+"function"
+],
+"2251": [
+"D3DDevice_SetSamplerState_MagFilter",
+"function"
+],
+"2252": [
+"D3DDevice_SetSamplerState_MinFilter",
+"function"
+],
+"2253": [
+"D3DDevice_SetSamplerState_AddressU",
+"function"
+],
+"2254": [
+"D3DDevice_SetSamplerState_AddressV",
+"function"
+],
+"2255": [
+"XGSetTextureHeader",
+"function"
+],
+"2256": [
+"XGGetTextureDesc",
+"function"
+],
+"2257": [
+"XGOffsetResourceAddress",
+"function"
+],
+"2258": [
+"D3DResource_AddRef",
+"function"
+],
+"2259": [
+"D3DVertexShader_AddRef",
+"function"
+],
+"2260": [
+"D3DPixelShader_AddRef",
+"function"
+],
+"2261": [
+"D3DVertexDeclaration_AddRef",
+"function"
+],
+"2262": [
+"XGSetTextureHeaderEx",
+"function"
+],
+"2263": [
+"D3DDevice_GetRenderTarget",
+"function"
+],
+"2264": [
+"D3DDevice_SetRenderTarget",
+"function"
+],
+"2265": [
+"D3DDevice_GetDepthStencilSurface",
+"function"
+],
+"2266": [
+"D3DDevice_SetDepthStencilSurface",
+"function"
+],
+"2267": [
+"D3DDevice_Resolve",
+"function"
+],
+"2268": [
+"D3DDevice_SetPixelShaderConstantB",
+"function"
+],
+"2269": [
+"XamNuiGetDeviceSerialNumber",
+"function"
+],
+"2270": [
+"XamNuiGetLoadedDepthCalibration",
+"function"
+],
+"2271": [
+"XamNuiGetTrueColorInfo",
+"function"
+],
+"2272": [
+"XamNuiGetCameraIntrinsics",
+"function"
+],
+"2273": [
+"XamNuiGetFanRate",
+"function"
+],
+"2274": [
+"XamNuiGetSupportString",
+"function"
+],
+"2275": [
+"XamKinectGetHardwareType",
+"function"
+],
+"2300": [
+"XamXtwManagerGetVariableCount",
+"function"
+],
+"2301": [
+"XamXtwManagerGetId",
+"function"
+],
+"2302": [
+"XamXtwManagerGetValue",
+"function"
+],
+"2303": [
+"XamXtwManagerSetValue",
+"function"
+],
+"2304": [
+"XamXtwManagerIncrement",
+"function"
+],
+"2305": [
+"XamXtwManagerDecrement",
+"function"
+],
+"2306": [
+"XamXtwManagerResetValue",
+"function"
+],
+"2307": [
+"XamXtwManagerResetAll",
+"function"
+],
+"2308": [
+"XamXtwManagerGetDataFilePath",
+"function"
+],
+"2309": [
+"XamXtwManagerDeleteDataFile",
+"function"
+],
+"2310": [
+"XamXtwManagerSave",
+"function"
+],
+"2311": [
+"XamXtwManagerLoad",
+"function"
+],
+"2312": [
+"XamGetXTweakManager",
+"function"
+],
+"2491": [
+"XamMediaVerificationCreate",
+"function"
+],
+"2492": [
+"XamMediaVerificationClose",
+"function"
+],
+"2493": [
+"XamMediaVerificationVerify",
+"function"
+],
+"2494": [
+"XamMediaVerificationFailedBlocks",
+"function"
+],
+"2495": [
+"XamMediaVerificationInject",
+"function"
+],
+"2496": [
+"XamShowBadDiscErrorUI",
+"function"
+],
+"2500": [
+"XamBackgroundDownloadSetMode",
+"function"
+],
+"2501": [
+"XamBackgroundDownloadIsEnabled",
+"function"
+],
+"2502": [
+"XamBackgroundDownloadGetActiveItem",
+"function"
+],
+"2503": [
+"XamBackgroundDownloadGetItems",
+"function"
+],
+"2504": [
+"XamBackgroundDownloadClearItems",
+"function"
+],
+"2505": [
+"XamBackgroundDownloadItemAdd",
+"function"
+],
+"2506": [
+"XamBackgroundDownloadItemRemove",
+"function"
+],
+"2507": [
+"XamBackgroundDownloadItemMakeFirst",
+"function"
+],
+"2508": [
+"XamBackgroundDownloadSetForegroundPriority",
+"function"
+],
+"2509": [
+"XamBackgroundDownloadGetForegroundPriority",
+"function"
+],
+"2510": [
+"XamBackgroundDownloadItemToContentData",
+"function"
+],
+"2511": [
+"XamBackgroundDownloadItemGetStatus",
+"function"
+],
+"2512": [
+"XamBackgroundDownloadHistoryGetItem",
+"function"
+],
+"2513": [
+"XamBackgroundDownloadItemGetHistoryStatus",
+"function"
+],
+"2514": [
+"XamBackgroundDownloadItemSetHistoryStatus",
+"function"
+],
+"2515": [
+"XamBackgroundDownloadItemGetStatusAsync",
+"function"
+],
+"2516": [
+"XamBackgroundDownloadItemGetStatusEx",
+"function"
+],
+"2517": [
+"XamBackgroundDownloadItemGetHistoryStatusEx",
+"function"
+],
+"2518": [
+"XamBackgroundDownloadBindItems",
+"function"
+],
+"2519": [
+"XamBackgroundDownloadSetPollingActive",
+"function"
+],
+"2520": [
+"XamBackgroundDownloadGetPollingActive",
+"function"
+],
+"2521": [
+"XamBackgroundDownloadGetMode",
+"function"
+],
+"2522": [
+"XamBackgroundDownloadGetUnexpectedChangeCount",
+"function"
+],
+"2523": [
+"XamBackgroundDownloadIsItemForThisConsole",
+"function"
+],
+"2524": [
+"XamBackgroundDownloadSelectDevice",
+"function"
+],
+"2525": [
+"XamBackgroundDownloadItemModify",
+"function"
+],
+"2526": [
+"XamBackgroundDownloadCacheLegacyMappingInfo",
+"function"
+],
+"2527": [
+"XamBackgroundDownloadGetLegacyMappingInfo",
+"function"
+],
+"2528": [
+"XamBackgroundDownloadGetLegacyId",
+"function"
+],
+"2529": [
+"XamBackgroundDownloadDoFail",
+"function"
+],
+"2530": [
+"XamDownloadSingleItem",
+"function"
+],
+"2531": [
+"XamDownloadInSingleItemMode",
+"function"
+],
+"2600": [
+"XamSwapDisc",
+"function"
+],
+"2601": [
+"XamSwapDiscPatchAddress",
+"variable"
+],
+"2602": [
+"XamSwapCancel",
+"function"
+],
+"2603": [
+"XamContentSetAttributes",
+"function"
+],
+"2610": [
+"XamRamDriveCreate",
+"function"
+],
+"2611": [
+"XamRamDriveDestroy",
+"function"
+],
+"2650": [
+"XamPlayTimerGetData",
+"function"
+],
+"2651": [
+"XamPlayTimerSetData",
+"function"
+],
+"2652": [
+"XamPlayTimerResume",
+"function"
+],
+"2653": [
+"XamPlayTimerSuspend",
+"function"
+],
+"2654": [
+"XamPlayTimerIsRunning",
+"function"
+],
+"2655": [
+"XamPlayTimerIsEnabled",
+"function"
+],
+"2656": [
+"XamPlayTimerGetNextResetDate",
+"function"
+],
+"2657": [
+"XamPlayTimerFormatDurationString",
+"function"
+],
+"2658": [
+"XamPlayTimerGetTimeRemaining",
+"function"
+],
+"2659": [
+"XamPlayTimerUpdateTimeRemaining",
+"function"
+],
+"2660": [
+"XamPlayTimerForceNotification",
+"function"
+],
+"2661": [
+"XamPlayTimerRefreshResetDate",
+"function"
+],
+"2662": [
+"XuiResourceOpenAndVerifyNoLoc",
+"function"
+],
+"2670": [
+"UpnpAVServerSearchInitialize",
+"function"
+],
+"2671": [
+"UpnpAVServerSearchDestroy",
+"function"
+],
+"2672": [
+"UpnpAVServerSearchStart",
+"function"
+],
+"2673": [
+"Destroy",
+"function"
+],
+"2674": [
+"UpnpAVServerSearchDoWork",
+"function"
+],
+"2675": [
+"UpnpAVServerSearchGetNextServer",
+"function"
+],
+"2700": [
+"XCustomBroadcastGamercardEvent",
+"function"
+],
+"2701": [
+"XamCustomGetCurrentActions",
+"function"
+],
+"2720": [
+"XamInstrumentationLogEvent",
+"function"
+],
+"2721": [
+"XamRegisterSMCNotification",
+"function"
+],
+"2728": [
+"XamIsScreenSaverActive",
+"function"
+],
+"2730": [
+"XamInstrumentationLogEventEx",
+"function"
+],
+"2731": [
+"XamInstrumentationGetSourceConfig",
+"function"
+],
+"2732": [
+"XamInstrumentationDebugConfig",
+"function"
+],
+"2780": [
+"CurlCreateCacheEntry",
+"function"
+],
+"2781": [
+"CurlOpenCacheEntry",
+"function"
+],
+"2782": [
+"CurlSetCacheEntryExpireTime",
+"function"
+],
+"2783": [
+"CurlReadCacheEntryHeaders",
+"function"
+],
+"2784": [
+"CurlReadCacheEntryContent",
+"function"
+],
+"2785": [
+"CurlWriteCacheEntryContent",
+"function"
+],
+"2786": [
+"CurlCloseCacheEntry",
+"function"
+],
+"2787": [
+"CurlEnumerateCacheEntry",
+"function"
+],
+"2789": [
+"CurlWipeBackingFiles",
+"function"
+],
+"2791": [
+"CurlOpenTitleBackingFile",
+"function"
+],
+"2794": [
+"XamUserIsPartialProfile",
+"function"
+],
+"2795": [
+"XamLocateTitle",
+"function"
+],
+"2796": [
+"XamProfileGetLocalTitleCount",
+"function"
+],
+"2797": [
+"XamContentRemoveCacheDevice",
+"function"
+],
+"2798": [
+"XamContentAddCacheDevice",
+"function"
+],
+"2800": [
+"XamSetSecurityViolationDetected",
+"function"
+],
+"2801": [
+"XamIsSecurityViolationDetected",
+"function"
+],
+"2802": [
+"XamIsAnySecurityViolationDetected",
+"function"
+],
+"2803": [
+"XamGetSecurityViolationsDetected",
+"function"
+],
+"2804": [
+"XamActivateCounterMeasure",
+"function"
+],
+"2805": [
+"XamDeactivateCounterMeasure",
+"function"
+],
+"2806": [
+"XamIsCounterMeasureActivated",
+"function"
+],
+"2807": [
+"XamGetActiveCounterMeasures",
+"function"
+],
+"2808": [
+"XamPmdIdentify",
+"function"
+],
+"2809": [
+"XamPmdSendCommand",
+"function"
+],
+"2810": [
+"XamPmdReadReport",
+"function"
+],
+"2812": [
+"XamPartyCreate",
+"function"
+],
+"2813": [
+"XamPartyLeave",
+"function"
+],
+"2814": [
+"XamPartySendInviteDeprecated",
+"function"
+],
+"2815": [
+"XamPartyGetUserList",
+"function"
+],
+"2816": [
+"XamPartySendGameInvites",
+"function"
+],
+"2817": [
+"XamPartyJoin",
+"function"
+],
+"2818": [
+"XamPartyKickUser",
+"function"
+],
+"2819": [
+"XamPartyAddLocalUsers",
+"function"
+],
+"2820": [
+"XamConvertEmoticons",
+"function"
+],
+"2821": [
+"XamGetLocaleTimeFormat",
+"function"
+],
+"2822": [
+"XamPartyRemoveLocalUsers",
+"function"
+],
+"2823": [
+"XamPartyGetUserListInternal",
+"function"
+],
+"2824": [
+"XamPartySetJoinable",
+"function"
+],
+"2825": [
+"XamPartyGetJoinable",
+"function"
+],
+"2826": [
+"XamPartyGetInfo",
+"function"
+],
+"2827": [
+"XamPartySetCustomData",
+"function"
+],
+"2828": [
+"XamPartySetConnectivityGraph",
+"function"
+],
+"2829": [
+"XamPartyGetRoutingTable",
+"function"
+],
+"2830": [
+"XamPartyAutomationInprocCall",
+"function"
+],
+"2831": [
+"XamPartyGetState",
+"function"
+],
+"2832": [
+"XamPartyGetBandwidth",
+"function"
+],
+"2833": [
+"XamPartyGetNetworkCounters",
+"function"
+],
+"2834": [
+"XamShowQuickLaunchUI",
+"function"
+],
+"2835": [
+"XamPartyIsCoordinator",
+"function"
+],
+"2836": [
+"XamPartyGetFormation",
+"function"
+],
+"2837": [
+"XamPartySendInvite",
+"function"
+],
+"2838": [
+"XamPartySetTestDelay",
+"function"
+],
+"2839": [
+"XamPartyOverrideNatType",
+"function"
+],
+"2840": [
+"XamPartyGetAccessLevel",
+"function"
+],
+"2841": [
+"XamPartySetTestFlags",
+"function"
+],
+"2842": [
+"XamIsSystemExperienceTitleId",
+"function"
+],
+"2843": [
+"XamPartyJoinEx",
+"function"
+],
+"2844": [
+"XamPartyGetInfoEx",
+"function"
+],
+"2848": [
+"XamIsCurrentTitleDatacenterClient",
+"function"
+],
+"2850": [
+"XamTaskSetCancelSubTasks",
+"function"
+],
+"2851": [
+"XamTaskGetCompletionStatus",
+"function"
+],
+"2852": [
+"XamTaskCancelWaitAndCloseWaitTask",
+"function"
+],
+"2855": [
+"XamDataCenterLog",
+"function"
+],
+"2856": [
+"XamDataCenterGetDhcpOptionResponseHostnameAndPort",
+"function"
+],
+"2857": [
+"XamDataCenterLogEvent",
+"function"
+],
+"2858": [
+"XamDataCenterShowForceSignInMessage",
+"function"
+],
+"2860": [
+"XamWebInstrumentationCreateReport",
+"function"
+],
+"2861": [
+"XamWebInstrumentationSetUserVar",
+"function"
+],
+"2862": [
+"XamWebInstrumentationSetUserVarNoEscape",
+"function"
+],
+"2863": [
+"XamWebInstrumentationGetURL",
+"function"
+],
+"2864": [
+"XamWebInstrumentationSendReport",
+"function"
+],
+"2865": [
+"XamWebInstrumentationDestroyReport",
+"function"
+],
+"2866": [
+"XamWebInstrumentationCreateSampledReport",
+"function"
+],
+"2867": [
+"XampSetSamplingRandomValue",
+"function"
+],
+"2868": [
+"XampWebInstrumentationSetProfileCounts",
+"function"
+],
+"2869": [
+"XamWebInstrumentationGetURLEx",
+"function"
+],
+"2870": [
+"XampSetOmnitureCallbackFunction",
+"function"
+],
+"2871": [
+"XamShowQuickChatUIp",
+"function"
+],
+"2872": [
+"XamShowSocialPostUI",
+"function"
+],
+"2873": [
+"XamShowBeaconsUI",
+"function"
+],
+"2874": [
+"XamShowMarketplacePurchaseOrderUI",
+"function"
+],
+"2875": [
+"XamShowMarketplaceGetOrderReceipts",
+"function"
+],
+"2876": [
+"XamShowGenericOnlineAppUI",
+"function"
+],
+"2877": [
+"XamUserAllowedToPostToSocialNetwork",
+"function"
+],
+"2878": [
+"XamShowMarketplacePurchaseOrderUIEx",
+"function"
+],
+"2879": [
+"DebugXamShowMessageBoxUI_Wait",
+"function"
+],
+"2883": [
+"XamSetCountry",
+"function"
+],
+"2884": [
+"XamIsCurrentTitleDatacenterDash",
+"function"
+],
+"2885": [
+"XamLoaderRebootToServerDash",
+"function"
+],
+"2886": [
+"XamIsDataCenterMode",
+"function"
+],
+"2888": [
+"XamUserGetXUIDForTFA",
+"function"
+],
+"2890": [
+"XamVerifyXSignerSignature",
+"function"
+]
+}
+}
+}

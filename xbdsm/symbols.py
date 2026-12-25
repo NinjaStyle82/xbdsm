@@ -1,0 +1,481 @@
+"""Symbol databases for Xbox 360 games: dump a running module's image, find and name its imports,
+read its .pdata function table, and read/write the symbol files the Ghidra scripts apply.
+
+    with Xbdm(host) as x:
+        meta = dump_module(x, "default.xex", "gh3.bin")     # gh3.bin + gh3.json
+
+The image is the decrypted, decompressed one the loader built in RAM (no ASLR on the 360: the
+game sits at its XEX base, 0x82000000 for most titles). Import thunks are
+`lis r11,hi; addi|ori r11,lo; mtctr r11; bctr`, patched by the loader to the export's address;
+each export module's table (image base, count and one offset per ordinal) turns that address
+back into an ordinal, and data/x360_exports.json (from Xenia) names it.
+
+A symbol file (symbols/<TITLEID>.json) is text: one entry per function with its address, name,
+where the name came from (`source`) and how sure it is (`confidence`), plus a code hash so the
+Ghidra apply script can find the same function in another game or title update.
+"""
+import json
+import os
+import re
+import struct
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
+
+from .xbdm import Xbdm, XbdmError
+
+MTCTR_R11, BCTR = 0x7D6903A6, 0x4E800420
+SCN_CODE, SCN_EXEC, SCN_READ, SCN_WRITE = 0x20, 0x20000000, 0x40000000, 0x80000000
+CHUNK = 0x10000
+
+# where a name came from, most trusted first; an entry's `source` is one of these
+SOURCES = ("import", "engine-table", "confirmed-live", "string-xref", "ai-guess")
+CONFIDENCE = ("certain", "high", "medium", "low")
+
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+EXPORTS_FILE = os.path.join(DATA_DIR, "x360_exports.json")
+
+
+# ---- the export names (generated from Xenia's tables) ----
+def parse_xenia_table(text: str) -> Dict[int, Tuple[str, str]]:
+    """XE_EXPORT(xam, 0x00000191, XamInputGetState, kFunction) -> {0x191: (name, kind)}"""
+    out = {}
+    for m in re.finditer(r"XE_EXPORT\(\s*\w+\s*,\s*(0x[0-9A-Fa-f]+)\s*,\s*(\w+)\s*,\s*k(\w+)\s*\)", text):
+        out[int(m.group(1), 16)] = (m.group(2), m.group(3).lower())
+    return out
+
+
+def build_exports_file(xenia_src: str, commit: str, out: str = EXPORTS_FILE) -> Dict:
+    """xenia_src: a folder holding xboxkrnl_table.inc and xam_table.inc"""
+    data = {"source": "xenia-project/xenia src/xenia/kernel/{xboxkrnl/xboxkrnl,xam/xam}_table.inc",
+            "commit": commit,
+            "license": "BSD-3-Clause, Copyright (c) 2015, Ben Vanik. All rights reserved. "
+                       "(names only; see https://github.com/xenia-project/xenia/blob/master/LICENSE)",
+            "modules": {}}
+    for module, fn in (("xboxkrnl.exe", "xboxkrnl_table.inc"), ("xam.xex", "xam_table.inc")):
+        with open(os.path.join(xenia_src, fn), encoding="utf-8") as fh:
+            t = parse_xenia_table(fh.read())
+        data["modules"][module] = {str(k): [n, kind] for k, (n, kind) in sorted(t.items())}
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, indent=0, sort_keys=False)
+        fh.write("\n")
+    return data
+
+
+_exports_cache: Optional[Dict] = None
+
+
+def export_name(module: str, ordinal: int) -> Optional[Tuple[str, str]]:
+    """(name, 'function'|'variable') for a kernel/xam ordinal, or None if Xenia doesn't know it"""
+    global _exports_cache
+    if _exports_cache is None:
+        with open(EXPORTS_FILE, encoding="utf-8") as fh:
+            _exports_cache = json.load(fh)["modules"]
+    v = _exports_cache.get(module.lower(), {}).get(str(ordinal))
+    return (v[0], v[1]) if v else None
+
+
+# ---- PE headers ----
+def pe_info(header: bytes) -> Dict:
+    """sections (with flags) and the exception directory (.pdata) from an image's first page"""
+    if header[:2] != b"MZ":
+        raise ValueError("no MZ header")
+    pe = struct.unpack("<I", header[0x3C:0x40])[0]
+    if header[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("no PE header")
+    n = struct.unpack("<H", header[pe + 6:pe + 8])[0]
+    opt_size = struct.unpack("<H", header[pe + 20:pe + 22])[0]
+    opt = pe + 24
+    out = {"timestamp": struct.unpack("<I", header[pe + 8:pe + 12])[0], "sections": [],
+           "pdata": None}
+    if opt_size >= 96 + 4 * 8:
+        rva, size = struct.unpack("<II", header[opt + 96 + 3 * 8:opt + 96 + 4 * 8])
+        if rva and size:
+            out["pdata"] = [rva, size]
+    sh = opt + opt_size
+    for i in range(n):
+        s = header[sh + 40 * i:sh + 40 * i + 40]
+        vs, va, raw_size = struct.unpack("<III", s[8:20])
+        flags = struct.unpack("<I", s[36:40])[0]
+        out["sections"].append({"name": s[:8].rstrip(b"\0").decode("latin-1"), "rva": va,
+                                "size": vs or raw_size, "flags": flags,
+                                "perms": ("r" if flags & SCN_READ else "-") +
+                                         ("w" if flags & SCN_WRITE else "-") +
+                                         ("x" if flags & (SCN_EXEC | SCN_CODE) else "-")})
+    if out["pdata"] is None:
+        for s in out["sections"]:
+            if s["name"] == ".pdata":
+                out["pdata"] = [s["rva"], s["size"]]
+    return out
+
+
+# ---- .pdata ----
+def parse_pdata(data: bytes) -> List[Dict]:
+    """360 .pdata: 8 bytes each, BeginAddress then a packed word:
+    PrologLength:8 | FunctionLength:22 (instructions) | 32BitFlag:1 | ExceptionFlag:1, from the
+    low bits up (what Xenia and XEXLoaderWV use; checked on real images: each function ends
+    where the next begins)."""
+    out = []
+    for i in range(0, len(data) - 7, 8):
+        begin, packed = struct.unpack(">II", data[i:i + 8])
+        if not begin:
+            break
+        out.append({"start": begin, "size": ((packed >> 8) & 0x3FFFFF) * 4,
+                    "prolog": (packed & 0xFF) * 4, "exception": bool(packed >> 31)})
+    return out
+
+
+# ---- import thunks ----
+def find_thunks(image: bytes, base: int, exec_ranges: Iterable[Tuple[int, int]]) -> Dict[int, int]:
+    """{thunk address: target} for every `lis r11; addi|ori r11,r11; mtctr r11; bctr`"""
+    out = {}
+    tail = struct.pack(">II", MTCTR_R11, BCTR)
+    for lo, hi in exec_ranges:
+        o = image.find(tail, lo - base, hi - base)
+        while o >= 0:
+            s = o - 8
+            if s >= 0 and s % 4 == 0:
+                w0, w1 = struct.unpack(">II", image[s:s + 8])
+                if w0 >> 16 == 0x3D60:                                   # lis r11, hi
+                    hi16 = w0 & 0xFFFF
+                    if w1 >> 16 == 0x616B:                               # ori r11,r11,lo
+                        out[base + s] = (hi16 << 16) | (w1 & 0xFFFF)
+                    elif w1 >> 16 == 0x396B:                             # addi r11,r11,lo
+                        out[base + s] = ((hi16 << 16) + struct.unpack(">h", image[s + 6:s + 8])[0]) & 0xFFFFFFFF
+            o = image.find(tail, o + 4, hi - base)
+    return out
+
+
+def parse_export_table(hdr_and_offsets: bytes) -> Tuple[int, Dict[int, int]]:
+    """an export table (12-byte key, 8-byte module numbers, 12-byte version, then image base
+    >> 16, count, first ordinal, one offset per ordinal): (image base, {ordinal: address})"""
+    w = struct.unpack(">11I", hdr_and_offsets[:44])
+    imgbase, count, first = w[8], w[9], w[10]
+    out = {}
+    for i in range(count):
+        o = 44 + 4 * i
+        if o + 4 > len(hdr_and_offsets):
+            break
+        off = struct.unpack(">I", hdr_and_offsets[o:o + 4])[0]
+        if off:
+            out[first + i] = ((imgbase << 16) + off) & 0xFFFFFFFF
+    return imgbase, out
+
+
+def find_export_table(image: bytes, base: int, size: int) -> Optional[int]:
+    """offset in image of the module's export table. Its key differs per build, so look for
+    the image base >> 16, a count, first ordinal 1, and offsets that fall inside the module"""
+    pat = struct.pack(">I", base >> 16)
+    i = image.find(pat)
+    while i >= 0:
+        if i % 4 == 0 and i >= 32 and i + 12 <= len(image):
+            count, first = struct.unpack(">II", image[i + 4:i + 12])
+            if 16 <= count < 0x1000 and first == 1 and i + 12 + 4 * count <= len(image):
+                offs = struct.unpack(f">{count}I", image[i + 8 + 4:i + 12 + 4 * count])
+                used = [o for o in offs if o]
+                inside = sum(1 for o in used if o < size)
+                if len(used) >= count // 4 and inside >= len(used) * 0.9:
+                    return i - 32
+        i = image.find(pat, i + 4)
+    return None
+
+
+def module_exports(x: Xbdm, m: Dict[str, str], cache: Optional[Dict] = None) -> Dict[int, int]:
+    """{ordinal: address} for a loaded module (its whole image is read once, then cached)"""
+    key = f"{m.get('name')}-{m.get('timestamp', '?')}-{m.get('base')}"
+    if cache is not None and key in cache:
+        return {int(k): v for k, v in cache[key].items()}
+    base, size = int(m["base"], 0), int(m["size"], 0)
+    image = read_image(x, base, size)
+    at = find_export_table(image, base, size)
+    found = parse_export_table(image[at:])[1] if at is not None else {}
+    if cache is not None and found:
+        cache[key] = {str(k): v for k, v in found.items()}
+    return found
+
+
+def name_imports(thunks: Dict[int, int], exports: Dict[str, Dict[int, int]]) -> List[Dict]:
+    """thunk -> {address, target, module, ordinal, name}; name is None when Xenia has none"""
+    rev = {}
+    for mod, table in exports.items():
+        for ordinal, addr in table.items():
+            rev.setdefault(addr, (mod, ordinal))
+    out = []
+    for at, target in sorted(thunks.items()):
+        mod, ordinal = rev.get(target, (None, None))
+        nm = export_name(mod, ordinal) if mod else None
+        out.append({"address": at, "target": target, "module": mod, "ordinal": ordinal,
+                    "name": nm[0] if nm else None})
+    return out
+
+
+def import_slots(image: bytes, base: int, sections: List[Dict],
+                 exports: Dict[str, Dict[int, int]]) -> List[Dict]:
+    """data words in non-code sections holding an export's address: the import slots the loader
+    filled (variables like XboxHardwareInfo, and the function records)"""
+    rev = {}
+    for mod, table in exports.items():
+        for ordinal, addr in table.items():
+            rev.setdefault(addr, (mod, ordinal))
+    out = []
+    for s in sections:
+        if s["flags"] & (SCN_EXEC | SCN_CODE):
+            continue
+        lo, hi = s["rva"], min(s["rva"] + s["size"], len(image))
+        for o in range(lo - lo % 4, hi - 3, 4):
+            v = struct.unpack(">I", image[o:o + 4])[0]
+            if v in rev:
+                mod, ordinal = rev[v]
+                nm = export_name(mod, ordinal)
+                out.append({"address": base + o, "target": v, "module": mod, "ordinal": ordinal,
+                            "name": nm[0] if nm else None, "kind": nm[1] if nm else None})
+    return out
+
+
+# ---- dumping ----
+def read_image(x: Xbdm, base: int, size: int,
+               progress: Optional[Callable[[int, int], None]] = None) -> bytes:
+    out = bytearray()
+    for off in range(0, size, CHUNK):
+        out += x.read_memory(base + off, min(CHUNK, size - off))
+        if progress:
+            progress(len(out), size)
+    return bytes(out)
+
+
+def dump_module(x: Xbdm, name: str, out_bin: str, cache_path: Optional[str] = None,
+                progress: Optional[Callable[[int, int], None]] = None,
+                title: Optional[str] = None) -> Dict:
+    """write the module's RAM image to out_bin and its description to out_bin's .json"""
+    mods = x.modules()
+    m = next((m for m in mods if m.get("name", "").lower() == name.lower()), None)
+    if m is None:
+        raise XbdmError(f"{name} isn't loaded (modules: {', '.join(k.get('name', '?') for k in mods)})")
+    base, size = int(m["base"], 0), int(m["size"], 0)
+    image = read_image(x, base, size, progress)
+    info = pe_info(image[:0x1000])
+    exec_ranges = [(base + s["rva"], base + s["rva"] + s["size"]) for s in info["sections"]
+                   if s["flags"] & (SCN_EXEC | SCN_CODE)]
+    cache: Dict = {}
+    if cache_path and os.path.exists(cache_path):
+        with open(cache_path, encoding="utf-8") as fh:
+            cache = json.load(fh)
+    exports = {}
+    for em in mods:
+        if em.get("name", "").lower() in ("xboxkrnl.exe", "xam.xex"):
+            exports[em["name"].lower()] = module_exports(x, em, cache)
+    if cache_path:
+        os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+        with open(cache_path, "w", encoding="utf-8") as fh:
+            json.dump(cache, fh)
+    thunks = name_imports(find_thunks(image, base, exec_ranges), exports)
+    pdata = []
+    if info["pdata"]:
+        rva, psize = info["pdata"]
+        pdata = parse_pdata(image[rva:rva + psize])
+    meta = {
+        "format": "xbdsm-module-dump/1",
+        "module": m.get("name"), "base": base, "size": size,
+        "timestamp": int(m.get("timestamp", "0"), 0) if m.get("timestamp") else None,
+        "checksum": int(m.get("check", "0"), 0) if m.get("check") else None,
+        "pe_timestamp": info["timestamp"],
+        "title_id": title or title_id(x),
+        "language": "PowerPC:BE:64:A2ALT-32addr",
+        "sections": info["sections"],
+        "pdata": info["pdata"], "functions": len(pdata),
+        "exports_found": {k: len(v) for k, v in exports.items()},
+        "imports": thunks,
+        "import_slots": import_slots(image, base, info["sections"], exports),
+    }
+    with open(out_bin, "wb") as fh:
+        fh.write(image)
+    with open(os.path.splitext(out_bin)[0] + ".json", "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(meta, fh, indent=1)
+    return meta
+
+
+def title_id(x: Xbdm) -> Optional[str]:
+    """the running title's ID, when xbdm says it (`xbeinfo running`; GOD games often show only a
+    package path, so pass the ID yourself then)"""
+    try:
+        text = x.cmd("xbeinfo running")
+    except XbdmError:
+        return None
+    m = re.search(r"\b(?:titleid|TitleID)=(0x[0-9A-Fa-f]+)", text)
+    return f"{int(m.group(1), 16):08X}" if m else None
+
+
+# ---- symbol files ----
+def load_symbols(path: str) -> Dict:
+    with open(path, encoding="utf-8") as fh:
+        db = json.load(fh)
+    check_symbols(db)
+    return db
+
+
+def check_symbols(db: Dict) -> None:
+    seen = set()
+    for f in db.get("functions", []):
+        for k in ("address", "name", "source", "confidence"):
+            if k not in f:
+                raise ValueError(f"symbol entry without {k}: {f}")
+        if f["source"] not in SOURCES:
+            raise ValueError(f"{f['name']}: unknown source {f['source']!r} (one of {SOURCES})")
+        if f["confidence"] not in CONFIDENCE:
+            raise ValueError(f"{f['name']}: unknown confidence {f['confidence']!r}")
+        a = int(f["address"], 16) if isinstance(f["address"], str) else f["address"]
+        if a in seen:
+            raise ValueError(f"two entries at {a:08X}")
+        seen.add(a)
+
+
+def imports_to_symbols(meta: Dict) -> List[Dict]:
+    """symbol entries for every named import thunk in a dump's sidecar"""
+    out = []
+    for t in meta.get("imports", []):
+        if not t.get("name"):
+            continue
+        out.append({"address": f"{t['address']:08X}", "name": t["name"], "source": "import",
+                    "confidence": "certain",
+                    "note": f"thunk to {t['module']} ordinal {t['ordinal']} (name from Xenia)"})
+    return out
+
+
+# ---- engine name tables ----
+def _cstr(image: bytes, base: int, addr: int, limit: int = 96) -> Optional[str]:
+    o = addr - base
+    if not 0 <= o < len(image):
+        return None
+    e = image.find(b"\0", o, o + limit)
+    if e - o < 2:
+        return None
+    s = image[o:e]
+    if not all(33 <= c < 127 for c in s):
+        return None
+    return s.decode("ascii")
+
+
+def engine_tables(image: bytes, base: int, sections: List[Dict], min_run: int = 8,
+                  strides: Tuple[int, ...] = (8, 12, 16)) -> List[Dict]:
+    """tables of {const char *name; code *fn; ...} that engines use to register script-callable
+    C functions (Neversoft's script engine has them: 8-byte entries in GH3/GHWT, 12 in GH5).
+    Runs of at least min_run consecutive entries where the first word points at an
+    identifier-like string and the second into code. Returns {table, stride, address, name,
+    target} per entry."""
+    code = [(base + s["rva"], base + s["rva"] + s["size"]) for s in sections
+            if s["flags"] & (SCN_EXEC | SCN_CODE)]
+    ident = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+    def entry(o):
+        a, b = struct.unpack(">II", image[o:o + 8])
+        if b % 4 or not any(lo <= b < hi for lo, hi in code):
+            return None
+        s = _cstr(image, base, a)
+        return (s, b) if s and ident.match(s) else None
+
+    out = []
+    for s in sections:
+        if s["flags"] & (SCN_EXEC | SCN_CODE):
+            continue
+        lo, hi = s["rva"], min(s["rva"] + s["size"], len(image)) - 8
+        o = lo + (-lo % 4)
+        while o <= hi:
+            best: List = []
+            for stride in strides:
+                run = []
+                p = o
+                while p <= hi:
+                    e = entry(p)
+                    if not e:
+                        break
+                    run.append((p, e))
+                    p += stride
+                if len(run) > len(best):
+                    best, best_stride = run, stride
+            if len(best) >= min_run:
+                for at, (name, target) in best:
+                    out.append({"table": base + best[0][0], "stride": best_stride,
+                                "address": base + at, "name": name, "target": target})
+                o = best[-1][0] + best_stride
+            else:
+                o += 4
+    return out
+
+
+def script_function_entries(tables: List[Dict]) -> List[Dict]:
+    """engine_tables() rows that register script functions: drops type-registration tables
+    (Havok's hk* class tables: a class name beside a loader callback, not a function name)"""
+    by_table: Dict[int, List[Dict]] = {}
+    for e in tables:
+        by_table.setdefault(e["table"], []).append(e)
+    out = []
+    for rows in by_table.values():
+        if sum(1 for r in rows if r["name"].startswith("hk")) * 2 > len(rows):
+            continue
+        out.extend(rows)
+    return out
+
+
+def build_symbols(image: bytes, meta: Dict, game: Optional[str] = None) -> Dict:
+    """a symbol file from a dump: import thunks (certain) and the engine's script-function table
+    (certain: the engine's own name for what the script calls). Script functions are named
+    CFunc_<script name>; one routine registered under several names is CFunc_Shared_<first>."""
+    base = meta["base"]
+    funcs: Dict[int, Dict] = {}
+    for e in imports_to_symbols(meta):
+        funcs[int(e["address"], 16)] = e
+    rows = script_function_entries(engine_tables(image, base, meta["sections"]))
+    names: Dict[int, List[Tuple[str, int]]] = {}
+    for r in rows:
+        names.setdefault(r["target"], []).append((r["name"], r["address"]))
+    for target, ns in sorted(names.items()):
+        if target in funcs:
+            continue
+        if len(ns) == 1:
+            name, at = ns[0]
+            funcs[target] = {"address": f"{target:08X}", "name": f"CFunc_{name}",
+                             "source": "engine-table", "confidence": "certain",
+                             "note": f"script function '{name}' (engine name table entry at "
+                                     f"{at:08X})"}
+        else:
+            listed = ", ".join(n for n, _ in ns[:12]) + (" ..." if len(ns) > 12 else "")
+            funcs[target] = {"address": f"{target:08X}", "name": f"CFunc_Shared_{ns[0][0]}",
+                             "source": "engine-table", "confidence": "high",
+                             "note": f"one routine behind {len(ns)} script functions: {listed}"}
+    db = {"format": "xbdsm-symbols/1", "title_id": meta.get("title_id"), "game": game,
+          "module": meta.get("module"),
+          "module_timestamp": f"{meta['timestamp']:08X}" if meta.get("timestamp") else None,
+          "language": meta.get("language", "PowerPC:BE:64:A2ALT-32addr"),
+          "sources": {
+              "import": "import thunk; target resolved to an ordinal in the export table in RAM, "
+                        "named from Xenia's tables (xbdsm/data/x360_exports.json)",
+              "engine-table": "the engine's own script-function name table (name string beside "
+                              "the function pointer)",
+              "confirmed-live": "an AI or manual guess, then checked on the console with "
+                                "remote trace (arguments/callers matched)",
+              "string-xref": "named from the strings it uses (assert/log text naming itself)",
+              "ai-guess": "AI reading of the decompiled code, strings and callers; a guess "
+                          "(names start with ai_)"},
+          "functions": [funcs[a] for a in sorted(funcs)]}
+    check_symbols(db)
+    return db
+
+
+def save_symbols(db: Dict, path: str) -> None:
+    check_symbols(db)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(db, fh, indent=2)
+        fh.write("\n")
+
+
+def merge_symbols(old: Dict, new: Dict) -> Dict:
+    """new's header and entries, but every entry old already has (by address) is kept as it is:
+    labels made in Ghidra and exported win over regenerated ones"""
+    have = {f["address"].upper(): f for f in old.get("functions", [])}
+    for f in new["functions"]:
+        have.setdefault(f["address"].upper(), f)
+    out = dict(old)
+    for k, v in new.items():
+        if k != "functions" and v is not None:
+            out.setdefault(k, v)
+    out["functions"] = [have[k] for k in sorted(have, key=lambda a: int(a, 16))]
+    return out

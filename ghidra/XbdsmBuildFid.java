@@ -1,0 +1,85 @@
+// Builds a Ghidra FunctionID database (.fidb) from the xbdsm-labeled functions of the current
+// program (tag xbdsm.src.*), so Ghidra's Function ID analyzer names the same code in other
+// games and title updates. Only names go in, with their FID hashes: no code.
+//
+// Low-confidence AI guesses are left out by default; pass "all" to include them.
+// Arguments: out.fidb [library-name] [all]
+//   library-name defaults to "xbdsm-<title id>"; the version is the module timestamp.
+// Attach the result in Ghidra: Tools > Function ID > Attach existing FidDb..., then run the
+// Function ID analyzer (Analysis > One Shot > Function ID) on the other program.
+//
+// Part of xbdsm (https://github.com/NinjaStyle82/xbdsm).
+//@category xbdsm
+import java.io.File;
+import java.util.*;
+
+import generic.stl.Pair;
+import ghidra.app.script.GhidraScript;
+import ghidra.feature.fid.db.*;
+import ghidra.feature.fid.hash.FidHashQuad;
+import ghidra.feature.fid.service.FidPopulateResult;
+import ghidra.feature.fid.service.FidService;
+import ghidra.framework.options.Options;
+import ghidra.program.model.listing.*;
+
+public class XbdsmBuildFid extends GhidraScript {
+
+	@Override
+	protected void run() throws Exception {
+		String[] args = getScriptArgs();
+		File out = args.length > 0 ? new File(args[0]) : askFile("FidDb to create", "Create");
+		Options props = currentProgram.getOptions(Program.PROGRAM_INFO);
+		String title = props.getString("xbdsm title id", "unknown");
+		String stamp = props.getString("xbdsm module timestamp", "0");
+		String lib = args.length > 1 && !args[1].equals("all") ? args[1] : "xbdsm-" + title;
+		boolean all = Arrays.asList(args).contains("all");
+		if (currentProgram.isChanged()) {
+			throw new IllegalStateException("save the program first: the FID service reads it " +
+				"from the project");
+		}
+
+		// createNewFidDatabase writes the packed form that Ghidra attaches
+		if (out.exists()) {
+			out.delete();
+		}
+		FidFileManager mgr = FidFileManager.getInstance();
+		mgr.createNewFidDatabase(out);
+		FidFile ff = mgr.addUserFidFile(out);
+		int[] kept = { 0 }, dropped = { 0 };
+		try (FidDB db = ff.getFidDB(true)) {
+			FidService svc = new FidService();
+			FidFilter filter = new FidFilter(currentProgram.getLanguageID().toString(), "", "");
+			java.util.function.Predicate<Pair<Function, FidHashQuad>> labeled = p -> {
+				Function f = p.first;
+				String src = null, conf = null;
+				for (var t : f.getTags()) {
+					if (t.getName().startsWith("xbdsm.src.")) {
+						src = t.getName().substring(10);
+					}
+					if (t.getName().startsWith("xbdsm.conf.")) {
+						conf = t.getName().substring(11);
+					}
+				}
+				boolean ok = src != null && !src.equals("import") &&
+					(all || !(src.equals("ai-guess") && "low".equals(conf)));
+				if (ok) {
+					kept[0]++;
+				}
+				else {
+					dropped[0]++;
+				}
+				return ok;
+			};
+			FidPopulateResult r = svc.createNewLibraryFromPrograms(db, lib, stamp, title,
+				List.of(currentProgram.getDomainFile()), labeled, filter, null, null, monitor);
+			db.saveDatabase("xbdsm " + lib, monitor);
+			println("xbdsm: library " + lib + " " + stamp + ": " + r.getTotalAttempted() +
+				" functions seen, " + r.getTotalAdded() + " added, " + r.getTotalExcluded() +
+				" excluded");
+		}
+		finally {
+			mgr.removeUserFile(ff);
+		}
+		println("xbdsm: wrote " + out);
+	}
+}

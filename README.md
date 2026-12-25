@@ -302,6 +302,79 @@ debugger can't be undone; both froze the console in testing. Tracepoints are the
 replacement. A thread waiting in the kernel has only its saved registers (r1, r14-r31, cr, lr,
 pc); the rest show as unavailable.
 
+### Symbol databases for Ghidra
+
+Names for a game's functions, kept as text in the repo (`symbols/<TITLEID>.json`) and applied to
+Ghidra with a script, by address on the same build and by code hash (Ghidra's FunctionID) on
+other games and title updates. Every name says where it came from and how sure it is, so a guess
+never reads like a fact:
+
+| source | what it means | confidence |
+|---|---|---|
+| `import` | an import thunk; its target found in the kernel's or xam's export table in RAM and named from [Xenia's tables](xbdsm/data/x360_exports.json) | certain |
+| `engine-table` | the engine's own name for it: Neversoft's script engine registers every script-callable C function as a (name, function) pair, named here `CFunc_<script name>` | certain (high when one routine sits behind several names) |
+| `string-xref` | named from the text it uses (an assert or log line naming itself, a source path) | as noted |
+| `ai-guess` | an AI's reading of the decompiled code, strings and callers; names start with `ai_` | high / medium / low |
+| `confirmed-live` | a guess checked on the console with `remote trace` (who calls it, with what) | high |
+
+In Ghidra a name's source and confidence are function tags (`xbdsm.src.ai-guess`,
+`xbdsm.conf.medium`) and a comment (`[xbdsm] ai-guess (medium): why`).
+
+```powershell
+# 1. dump the running game's image (decrypted, at its real address) and describe it
+python -m xbdsm remote dump-module default.xex $HOME\.xbdsm\dumps\415607F7.bin --title 415607F7
+# 2. start or update its symbol file from the dump: imports and the engine's name table
+python -m xbdsm symbols build $HOME\.xbdsm\dumps\415607F7.bin --game "Guitar Hero III"
+python -m xbdsm symbols check symbols\415607F7.json
+```
+
+The dump's `.json` lists the PE sections with their permissions, the `.pdata` function table,
+the module timestamp and checksum, and every import thunk and import slot with its module,
+ordinal and name. Then in Ghidra (`ghidra/`, Java scripts; put the folder on the script path):
+
+| script | does |
+|---|---|
+| `XbdsmLoadDump.java` | after importing the `.bin` as Raw Binary (PowerPC:BE:64:A2ALT-32addr): image base, one memory block per section with its permissions, a function for every `.pdata` entry with its real extent, the compiler's register save/restore helpers (`__savegprlr_N`...), imports named |
+| `XbdsmApplySymbols.java` | applies a symbol file: by address on the same build, by FID hash otherwise (`file.json [address\|hash\|auto] [overwrite] [dry]`); user names are kept unless `overwrite` |
+| `XbdsmExportSymbols.java` | writes the program's tagged names back to the symbol file, with each function's FID hashes |
+| `XbdsmBuildFid.java` | builds a FunctionID database (`.fidb`) from the tagged names (low-confidence guesses left out unless `all`); attach it under Tools > Function ID |
+
+Headless, start to end (Ghidra 12.2; give it a big heap: `$env:GHIDRA_HEADLESS_MAXMEM = "12G"`):
+
+```powershell
+$g = "$HOME\tools\ghidra_12.2_PUBLIC\support\analyzeHeadless.bat"
+& $g $HOME\tools\ghidra-projects xbdsm -import $HOME\.xbdsm\dumps\415607F7.bin -loader BinaryLoader `
+    -loader-baseAddr 0x82000000 -processor PowerPC:BE:64:A2ALT-32addr -scriptPath ghidra `
+    -preScript XbdsmLoadDump.java $HOME\.xbdsm\dumps\415607F7.json `
+    -postScript XbdsmApplySymbols.java symbols\415607F7.json
+```
+
+The load script turns off one analyzer, "Non-Returning Functions - Discovered": each entry of
+the register save/restore helpers falls into the next, Ghidra reads that as "never returns",
+and then cuts almost every function short right after its prologue. `.pdata` gives the real
+extents instead.
+
+What's in `symbols/` now: Guitar Hero III (415607F7) with 1493 names (326 imports, 1129 from
+the engine's script-function table, 2 from strings, 3 confirmed live, 33 AI guesses) and
+`415607F7.fidb` built from them (hashes and names only); GH World Tour (4156081A, 1562 names) and
+GH5 (41560840, 1930) from their own dumps, imports and engine table only.
+
+**How much carries over between games.** Applying the GH3 database to the other two by FID hash
+(a match needs the same hash in exactly one function on each side; 281 GH3 hashes are shared by
+several functions and are skipped):
+
+| | applied by hash | right (vs. that game's own engine table) | wrong | not checkable |
+|---|---|---|---|---|
+| GH World Tour | 11 of 1008 hashed | 7 | 0 | 4 (memcpy, memset, strstr, GetPlatformExtension) |
+| GH5 | 38 of 1008 hashed | 33 | 1 (NodeArrayManUnload is ArchiveCancelLoading there) | 4 |
+
+Little carries over: the engine was rebuilt between games (GHWT inlines the register saves
+GH3 calls helpers for, and the same functions changed size), so the exact hashes differ. A
+looser hash that masks addresses did not do much better (392 and 359 unique matches). Each
+game's own engine table is the better source: GHWT has 1106 and GH5 1074 of GH3's script
+function names, read directly from their dumps by `symbols build`. Names carried by hash keep a
+note of where they came from and drop one confidence step.
+
 ### Finding values in memory
 
 ```powershell
@@ -351,6 +424,6 @@ python -m unittest discover tests
 
 Everything runs without a console: the safety rules, the input hook, tracepoints and the GDB
 server are tested against in-memory fakes (`test_guards.py`, `test_hook.py`, `test_trace.py`,
-`test_gdbstub.py`). The AnyLink patch tests need AnyLink360 v5.3.0's
+`test_gdbstub.py`, and the dump/symbol parsing in `test_symbols.py`). The AnyLink patch tests need AnyLink360 v5.3.0's
 `AnyLink360_PeerPressure.xex` saved as `~/.xbdsm/fixtures/AnyLink360.xex` (or in
 `$env:XBDSM_FIXTURES`); without it they're skipped.
