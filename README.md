@@ -68,6 +68,23 @@ A failure restores the known-good setup and reboots; `--end` does that on a pass
 it a passing build stays on for play-testing). Each run's logs, screenshots and report.json
 go to `~/.x360lab/runs/`.
 
+## Controller input (test builds only)
+
+`anylink-inject` (apply after `anylink-guitar`) lets the tool press buttons:
+
+```powershell
+python -m x360lab patch anylink-inject guitar.xex inject.xex
+python -m x360lab test inject.xex                      # stays on: a test session
+python -m x360lab remote press "right,right,a,wait:2000,green+down"
+python -m x360lab session end --reboot                 # normal setup back
+```
+
+It hooks AnyLink's XamInputGetState hook (what games poll) and its kernel XInputdReadState
+hook (every controller read; XAM builds keystrokes from these, which Aurora and "press any
+button" screens use). The kernel path rides on a real controller, so one must be switched on.
+The input block switches itself off unless refreshed, so a dead script can't hold a button.
+Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
+
 ## Other commands
 
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a

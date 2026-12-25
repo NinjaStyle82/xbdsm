@@ -285,6 +285,20 @@ def cmd_remote(a, con, s):
             with open(out, "wb") as fh:
                 fh.write(from_xbdm(x.screenshot_raw()))
             print(out)
+        elif a.action in ("press", "input-off"):
+            from .inject import Pad
+            pad = Pad(x, user=a.user)
+            if not pad.installed():
+                raise SystemExit("the console isn't running the anylink-inject test build "
+                                 "(x360lab patch anylink-inject ..., then test/deploy it in a session)")
+            if a.action == "input-off":
+                pad.off()
+                print("input injection off")
+            else:
+                before = pad.hits()
+                pad.sequence((a.arg or "").split(","), ms=a.ms, gap_ms=a.gap)
+                pad.off()
+                print(f"done; the game polled the injected pad {pad.hits() - before} times")
         elif a.action == "raw":
             print(x.cmd(a.arg))
 
@@ -452,8 +466,11 @@ def main(argv=None):
     pg.add_argument("action", choices=["list", "add", "remove"])
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
-    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "raw"])
-    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; raw: command")
+    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "press", "input-off", "raw"])
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
+    rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
+    rm.add_argument("--ms", type=int, default=120, help="press: hold time")
+    rm.add_argument("--gap", type=int, default=400, help="press: time between presses")
 
     a = p.parse_args(argv)
     if a.cmd == "plugins" and a.action != "list" and not a.path:

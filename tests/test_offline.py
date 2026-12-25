@@ -138,6 +138,17 @@ class TestXex(unittest.TestCase):
         sites = [va for va, _ in changed_ranges(read(DEPLOYED), read(ORIG))]
         self.assertEqual(sites, [0x91D60C98, 0x91D60D40, 0x91DDF916, 0x91DDF9C6, 0x91DFF700])
 
+    def test_inject_patch(self):
+        from x360lab.patches import anylink_inject
+        x = Xex.load(DEPLOYED)
+        info = anylink_inject.apply(x)
+        self.assertEqual(x.word(anylink_inject.HOOK), 0x4801F540)          # b 0x91DFF800
+        self.assertEqual(info["kernel_hook"], "91DFF888")
+        self.assertEqual(x.read(anylink_inject.BLOCK, 32), bytes(32))      # block starts off
+        self.assertEqual(Xex(x.build()).check_hashes(), (True, True))
+        with self.assertRaises(ValueError):                               # twice: refused
+            anylink_inject.apply(x)
+
     def test_patch_refuses_patched_input(self):
         from x360lab.patches import anylink_guitar
         with self.assertRaises(ValueError):
