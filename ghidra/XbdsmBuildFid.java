@@ -3,7 +3,8 @@
 // games and title updates. Only names go in, with their FID hashes: no code.
 //
 // Low-confidence AI guesses are left out by default; pass "all" to include them.
-// Arguments: out.fidb [library-name] [all]
+// Arguments: [out.fidb] [library-name] [all]
+//   out.fidb defaults to the bundled database, xbdsm/data/symbols/<TITLE>.fidb.
 //   library-name defaults to "xbdsm-<title id>"; the version is the module timestamp.
 // Attach the result in Ghidra: Tools > Function ID > Attach existing FidDb..., then run the
 // Function ID analyzer (Analysis > One Shot > Function ID) on the other program.
@@ -24,15 +25,35 @@ import ghidra.program.model.listing.*;
 
 public class XbdsmBuildFid extends GhidraScript {
 
+	/** xbdsm/data/symbols in the checkout this script is in (the database bundled with xbdsm) */
+	File bundled(String ext) {
+		String title = currentProgram.getOptions(Program.PROGRAM_INFO).getString("xbdsm title id", null);
+		if (title == null) {
+			return null;
+		}
+		File repo = getSourceFile().getParentFile().getParentFile().getFile(false);
+		return new File(repo, "xbdsm/data/symbols/" + title.toUpperCase() + ext);
+	}
+
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
-		File out = args.length > 0 ? new File(args[0]) : askFile("FidDb to create", "Create");
+		// default: beside the bundled symbol file, xbdsm/data/symbols/<TITLE>.fidb
+		File out = args.length > 0 && args[0].toLowerCase().endsWith(".fidb") ? new File(args[0])
+				: bundled(".fidb");
+		if (out == null) {
+			out = askFile("FidDb to create", "Create");
+		}
+		// the rest: [library-name] [all], after the optional .fidb path
+		List<String> rest = new ArrayList<>(Arrays.asList(args));
+		if (!rest.isEmpty() && rest.get(0).toLowerCase().endsWith(".fidb")) {
+			rest.remove(0);
+		}
+		boolean all = rest.remove("all");
 		Options props = currentProgram.getOptions(Program.PROGRAM_INFO);
 		String title = props.getString("xbdsm title id", "unknown");
 		String stamp = props.getString("xbdsm module timestamp", "0");
-		String lib = args.length > 1 && !args[1].equals("all") ? args[1] : "xbdsm-" + title;
-		boolean all = Arrays.asList(args).contains("all");
+		String lib = !rest.isEmpty() ? rest.get(0) : "xbdsm-" + title;
 		if (currentProgram.isChanged()) {
 			throw new IllegalStateException("save the program first: the FID service reads it " +
 				"from the project");

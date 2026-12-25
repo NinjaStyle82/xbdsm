@@ -627,25 +627,55 @@ def cmd_guitar_check(a, con, s):
 
 
 def cmd_symbols(a, con, s):
-    """offline: build / check / summarize symbol files"""
+    """offline: build / check / list / look up symbol files (the bundled database by default)"""
     import collections
     import json as _json
     from . import symbols
+    if a.action == "list":
+        for t in symbols.bundled_titles():
+            db = symbols.load_symbols(symbols.symbols_path(t))
+            print(f"{t}  {db.get('module_timestamp') or '':8}  {len(db['functions']):6} names  "
+                  f"{db.get('game') or ''}  ({symbols.symbols_path(t)})")
+        return
+    if not a.dump:
+        raise SystemExit(f"symbols {a.action}: give " +
+                         ("a dump's .bin" if a.action == "build" else "a title ID or a symbol file"))
+    if a.action == "lookup":
+        sy = symbols.Symbols.for_title(a.dump)
+        if not sy:
+            raise SystemExit(f"no symbols for {a.dump} (symbols list shows what there is)")
+        if not a.what:
+            raise SystemExit("symbols lookup TITLE NAME|ADDRESS")
+        for w in a.what.split(","):
+            if re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", w):
+                hit = sy.lookup(int(w, 16))
+                print(f"{int(w, 16):08X}  " + (f"{sy.name_at(int(w, 16))}  [{hit[0]['source']}, "
+                                               f"{hit[0]['confidence']}]" if hit else "(no name)"))
+            else:
+                ad = sy.address_of(w)
+                e = sy.entry(w.split("+")[0])
+                print(f"{w}  " + (f"{ad:08X}  [{e['source']}, {e['confidence']}] {e.get('note', '')}"
+                                  if ad is not None else "(not found)"))
+        return
     if a.action == "build":
         with open(a.dump, "rb") as fh:
             image = fh.read()
         with open(os.path.splitext(a.dump)[0] + ".json", encoding="utf-8") as fh:
             meta = _json.load(fh)
         db = symbols.build_symbols(image, meta, a.game)
-        out = a.out or os.path.join("symbols", f"{meta.get('title_id') or 'unknown'}.json")
+        out = a.out or os.path.join(symbols.SYMBOLS_DIR, f"{meta.get('title_id') or 'unknown'}.json")
         if os.path.exists(out):
             old = symbols.load_symbols(out)
             db = symbols.merge_symbols(old, db)
+            symbols.add_sizes(db, image, meta)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         symbols.save_symbols(db, out)
         print(f"{out}: {len(db['functions'])} functions")
         a.dump = out
-    db = symbols.load_symbols(a.dump)
+    path = a.dump if os.path.exists(a.dump) else symbols.symbols_path(a.dump)
+    if not path:
+        raise SystemExit(f"{a.dump}: no such file or title in the symbol database")
+    db = symbols.load_symbols(path)
     c = collections.Counter((f["source"], f["confidence"]) for f in db["functions"])
     hashed = sum(1 for f in db["functions"] if f.get("fid"))
     print(f"{db.get('game') or ''} {db.get('title_id')} {db.get('module')} "
@@ -799,10 +829,13 @@ def main(argv=None):
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     sy = sub.add_parser("symbols", help="symbol databases for Ghidra: build one from a "
                         "`remote dump-module` dump, or check / summarize one (offline)")
-    sy.add_argument("action", choices=["build", "check"])
-    sy.add_argument("dump", help="build: the dump's .bin (its .json beside it); check: a symbol file")
-    sy.add_argument("--out", help="build: symbol file (default symbols/<TITLEID>.json; merged "
-                    "if it exists, labels already there win)")
+    sy.add_argument("action", choices=["build", "check", "list", "lookup"])
+    sy.add_argument("dump", nargs="?", help="build: the dump's .bin (its .json beside it); "
+                    "check: a title ID or a symbol file; lookup: a title ID")
+    sy.add_argument("what", nargs="?", help="lookup: names or addresses, comma-separated "
+                    "(CFunc_LoadPak, 82252EA0, SioDevice_Update+0x10)")
+    sy.add_argument("--out", help="build: symbol file (default the bundled database, "
+                    "xbdsm/data/symbols/<TITLEID>.json; merged if it exists, labels already there win)")
     sy.add_argument("--game", help="build: the game's name, for the file")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",

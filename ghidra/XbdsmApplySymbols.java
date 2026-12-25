@@ -12,7 +12,8 @@
 // from <title>" and lower confidence one step. Existing user names are left alone unless the
 // argument "overwrite" is given.
 //
-// Arguments: symbol-file.json [address|hash|auto] [overwrite] [dry]   (default: auto)
+// Arguments: [symbol-file.json] [address|hash|auto] [overwrite] [dry]   (default: auto)
+// Without a .json first, the bundled xbdsm/data/symbols/<TITLE>.json for this program is used.
 //
 // Part of xbdsm (https://github.com/NinjaStyle82/xbdsm).
 //@category xbdsm
@@ -34,13 +35,28 @@ public class XbdsmApplySymbols extends GhidraScript {
 
 	static final String[] CONF = { "certain", "high", "medium", "low" };
 
+	/** xbdsm/data/symbols in the checkout this script is in (the database bundled with xbdsm) */
+	File bundled(String ext) {
+		String title = currentProgram.getOptions(Program.PROGRAM_INFO).getString("xbdsm title id", null);
+		if (title == null) {
+			return null;
+		}
+		File repo = getSourceFile().getParentFile().getParentFile().getFile(false);
+		return new File(repo, "xbdsm/data/symbols/" + title.toUpperCase() + ext);
+	}
+
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
-		File file = args.length > 0 ? new File(args[0]) : askFile("xbdsm symbol file", "Apply");
+		// the file is optional: without one, the bundled database for this program's title
+		int first = args.length > 0 && args[0].toLowerCase().endsWith(".json") ? 1 : 0;
+		File file = first == 1 ? new File(args[0]) : bundled(".json");
+		if (file == null || !file.exists()) {
+			file = askFile("xbdsm symbol file", "Apply");
+		}
 		String mode = "auto";
 		boolean overwrite = false, dry = false;
-		for (int i = 1; i < args.length; i++) {
+		for (int i = first; i < args.length; i++) {
 			switch (args[i]) {
 				case "address", "hash", "auto" -> mode = args[i];
 				case "overwrite" -> overwrite = true;

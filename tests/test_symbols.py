@@ -221,6 +221,13 @@ class TestDumpAndBuild(unittest.TestCase):
         self.assertEqual(by["CFunc_Shared_Stub1"]["confidence"], "high")
         self.assertFalse(any(n.startswith("CFunc_hk") for n in by))
         self.assertEqual(db["module_timestamp"], "4876A81A")
+        self.assertEqual(db["base"], f"{BASE:08X}")
+        self.assertNotIn("size", by["CFunc_LoadPak"])          # not in the fake .pdata
+        extra = {"functions": [{"address": f"{BASE + TEXT + 0x40:08X}", "name": "f",
+                                "source": "ai-guess", "confidence": "low"}]}
+        self.assertEqual(symbols.add_sizes(extra, game_image(), meta), 1)
+        self.assertEqual(extra["functions"][0]["size"], 0x40)  # 0x10 instructions
+        self.assertEqual(by["XamInputGetState"]["size"], 16)  # a thunk
 
     def test_missing_module(self):
         with self.assertRaises(symbols.XbdmError):
@@ -258,6 +265,77 @@ class TestSymbolFiles(unittest.TestCase):
             p = os.path.join(d, "s.json")
             symbols.save_symbols({"functions": [self.entry()]}, p)
             self.assertEqual(symbols.load_symbols(p)["functions"][0]["name"], "f")
+
+
+class TestLookup(unittest.TestCase):
+    """the database API other commands use: name <-> address for a loaded module"""
+
+    def db(self, **kw):
+        d = {"format": "xbdsm-symbols/1", "title_id": "415607F7", "module": "default.xex",
+             "module_timestamp": "4876A81A", "base": "82000000", "functions": [
+                 {"address": "82100000", "name": "CFunc_LoadPak", "source": "engine-table",
+                  "confidence": "certain", "size": 0x40},
+                 {"address": "82100100", "name": "XamInputGetState", "source": "import",
+                  "confidence": "certain"},
+                 {"address": "82100200", "name": "ai_Guess", "source": "ai-guess",
+                  "confidence": "low", "size": 8}]}
+        d.update(kw)
+        return d
+
+    def test_name_at(self):
+        s = symbols.Symbols(self.db())
+        self.assertEqual(s.name_at(0x82100000), "CFunc_LoadPak")
+        self.assertEqual(s.name_at(0x82100010), "CFunc_LoadPak+0x10")
+        self.assertIsNone(s.name_at(0x82100040))          # past its end
+        self.assertEqual(s.name_at(0x82100100), "XamInputGetState")
+        self.assertIsNone(s.name_at(0x82100104))          # no size: exact start only
+        self.assertIsNone(s.name_at(0x80000000))
+        self.assertEqual(s.lookup(0x82100204)[0]["source"], "ai-guess")
+
+    def test_address_of(self):
+        s = symbols.Symbols(self.db())
+        self.assertEqual(s.address_of("CFunc_LoadPak"), 0x82100000)
+        self.assertEqual(s.address_of("cfunc_loadpak+0x10"), 0x82100010)
+        self.assertEqual(s.address_of("ai_Guess+4"), 0x82100204)
+        self.assertIsNone(s.address_of("Nope"))
+
+    def test_rebase(self):
+        s = symbols.Symbols(self.db(), base=0x83000000)
+        self.assertEqual(s.address_of("CFunc_LoadPak"), 0x83100000)
+        self.assertEqual(s.name_at(0x83100008), "CFunc_LoadPak+0x8")
+
+    def test_for_title_checks_the_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            symbols.save_symbols(self.db(), os.path.join(d, "415607F7.json"))
+            self.assertEqual(symbols.bundled_titles([d]), ["415607F7"])
+            self.assertEqual(len(symbols.Symbols.for_title("415607f7", dirs=[d])), 3)
+            self.assertIsNotNone(symbols.Symbols.for_title("415607F7", 0x4876A81A, dirs=[d]))
+            self.assertIsNone(symbols.Symbols.for_title("415607F7", 0x12345678, dirs=[d]))
+            self.assertIsNone(symbols.Symbols.for_title("4156081A", dirs=[d]))
+
+    def test_for_module(self):
+        x = FakeXbdm()
+        with tempfile.TemporaryDirectory() as d:
+            symbols.save_symbols(self.db(base=f"{BASE:08X}"), os.path.join(d, "415607F7.json"))
+            s = symbols.Symbols.for_module(x, title="415607F7", dirs=[d])
+            self.assertEqual(s.base, BASE)
+            self.assertIsNone(symbols.Symbols.for_module(x, dirs=[d]))   # no title from xbeinfo
+            self.assertIsNone(symbols.Symbols.for_module(x, "other.xex", "415607F7", dirs=[d]))
+
+    def test_export_ordinal(self):
+        self.assertEqual(symbols.export_ordinal("xam.xex", "XamInputGetState"), 401)
+        self.assertEqual(symbols.export_ordinal("xboxkrnl.exe", "DbgPrint"), 3)
+        self.assertIsNone(symbols.export_ordinal("xam.xex", "NoSuchExport"))
+
+    def test_bundled_database(self):
+        """every file shipped in xbdsm/data/symbols loads, and says which build it is for"""
+        titles = symbols.bundled_titles([symbols.SYMBOLS_DIR])
+        self.assertIn("415607F7", titles)
+        for t in titles:
+            s = symbols.Symbols.for_title(t, dirs=[symbols.SYMBOLS_DIR])
+            self.assertEqual(s.title_id, t)
+            self.assertIsNotNone(s.timestamp)
+            self.assertTrue(len(s) > 0)
 
 
 if __name__ == "__main__":

@@ -161,15 +161,15 @@ session picks up the tools.
 ### Symbol databases (Ghidra)
 
 `remote dump-module`, `symbols build` and the scripts in `ghidra/` were built and checked with
-Ghidra 12.2 and Java 25 (Temurin 25.0.5). The checked-in symbol files come from these builds
+Ghidra 12.2 and Java 25 (Temurin 25.0.5). The symbol files bundled in `xbdsm/data/symbols/` come from these builds
 (module timestamp and checksum as xbdm's `modules` reports them; `symbols check` and
 `XbdsmApplySymbols.java` compare the timestamp before applying by address):
 
 | Game | Title ID | Module | Timestamp | Symbol file |
 |---|---|---|---|---|
-| Guitar Hero III | 415607F7 | default.xex, check 0x00a6e966 | 4876A81A | `symbols/415607F7.json` |
-| Guitar Hero World Tour | 4156081A | default.xex | 48ED1A09 | `symbols/4156081A.json` |
-| Guitar Hero 5 | 41560840 | default.xex | 4A429FFB | `symbols/41560840.json` |
+| Guitar Hero III | 415607F7 | default.xex, check 0x00a6e966 | 4876A81A | `xbdsm/data/symbols/415607F7.json` |
+| Guitar Hero World Tour | 4156081A | default.xex | 48ED1A09 | `xbdsm/data/symbols/4156081A.json` |
+| Guitar Hero 5 | 41560840 | default.xex | 4A429FFB | `xbdsm/data/symbols/41560840.json` |
 
 Import names come from `xbdsm/data/x360_exports.json`, generated from
 [Xenia](https://github.com/xenia-project/xenia)'s `xboxkrnl_table.inc` and `xam_table.inc` at

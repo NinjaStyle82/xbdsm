@@ -14,6 +14,7 @@ A symbol file (symbols/<TITLEID>.json) is text: one entry per function with its 
 where the name came from (`source`) and how sure it is (`confidence`), plus a code hash so the
 Ghidra apply script can find the same function in another game or title update.
 """
+import bisect
 import json
 import os
 import re
@@ -32,6 +33,8 @@ CONFIDENCE = ("certain", "high", "medium", "low")
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 EXPORTS_FILE = os.path.join(DATA_DIR, "x360_exports.json")
+SYMBOLS_DIR = os.path.join(DATA_DIR, "symbols")       # the bundled database: <TITLEID>.json (+ .fidb)
+DEFAULT_BASE = 0x82000000                             # where a title's default.xex loads
 
 
 # ---- the export names (generated from Xenia's tables) ----
@@ -444,6 +447,7 @@ def build_symbols(image: bytes, meta: Dict, game: Optional[str] = None) -> Dict:
     db = {"format": "xbdsm-symbols/1", "title_id": meta.get("title_id"), "game": game,
           "module": meta.get("module"),
           "module_timestamp": f"{meta['timestamp']:08X}" if meta.get("timestamp") else None,
+          "base": f"{base:08X}",
           "language": meta.get("language", "PowerPC:BE:64:A2ALT-32addr"),
           "sources": {
               "import": "import thunk; target resolved to an ordinal in the export table in RAM, "
@@ -456,8 +460,28 @@ def build_symbols(image: bytes, meta: Dict, game: Optional[str] = None) -> Dict:
               "ai-guess": "AI reading of the decompiled code, strings and callers; a guess "
                           "(names start with ai_)"},
           "functions": [funcs[a] for a in sorted(funcs)]}
+    add_sizes(db, image, meta)
     check_symbols(db)
     return db
+
+
+def add_sizes(db: Dict, image: bytes, meta: Dict) -> int:
+    """give entries without a size their .pdata length (so an address inside a function finds
+    its name); returns how many got one"""
+    if not meta.get("pdata"):
+        return 0
+    rva, psize = meta["pdata"]
+    sizes = {p["start"]: p["size"] for p in parse_pdata(image[rva:rva + psize]) if p["size"]}
+    n = 0
+    for f in db["functions"]:
+        a = int(f["address"], 16)
+        if not f.get("size") and a in sizes:
+            f["size"] = sizes[a]
+            n += 1
+        elif not f.get("size") and f["source"] == "import":
+            f["size"] = 16                          # lis, ori/addi, mtctr, bctr
+            n += 1
+    return n
 
 
 def save_symbols(db: Dict, path: str) -> None:
@@ -479,3 +503,129 @@ def merge_symbols(old: Dict, new: Dict) -> Dict:
             out.setdefault(k, v)
     out["functions"] = [have[k] for k in sorted(have, key=lambda a: int(a, 16))]
     return out
+
+
+# ---- the bundled database: name <-> address for a loaded module ----
+def symbol_dirs() -> List[str]:
+    """where symbol files are looked for, first match wins: $XBDSM_SYMBOLS (os.pathsep-separated;
+    your own labels), then the database bundled with xbdsm"""
+    extra = [d for d in os.environ.get("XBDSM_SYMBOLS", "").split(os.pathsep) if d]
+    return extra + [SYMBOLS_DIR]
+
+
+def symbols_path(title: str, dirs: Optional[List[str]] = None) -> Optional[str]:
+    for d in dirs if dirs is not None else symbol_dirs():
+        p = os.path.join(d, f"{title.upper()}.json")
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def bundled_titles(dirs: Optional[List[str]] = None) -> List[str]:
+    out = set()
+    for d in dirs if dirs is not None else symbol_dirs():
+        if os.path.isdir(d):
+            out.update(f[:-5].upper() for f in os.listdir(d)
+                       if f.endswith(".json") and re.fullmatch(r"[0-9A-Fa-f]{8}\.json", f))
+    return sorted(out)
+
+
+def export_ordinal(module: str, name: str) -> Optional[int]:
+    """the ordinal of a kernel/xam export by name (XamInputGetState -> 401), from Xenia's tables"""
+    export_name("xam.xex", 0)                      # loads the table
+    for o, v in (_exports_cache or {}).get(module.lower(), {}).items():
+        if v[0] == name:
+            return int(o)
+    return None
+
+
+class Symbols:
+    """one module's names. Addresses in the file are where the module loads by default (the
+    file's "base"); pass base= where it is loaded now and every address is shifted to match.
+
+        s = Symbols.for_title("415607F7", timestamp=0x4876A81A)
+        s.name_at(0x82252EA0)        -> "SioDevice_Update+0x10"
+        s.address_of("CFunc_LoadPak") -> 0x8218B388
+    """
+
+    def __init__(self, db: Dict, base: Optional[int] = None, path: Optional[str] = None):
+        check_symbols(db)
+        self.db, self.path = db, path
+        self.title_id = db.get("title_id")
+        self.module = db.get("module")
+        self.timestamp = int(db["module_timestamp"], 16) if db.get("module_timestamp") else None
+        self.file_base = int(db.get("base") or f"{DEFAULT_BASE:X}", 16)
+        self.base = self.file_base if base is None else base
+        delta = self.base - self.file_base
+        self.entries: List[Dict] = []
+        for f in db["functions"]:
+            a = (int(f["address"], 16) if isinstance(f["address"], str) else f["address"]) + delta
+            self.entries.append(dict(f, addr=a))
+        self.entries.sort(key=lambda e: e["addr"])
+        self._starts = [e["addr"] for e in self.entries]
+        self._by_name: Dict[str, Dict] = {}
+        for e in self.entries:
+            self._by_name.setdefault(e["name"], e)
+            self._by_name.setdefault(e["name"].lower(), e)
+
+    @classmethod
+    def for_title(cls, title: str, timestamp: Optional[int] = None, base: Optional[int] = None,
+                  dirs: Optional[List[str]] = None) -> Optional["Symbols"]:
+        """the symbols for a title, or None when there are none or they're for another build
+        (a different module timestamp: a title update moves everything, so no names beat
+        wrong names)"""
+        p = symbols_path(title, dirs)
+        if not p:
+            return None
+        s = cls(load_symbols(p), base=base, path=p)
+        if timestamp is not None and s.timestamp is not None and s.timestamp != timestamp:
+            return None
+        return s
+
+    @classmethod
+    def for_module(cls, x: Xbdm, module: str = "default.xex", title: Optional[str] = None,
+                   dirs: Optional[List[str]] = None) -> Optional["Symbols"]:
+        """the symbols for a module loaded on the console now (its base and timestamp from
+        xbdm's module list; the title from xbeinfo, or title= for GOD games)"""
+        for m in x.modules():
+            if m.get("name", "").lower() == module.lower():
+                break
+        else:
+            return None
+        t = title or title_id(x)
+        if not t:
+            return None
+        ts = int(m["timestamp"], 0) if m.get("timestamp") else None
+        return cls.for_title(t, timestamp=ts, base=int(m["base"], 0), dirs=dirs)
+
+    def lookup(self, addr: int) -> Optional[Tuple[Dict, int]]:
+        """(entry, offset) of the named function containing addr: inside its size, or exactly
+        at its start when the size isn't known"""
+        i = bisect.bisect_right(self._starts, addr) - 1
+        if i < 0:
+            return None
+        e = self.entries[i]
+        off = addr - e["addr"]
+        if off == 0 or (e.get("size") and off < e["size"]):
+            return e, off
+        return None
+
+    def name_at(self, addr: int) -> Optional[str]:
+        hit = self.lookup(addr)
+        if not hit:
+            return None
+        e, off = hit
+        return e["name"] + (f"+0x{off:X}" if off else "")
+
+    def entry(self, name: str) -> Optional[Dict]:
+        return self._by_name.get(name) or self._by_name.get(name.lower())
+
+    def address_of(self, name: str) -> Optional[int]:
+        """a name, or NAME+0xOFF, to an address (exact name first, then case-insensitive)"""
+        m = re.fullmatch(r"(.+?)\+(0x[0-9A-Fa-f]+|\d+)", name.strip())
+        base_name, off = (m.group(1), int(m.group(2), 0)) if m else (name.strip(), 0)
+        e = self.entry(base_name)
+        return e["addr"] + off if e else None
+
+    def __len__(self) -> int:
+        return len(self.entries)

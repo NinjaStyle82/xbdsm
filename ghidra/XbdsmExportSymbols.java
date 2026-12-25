@@ -4,7 +4,7 @@
 // A function renamed without xbdsm tags is left out, so no name goes in without its source; tag
 // it (xbdsm.src.<source>, xbdsm.conf.<confidence>) to include it.
 //
-// Arguments: symbol-file.json
+// Arguments: [symbol-file.json]   (default: the bundled xbdsm/data/symbols/<TITLE>.json)
 //
 // Part of xbdsm (https://github.com/NinjaStyle82/xbdsm).
 //@category xbdsm
@@ -22,10 +22,24 @@ import ghidra.program.model.listing.*;
 
 public class XbdsmExportSymbols extends GhidraScript {
 
+	/** xbdsm/data/symbols in the checkout this script is in (the database bundled with xbdsm) */
+	File bundled(String ext) {
+		String title = currentProgram.getOptions(Program.PROGRAM_INFO).getString("xbdsm title id", null);
+		if (title == null) {
+			return null;
+		}
+		File repo = getSourceFile().getParentFile().getParentFile().getFile(false);
+		return new File(repo, "xbdsm/data/symbols/" + title.toUpperCase() + ext);
+	}
+
 	@Override
 	protected void run() throws Exception {
 		String[] args = getScriptArgs();
-		File file = args.length > 0 ? new File(args[0]) : askFile("xbdsm symbol file", "Export");
+		// default: the bundled database for this program's title (merged by address)
+		File file = args.length > 0 ? new File(args[0]) : bundled(".json");
+		if (file == null) {
+			file = askFile("xbdsm symbol file", "Export");
+		}
 		JsonObject db = new JsonObject();
 		if (file.exists()) {
 			try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {

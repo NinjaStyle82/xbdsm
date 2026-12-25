@@ -4,6 +4,7 @@
   "game": "Guitar Hero III",
   "module": "default.xex",
   "module_timestamp": "4876A81A",
+  "base": "82000000",
   "language": "PowerPC:BE:64:A2ALT-32addr",
   "sources": {
     "import": "import thunk; target resolved to an ordinal in the export table in RAM, named from Xenia's tables (xbdsm/data/x360_exports.json)",

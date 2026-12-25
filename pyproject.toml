@@ -22,4 +22,4 @@ xbdsm = "xbdsm.cli:main"
 packages = ["xbdsm", "xbdsm.patches"]
 
 [tool.setuptools.package-data]
-xbdsm = ["data/*.json"]
+xbdsm = ["data/*.json", "data/symbols/*.json", "data/symbols/*.fidb"]

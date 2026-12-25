@@ -304,8 +304,10 @@ pc); the rest show as unavailable.
 
 ### Symbol databases for Ghidra
 
-Names for a game's functions, kept as text in the repo (`symbols/<TITLEID>.json`) and applied to
-Ghidra with a script, by address on the same build and by code hash (Ghidra's FunctionID) on
+Names for a game's functions, kept as text and shipped with xbdsm
+(`xbdsm/data/symbols/<TITLEID>.json`, one file per title, plus the shared kernel/xam export
+names in `xbdsm/data/x360_exports.json`). xbdsm reads them itself (below), and Ghidra gets them
+with a script, by address on the same build and by code hash (Ghidra's FunctionID) on
 other games and title updates. Every name says where it came from and how sure it is, so a guess
 never reads like a fact:
 
@@ -325,8 +327,14 @@ In Ghidra a name's source and confidence are function tags (`xbdsm.src.ai-guess`
 python -m xbdsm remote dump-module default.xex $HOME\.xbdsm\dumps\415607F7.bin --title 415607F7
 # 2. start or update its symbol file from the dump: imports and the engine's name table
 python -m xbdsm symbols build $HOME\.xbdsm\dumps\415607F7.bin --game "Guitar Hero III"
-python -m xbdsm symbols check symbols\415607F7.json
+python -m xbdsm symbols check 415607F7
+python -m xbdsm symbols list                          # what the database has
+python -m xbdsm symbols lookup 415607F7 CFunc_LoadPak,82252EA0
 ```
+
+`symbols build` writes into the bundled database (`--out` for elsewhere) and merges: names
+already there win, so a rebuild never undoes labels made in Ghidra. A file in a folder named by
+`$env:XBDSM_SYMBOLS` takes precedence over the bundled one, for your own labels.
 
 The dump's `.json` lists the PE sections with their permissions, the `.pdata` function table,
 the module timestamp and checksum, and every import thunk and import slot with its module,
@@ -335,9 +343,9 @@ ordinal and name. Then in Ghidra (`ghidra/`, Java scripts; put the folder on the
 | script | does |
 |---|---|
 | `XbdsmLoadDump.java` | after importing the `.bin` as Raw Binary (PowerPC:BE:64:A2ALT-32addr): image base, one memory block per section with its permissions, a function for every `.pdata` entry with its real extent, the compiler's register save/restore helpers (`__savegprlr_N`...), imports named |
-| `XbdsmApplySymbols.java` | applies a symbol file: by address on the same build, by FID hash otherwise (`file.json [address\|hash\|auto] [overwrite] [dry]`); user names are kept unless `overwrite` |
-| `XbdsmExportSymbols.java` | writes the program's tagged names back to the symbol file, with each function's FID hashes |
-| `XbdsmBuildFid.java` | builds a FunctionID database (`.fidb`) from the tagged names (low-confidence guesses left out unless `all`); attach it under Tools > Function ID |
+| `XbdsmApplySymbols.java` | applies a symbol file, by default the bundled one for the program's title: by address on the same build, by FID hash otherwise (`[file.json] [address\|hash\|auto] [overwrite] [dry]`); user names are kept unless `overwrite` |
+| `XbdsmExportSymbols.java` | writes the program's tagged names back to the symbol file (default the bundled one), with each function's FID hashes |
+| `XbdsmBuildFid.java` | builds a FunctionID database (`.fidb`, default beside the bundled `.json`) from the tagged names (low-confidence guesses left out unless `all`); attach it under Tools > Function ID |
 
 Headless, start to end (Ghidra 12.2; give it a big heap: `$env:GHIDRA_HEADLESS_MAXMEM = "12G"`):
 
@@ -346,7 +354,7 @@ $g = "$HOME\tools\ghidra_12.2_PUBLIC\support\analyzeHeadless.bat"
 & $g $HOME\tools\ghidra-projects xbdsm -import $HOME\.xbdsm\dumps\415607F7.bin -loader BinaryLoader `
     -loader-baseAddr 0x82000000 -processor PowerPC:BE:64:A2ALT-32addr -scriptPath ghidra `
     -preScript XbdsmLoadDump.java $HOME\.xbdsm\dumps\415607F7.json `
-    -postScript XbdsmApplySymbols.java symbols\415607F7.json
+    -postScript XbdsmApplySymbols.java
 ```
 
 The load script turns off one analyzer, "Non-Returning Functions - Discovered": each entry of
@@ -354,10 +362,23 @@ the register save/restore helpers falls into the next, Ghidra reads that as "nev
 and then cuts almost every function short right after its prologue. `.pdata` gives the real
 extents instead.
 
-What's in `symbols/` now: Guitar Hero III (415607F7) with 1493 names (326 imports, 1129 from
+What's in the database now: Guitar Hero III (415607F7) with 1493 names (326 imports, 1129 from
 the engine's script-function table, 2 from strings, 3 confirmed live, 33 AI guesses) and
-`415607F7.fidb` built from them (hashes and names only); GH World Tour (4156081A, 1562 names) and
+`415607F7.fidb` built from them (hashes and names only, beside the `.json`); GH World Tour (4156081A, 1562 names) and
 GH5 (41560840, 1930) from their own dumps, imports and engine table only.
+
+From Python, for any module loaded on the console (the names follow the module if it loads
+somewhere else, and a different build, e.g. after a title update, gets no names rather than
+wrong ones):
+
+```python
+from xbdsm.symbols import Symbols, export_ordinal
+s = Symbols.for_module(x, "default.xex", title="415607F7")   # x: an xbdm connection
+s.name_at(0x82252EA0)              # 'SioDevice_Update+0x10'
+s.address_of("CFunc_LoadPak")      # 0x8218B388
+s.lookup(0x8218B388)[0]["source"]  # 'engine-table'
+export_ordinal("xam.xex", "XamInputGetState")   # 401
+```
 
 **How much carries over between games.** Applying the GH3 database to the other two by FID hash
 (a match needs the same hash in exactly one function on each side; 281 GH3 hashes are shared by
