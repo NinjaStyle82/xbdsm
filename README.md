@@ -4,6 +4,12 @@ A toolkit for modding and testing on a softmodded Xbox 360 (PeerPressure: ppload
 Aurora's FTP server, the bundled xbdm debug monitor), built so the console stays playable
 between sessions.
 
+**Its main purpose is to let AI agents automate testing and modding.** Every step is a command
+with a clear result (exit codes, verified checksums, screenshots, logs), so an agent can patch a
+plugin, deploy it, reboot the console, drive a game with a virtual controller, check what
+happened and roll back, without a person at the console. The safety rules exist so an agent
+can't break the setup or touch saves while it works.
+
 - **Build**: patch plugin XEX files in Python (a small PowerPC assembler, page-hash re-signing).
 - **Debug**: reboot, launch games, read memory, take screenshots and press buttons over the LAN.
 - **Safe**: a recorded known-good setup, changes only inside sessions, save backups, and one
