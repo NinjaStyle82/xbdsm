@@ -6,13 +6,13 @@ import tempfile
 import unittest
 import zlib
 
-from x360lab import games
-from x360lab.config import Config
-from x360lab.console import Console
-from x360lab.deploy import Deployer
-from x360lab.safety import Refused, Safety
+from xbdsm import games
+from xbdsm.config import Config
+from xbdsm.console import Console
+from xbdsm.deploy import Deployer
+from xbdsm.safety import Refused, Safety
 
-FIX = os.environ.get("X360LAB_FIXTURES", "")
+FIX = os.environ.get("XBDSM_FIXTURES", "")
 GOOD = os.path.join(FIX, "AnyLink360_guitar_gh2t2.xex")
 OTHER = os.path.join(FIX, "AnyLink360_guitar_gh2t.xex")
 
@@ -86,7 +86,7 @@ class FakeFTP:
 PPLOADER = b"[Plugins]\r\nPlugin1 = Hdd:\\PeerPressure\\AnyLink360.xex\r\nPlugin2 = \r\n"
 
 
-@unittest.skipUnless(os.path.exists(GOOD) and os.path.exists(OTHER), "set X360LAB_FIXTURES")
+@unittest.skipUnless(os.path.exists(GOOD) and os.path.exists(OTHER), "set XBDSM_FIXTURES")
 class TestGuards(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -110,7 +110,7 @@ class TestGuards(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_session_start_backs_up_saves(self):
-        from x360lab import saves
+        from xbdsm import saves
         self.s.save_known_good("t")
         self.s.start_session("t")
         names = saves.backups(self.con)

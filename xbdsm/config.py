@@ -1,15 +1,15 @@
-"""Console settings: x360lab.json next to the package (not committed), with defaults.
+"""Console settings: xbdsm.json next to the package (not committed), with defaults.
 
 {
   "host": "192.168.1.50",
   "user": "<aurora ftp user>",
   "password": "<aurora ftp password>",
   "plugin_dir": "/Hdd1/PeerPressure",
-  "backup_dir": "/Hdd1/PeerPressure/x360lab-backups",
+  "backup_dir": "/Hdd1/PeerPressure/xbdsm-backups",
   "anylink_dir": "/Hdd1/Apps/AnyLink 360",
   "games_dir": "/Hdd1/Games",
   "aurora_db": "/Hdd1/PeerPressure/Dashboard/Data/Databases/content.db",
-  "local_state": "~/.x360lab"
+  "local_state": "~/.xbdsm"
 }
 """
 import json
@@ -17,7 +17,7 @@ import os
 from dataclasses import dataclass, fields
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG_FILE = os.environ.get("X360LAB_CONFIG", os.path.join(ROOT, "x360lab.json"))
+CONFIG_FILE = os.environ.get("XBDSM_CONFIG", os.path.join(ROOT, "xbdsm.json"))
 
 
 @dataclass
@@ -26,7 +26,7 @@ class Config:
     user: str = ""
     password: str = ""
     plugin_dir: str = "/Hdd1/PeerPressure"
-    backup_dir: str = "/Hdd1/PeerPressure/x360lab-backups"
+    backup_dir: str = "/Hdd1/PeerPressure/xbdsm-backups"
     anylink_dir: str = "/Hdd1/Apps/AnyLink 360"
     games_dir: str = "/Hdd1/Games"
     content_dir: str = "/Hdd1/Content/0000000000000000"
@@ -34,7 +34,7 @@ class Config:
     pploader_ini: str = "/Hdd1/pploader.ini"
     # loaded only during sessions; never part of the normal (known-good) setup. "" = none
     debug_plugin: str = "/Hdd1/PeerPressure/xbdm.xex"
-    local_state: str = "~/.x360lab"
+    local_state: str = "~/.xbdsm"
 
     @property
     def state_dir(self) -> str:
@@ -53,8 +53,8 @@ def load() -> Config:
             if k not in known:
                 raise SystemExit(f"{CONFIG_FILE}: unknown setting {k!r}")
             setattr(cfg, k, v)
-    for f in fields(Config):  # env overrides: X360LAB_HOST etc.
-        env = os.environ.get("X360LAB_" + f.name.upper())
+    for f in fields(Config):  # env overrides: XBDSM_HOST etc.
+        env = os.environ.get("XBDSM_" + f.name.upper())
         if env:
             setattr(cfg, f.name, env)
     if not cfg.host:

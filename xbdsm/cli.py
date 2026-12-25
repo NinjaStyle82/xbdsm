@@ -1,4 +1,4 @@
-"""x360lab: modding and testing toolkit for a PeerPressure Xbox 360.
+"""xbdsm: modding and testing toolkit for a PeerPressure Xbox 360.
 
 Normal state first: `known-good save` records the setup that plays fine. Changes to plugins
 or pploader.ini happen inside a session, and `session end` puts that setup back and checks it.
@@ -46,14 +46,14 @@ def cmd_status(a, con, s):
     print("session:", f"OPEN since {sess['started']} ({sess['note']})" if sess else "none")
     man = s.manifest()
     if not man:
-        print("known-good: not saved yet  ->  x360lab known-good save")
+        print("known-good: not saved yet  ->  xbdsm known-good save")
         return 1
     diffs = s.compare()
     if diffs:
         print("known-good: console DIFFERS:")
         for d in diffs:
             print("  " + d)
-        print("  -> x360lab session end  (or x360lab restore) puts the normal setup back")
+        print("  -> xbdsm session end  (or xbdsm restore) puts the normal setup back")
         return 1
     print(f"known-good: matches (saved {man['saved']}). Ready to play.")
     return 0
@@ -75,7 +75,7 @@ def cmd_known_good(a, con, s):
         if not a.name:
             raise SystemExit("known-good use NAME (from known-good list)")
         s.use_saved(a.name)
-        print(f"{a.name} is the known-good again. Apply it: x360lab restore, then x360lab reboot")
+        print(f"{a.name} is the known-good again. Apply it: xbdsm restore, then xbdsm reboot")
     elif a.action == "show":
         man = s.manifest()
         if not man:
@@ -94,14 +94,14 @@ def cmd_session(a, con, s):
     if a.action == "keep":
         man = s.keep_session(a.note or "kept from session")
         print(f"session closed; the console's current setup ({len(man['files'])} files) is now the "
-              "known-good. The previous one is kept: x360lab known-good list")
+              "known-good. The previous one is kept: xbdsm known-good list")
         return
     if a.action == "start":
         st = s.start_session(a.note or "", force=a.force)
-        print(f"session started {st['started']}. Plugin changes allowed; `x360lab session end` restores.")
+        print(f"session started {st['started']}. Plugin changes allowed; `xbdsm session end` restores.")
         if st.get("debug_added"):
             print(f"debug monitor added for this session ({con.cfg.debug_plugin}); it loads on the "
-                  "next reboot" + ("" if a.reboot else " (x360lab reboot, or pass --reboot)"))
+                  "next reboot" + ("" if a.reboot else " (xbdsm reboot, or pass --reboot)"))
             if a.reboot:
                 do_reboot(con)
     elif a.action == "end":
@@ -113,7 +113,7 @@ def cmd_session(a, con, s):
             do_reboot(con)
             print("known-good setup restored, verified and loaded. Ready to play.")
         else:
-            print("known-good setup restored and verified. Reboot the console (x360lab reboot) "
+            print("known-good setup restored and verified. Reboot the console (xbdsm reboot) "
                   "so it's loaded; then it's ready to play.")
     else:
         sess = s.session()
@@ -183,7 +183,7 @@ def cmd_patch(a, con, s):
             print(f"{n}: {m.DESCRIPTION}  defaults {m.DEFAULTS}")
         return
     if not (a.name and a.input and a.output):
-        raise SystemExit("usage: x360lab patch NAME IN.xex OUT.xex [--set key=value]")
+        raise SystemExit("usage: xbdsm patch NAME IN.xex OUT.xex [--set key=value]")
     m = ALL[a.name]
     opts = dict(m.DEFAULTS)
     for kv in a.set or []:
@@ -262,7 +262,7 @@ def cmd_remote(a, con, s):
                 print(f"{m.get('base', '?'):>10}  {m.get('size', '?'):>9}  {m.get('name', '?')}")
         elif a.action == "quit":
             x.to_dashboard()
-            print("sent: quitting to Aurora (plugins stay loaded; use x360lab reboot to reload them)")
+            print("sent: quitting to Aurora (plugins stay loaded; use xbdsm reboot to reload them)")
         elif a.action == "peek":
             addr, n = (int(v, 0) for v in a.arg.split(":"))
             data = x.read_memory(addr, n)
@@ -280,7 +280,7 @@ def cmd_remote(a, con, s):
             pad = Pad(x, user=a.user, virtual=a.virtual)
             if not pad.installed():
                 raise SystemExit("the console isn't running the anylink-inject test build "
-                                 "(x360lab patch anylink-inject ..., then test/deploy it in a session)")
+                                 "(xbdsm patch anylink-inject ..., then test/deploy it in a session)")
             if a.action == "input-off":
                 pad.off()
                 print("input injection off")
@@ -359,7 +359,7 @@ def cmd_aurora_art(a, con):
     from . import art
     from .safety import aurora_art_dir
     if not a.arg or not a.image:
-        raise SystemExit("usage: x360lab aurora art <game> <image file>")
+        raise SystemExit("usage: xbdsm aurora art <game> <image file>")
     g = games_mod.find(con, a.arg)
     games_mod.aurora_titles(con)                           # refreshes the local content.db copy
     db = sqlite3.connect(f"file:{os.path.join(con.cfg.state_dir, 'content.db')}?mode=ro", uri=True)
@@ -383,14 +383,14 @@ def cmd_aurora_art(a, con):
     with open(local, "wb") as f:
         f.write(data)
     con.upload(local, target)
-    print(f"{g.name}: box art written to {target}; `x360lab aurora restart` shows it")
+    print(f"{g.name}: box art written to {target}; `xbdsm aurora restart` shows it")
 
 
 def cmd_launch(a, con, s):
     g = games_mod.find(con, a.game)
     print(f"launching {g.name or g.folder}")
     games_mod.launch(con, g)
-    print("sent. FTP is off while the game runs; `x360lab remote quit` goes back to Aurora.")
+    print("sent. FTP is off while the game runs; `xbdsm remote quit` goes back to Aurora.")
 
 
 def cmd_test(a, con, s):
@@ -440,7 +440,7 @@ def cmd_games(a, con, s):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="x360lab", description=__doc__,
+    p = argparse.ArgumentParser(prog="xbdsm", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
 

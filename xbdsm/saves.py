@@ -5,7 +5,7 @@ folders are per-game saves). They can be on the hard drive and on the console's 
 (OnBoardMU), so every drive is checked. Nothing is ever written to the console here: restoring
 a save is a deliberate manual copy.
 
-Each backup is a folder in ~/.x360lab/saves/<timestamp>/ with a manifest of size and CRC.
+Each backup is a folder in ~/.xbdsm/saves/<timestamp>/ with a manifest of size and CRC.
 Files unchanged since the previous backup are copied from it instead of downloaded again.
 """
 import json

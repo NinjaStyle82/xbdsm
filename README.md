@@ -1,15 +1,24 @@
-# x360lab
+# xbdsm: Xbox Build, Debug & Safe Modding
 
-Modding and testing toolkit for a PeerPressure Xbox 360 (pploader plugins, Aurora FTP).
+A toolkit for modding and testing on a softmodded Xbox 360 (PeerPressure: pploader plugins,
+Aurora's FTP server, the bundled xbdm debug monitor), built so the console stays playable
+between sessions.
+
+- **Build**: patch plugin XEX files in Python (a small PowerPC assembler, page-hash re-signing).
+- **Debug**: reboot, launch games, read memory, take screenshots and press buttons over the LAN.
+- **Safe**: a recorded known-good setup, changes only inside sessions, save backups, and one
+  command back to normal.
+- **Modding**: deploy, test, roll back, plus game, art and plugin housekeeping.
 
 ```powershell
-cd x360-lab
-python -m x360lab status
+git clone https://github.com/NinjaStyle82/xbdsm
+cd xbdsm
+python -m xbdsm status
 ```
 
-Put the console's address and Aurora FTP login in `x360lab.json` (not committed; see
-`x360lab/config.py`). Local state (known-good copies, every deployed build, pulled logs) lives
-in `~/.x360lab`. FTP only answers while the console is in Aurora.
+Put the console's address and Aurora FTP login in `xbdsm.json` (not committed; see
+`xbdsm/config.py`). Local state (known-good copies, every deployed build, pulled logs) lives
+in `~/.xbdsm`. FTP only answers while the console is in Aurora.
 
 ## Keeping the console playable
 
@@ -23,7 +32,7 @@ The console is also for playing, so modding never leaves it changed by accident:
 | Saves, profiles, Aurora, system files can't be touched | every upload, delete and rename goes through an allowlist (plugin .xex/.ini, pploader.ini, AnyLink's folder, game folders) |
 | No broken plugin reaches the console | `deploy` refuses an XEX whose page hashes or header digest are wrong (the loader would reject it) |
 | No wrong game deleted | `games delete` needs the game's name typed, checked against Aurora's database |
-| Saves backed up before any change | `session start` copies every profile and game save (hard drive and built-in memory) to `~/.x360lab/saves/`, read-only; `saves backup / list / diff` by hand |
+| Saves backed up before any change | `session start` copies every profile and game save (hard drive and built-in memory) to `~/.xbdsm/saves/`, read-only; `saves backup / list / diff` by hand |
 | No open debug port while playing | xbdm is loaded only during sessions: `session start` adds it (`--reboot` to load it now), `session keep` leaves it out of the known-good, `session end` removes it |
 | A way back if a plugin hangs boot | `recovery-usb E:\` writes the known-good pploader.ini to a USB stick; PPLoader reads USB before HDD |
 
@@ -32,13 +41,13 @@ The console is also for playing, so modding never leaves it changed by accident:
 ## A modding round
 
 ```powershell
-python -m x360lab session start --note "try tilt 0x28"
-python -m x360lab patch anylink-guitar AnyLink360.xex test.xex --set tilt_on=0x28
-python -m x360lab deploy test.xex
+python -m xbdsm session start --note "try tilt 0x28"
+python -m xbdsm patch anylink-guitar AnyLink360.xex test.xex --set tilt_on=0x28
+python -m xbdsm deploy test.xex
 # reboot the console, test, back to Aurora
-python -m x360lab log
-python -m x360lab rollback          # or deploy another build
-python -m x360lab session end       # then reboot: normal setup again
+python -m xbdsm log
+python -m xbdsm rollback          # or deploy another build
+python -m xbdsm session end       # then reboot: normal setup again
 ```
 
 ## Remote control
@@ -60,7 +69,7 @@ console must stay off Xbox Live while it's loaded. Outside sessions it isn't loa
 ## Testing a build
 
 ```powershell
-python -m x360lab test build.xex --game "Guitar Hero III" --end
+python -m xbdsm test build.xex --game "Guitar Hero III" --end
 ```
 
 Checks the file, opens a session, deploys, reboots, and confirms AnyLink loaded, the boot log
@@ -68,17 +77,17 @@ has no errors and the bytes the build changes are live in RAM. With `--game` it 
 the game, checks AnyLink saw it start, takes screenshots, checks the log and quits to Aurora.
 A failure restores the known-good setup and reboots; `--end` does that on a pass too (without
 it a passing build stays on for play-testing). Each run's logs, screenshots and report.json
-go to `~/.x360lab/runs/`.
+go to `~/.xbdsm/runs/`.
 
 ## Controller input (test builds only)
 
 `anylink-inject` (apply after `anylink-guitar`) lets the tool press buttons:
 
 ```powershell
-python -m x360lab patch anylink-inject guitar.xex inject.xex
-python -m x360lab test inject.xex                      # stays on: a test session
-python -m x360lab remote press "right,right,a,wait:2000,green+down"
-python -m x360lab session end --reboot                 # normal setup back
+python -m xbdsm patch anylink-inject guitar.xex inject.xex
+python -m xbdsm test inject.xex                      # stays on: a test session
+python -m xbdsm remote press "right,right,a,wait:2000,green+down"
+python -m xbdsm session end --reboot                 # normal setup back
 ```
 
 It hooks AnyLink's XamInputGetState hook (what games poll) and its kernel XInputdReadState
@@ -89,24 +98,24 @@ answered from the input block), on the next free player, and unplugs it afterwar
 guitar is untouched in that mode.
 
 ```powershell
-python -m x360lab remote press --virtual "green,wait:3000,green,down,down"
+python -m xbdsm remote press --virtual "green,wait:3000,green,down,down"
 ```
 The input block switches itself off unless refreshed, so a dead script can't hold a button.
 Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
 
-`python -m x360lab guitar-check` (same test build) watches the real guitar's readings without
+`python -m xbdsm guitar-check` (same test build) watches the real guitar's readings without
 changing them and prompts for each control: frets one at a time, strum, whammy, tilt, Start,
 Select. Controls count in any order; it reports which never arrived.
 
 ## Box art
 
 ```powershell
-python -m x360lab aurora art "Guitar Hero 5" cover.jpg   # needs: pip install pillow numpy
-python -m x360lab aurora restart
+python -m xbdsm aurora art "Guitar Hero 5" cover.jpg   # needs: pip install pillow numpy
+python -m xbdsm aurora restart
 ```
 
 Writes the game's `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one
-in `~/.x360lab/art-backup/`. The only Aurora files the tool may write are `.asset` art files in
+in `~/.xbdsm/art-backup/`. The only Aurora files the tool may write are `.asset` art files in
 a game's GameData folder. Full wraparound covers: `http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=<TID>`,
 then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
 
@@ -115,14 +124,14 @@ then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
   GOD package and checks it against its own SHA-1 hash tree
 - `check file.xex`: would the console load it?
-- `patch --list`: named binary patches (`x360lab/patches/`)
+- `patch --list`: named binary patches (`xbdsm/patches/`)
 - `builds`: every build deployed, kept locally
 - `ls`, `pull`, `push`: FTP with CRC checks done on the console (XCRC)
 
 ## Tests
 
 ```powershell
-$env:X360LAB_FIXTURES = "<folder with AnyLink360.xex and AnyLink360_guitar_gh2t*.xex>"
+$env:XBDSM_FIXTURES = "<folder with AnyLink360.xex and AnyLink360_guitar_gh2t*.xex>"
 python -m unittest discover tests
 ```
 

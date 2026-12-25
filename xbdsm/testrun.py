@@ -4,7 +4,7 @@
   -> [launch a game -> started? -> screenshots -> log errors -> quit to Aurora] -> PASS/FAIL
 
 On FAIL the known-good setup is restored and the console rebooted, unless told not to.
-Everything a run collects goes into ~/.x360lab/runs/<time>/.
+Everything a run collects goes into ~/.xbdsm/runs/<time>/.
 """
 import json
 import os
@@ -185,7 +185,7 @@ class Tester:
             except ConsoleUnavailable as e:
                 run.add("console came back with AnyLink loaded", False, str(e), log)
                 log("  the console may be stuck at boot: power it off, plug in the recovery USB "
-                    "stick, boot, then run: x360lab session end --reboot")
+                    "stick, boot, then run: xbdsm session end --reboot")
                 restore_on_fail = False      # can't reach it; don't pretend to restore
                 return run
             run.add("console came back with AnyLink loaded", True, boot.strip("= ")[:60], log)
@@ -222,7 +222,7 @@ class Tester:
                 self._back_to_normal()
             elif run.ok:
                 log("the build stays on the console for play-testing; "
-                    "`x360lab session end --reboot` puts the normal setup back")
+                    "`xbdsm session end --reboot` puts the normal setup back")
 
     def _game(self, x: Xbdm, run: Run, game: str, play_seconds: int):
         log = self.log
@@ -275,4 +275,4 @@ class Tester:
             self.wait_new_boot(before)
             self.log("  normal setup restored and loaded. Ready to play.")
         except Exception as e:
-            self.log(f"  restore failed ({e}); run: x360lab session end --reboot")
+            self.log(f"  restore failed ({e}); run: xbdsm session end --reboot")

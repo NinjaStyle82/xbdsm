@@ -1,11 +1,11 @@
-"""Test-only: let x360lab feed controller input to games over xbdm.
+"""Test-only: let xbdsm feed controller input to games over xbdm.
 
 AnyLink360 v5.3.0 hooks XamInputGetState (xam export 401), the call every game's XInput
 polling goes through; its hook starts at HOOK with `mflr r12`. This patch puts a check in
 front of it: when the input block (in unused space after AnyLink's .data) is armed, a poll for
 the block's player gets the block's state and ERROR_SUCCESS; otherwise AnyLink runs as built.
 
-The block (all big-endian, written by x360lab over xbdm):
+The block (all big-endian, written by xbdsm over xbdm):
   +0  magic   'INJ1' = armed, anything else = off
   +4  user    player index the input is for (0..3); polls for any player (0xFF) match too
   +8  budget  polls left; each injected poll takes one, at 0 the input switches itself off
@@ -35,7 +35,7 @@ from ..asm import (MFLR_R0, MTLR_R0, Asm, addi, branch, cmplw, cmplwi, cmpwi, lh
 from ..xex import Xex
 
 NAME = "anylink-inject"
-DESCRIPTION = "test-only: controller input from x360lab over xbdm (apply after anylink-guitar)"
+DESCRIPTION = "test-only: controller input from xbdsm over xbdm (apply after anylink-guitar)"
 DEFAULTS = {}
 
 HOOK = 0x91DE02C0           # Hook_XamInputGetState: mflr r12 ; bl __savegprlr ...

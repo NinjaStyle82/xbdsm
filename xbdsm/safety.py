@@ -152,7 +152,7 @@ class Safety:
         """differences between the console and the known-good state ([] = matches)"""
         man = self.manifest()
         if not man:
-            return ["no known-good state saved yet (run: x360lab known-good save)"]
+            return ["no known-good state saved yet (run: xbdsm known-good save)"]
         diffs = []
         for p, info in man["files"].items():
             sz = self.con.size(p)
@@ -241,19 +241,19 @@ class Safety:
     def require_session(self, what: str):
         if not self.session():
             raise Refused(f"{what} changes the console's normal setup; start a session first "
-                          f"(x360lab session start) so it can be undone with session end")
+                          f"(xbdsm session start) so it can be undone with session end")
 
     def start_session(self, note: str, force: bool = False) -> dict:
         if self.session():
             raise Refused("a session is already open")
         if not self.manifest():
-            raise Refused("save a known-good state first (x360lab known-good save) while the "
+            raise Refused("save a known-good state first (xbdsm known-good save) while the "
                           "console is in a setup that plays fine")
         diffs = self.compare()
         if diffs and not force:
             raise Refused("the console doesn't match known-good, so a session end couldn't promise "
                           "the same setup back:\n  " + "\n  ".join(diffs) +
-                          "\nrun x360lab restore first, or pass --force")
+                          "\nrun xbdsm restore first, or pass --force")
         if self.back_up_saves:
             from . import saves
             saves.backup(self.con, "session start: " + note)   # before anything can change

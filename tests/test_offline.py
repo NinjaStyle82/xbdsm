@@ -1,15 +1,15 @@
-"""Offline tests. Fixtures (the AnyLink builds) come from X360LAB_FIXTURES, if set."""
+"""Offline tests. Fixtures (the AnyLink builds) come from XBDSM_FIXTURES, if set."""
 import hashlib
 import os
 import struct
 import unittest
 
-from x360lab import asm, god
-from x360lab.config import Config
-from x360lab.safety import Refused, check_write, console_path, parse_pploader
-from x360lab.xex import Xex
+from xbdsm import asm, god
+from xbdsm.config import Config
+from xbdsm.safety import Refused, check_write, console_path, parse_pploader
+from xbdsm.xex import Xex
 
-FIX = os.environ.get("X360LAB_FIXTURES", "")
+FIX = os.environ.get("XBDSM_FIXTURES", "")
 ORIG = os.path.join(FIX, "AnyLink360.xex")
 DEPLOYED = os.path.join(FIX, "AnyLink360_guitar_gh2t2.xex")
 have_fixtures = os.path.exists(ORIG) and os.path.exists(DEPLOYED)
@@ -34,7 +34,7 @@ class TestSafety(unittest.TestCase):
         self.ok("/Hdd1/pploader.ini")
         self.ok("/Hdd1/PeerPressure/AnyLink360.xex")
         self.ok("/Hdd1/PeerPressure/openxbdm.xex")
-        self.ok("/Hdd1/PeerPressure/x360lab-backups/a/b.xex")
+        self.ok("/Hdd1/PeerPressure/xbdsm-backups/a/b.xex")
         self.ok("/Hdd1/Apps/AnyLink 360/config.ini")
         self.ok("/Hdd1/Games/415607F7/00007000/X")
         self.ok("/Hdd1/Content/0000000000000000/415607F7/00007000/X")
@@ -108,7 +108,7 @@ class TestGod(unittest.TestCase):
         self.assertFalse(r.ok)
 
 
-@unittest.skipUnless(have_fixtures, "set X360LAB_FIXTURES to the folder with the AnyLink builds")
+@unittest.skipUnless(have_fixtures, "set XBDSM_FIXTURES to the folder with the AnyLink builds")
 class TestXex(unittest.TestCase):
     def test_original_hashes(self):
         self.assertEqual(Xex.load(ORIG).check_hashes(), (True, True))
@@ -120,7 +120,7 @@ class TestXex(unittest.TestCase):
         self.assertFalse(Xex(bytes(d)).check_hashes()[0])
 
     def test_patch_reproduces_deployed_build(self):
-        from x360lab.patches import anylink_guitar
+        from xbdsm.patches import anylink_guitar
         x = Xex.load(ORIG)
         anylink_guitar.apply(x)
         out = x.build()
@@ -128,8 +128,8 @@ class TestXex(unittest.TestCase):
                          hashlib.sha1(read(DEPLOYED)).hexdigest())
 
     def test_changed_ranges(self):
-        from x360lab.patches import anylink_guitar
-        from x360lab.testrun import changed_ranges
+        from xbdsm.patches import anylink_guitar
+        from xbdsm.testrun import changed_ranges
         x = Xex.load(ORIG)
         anylink_guitar.apply(x, tilt_on=0x2C)
         variant = x.build()
@@ -139,7 +139,7 @@ class TestXex(unittest.TestCase):
         self.assertEqual(sites, [0x91D60C98, 0x91D60D40, 0x91DDF916, 0x91DDF9C6, 0x91DFF700])
 
     def test_art_writes(self):
-        from x360lab.safety import check_write, Refused
+        from xbdsm.safety import check_write, Refused
         cfg = Config(host="x")
         gd = "/Hdd1/PeerPressure/Dashboard/Data/GameData/"
         check_write(cfg, gd + "41560840_0000000B/GC41560840.asset")
@@ -152,7 +152,7 @@ class TestXex(unittest.TestCase):
             check_write(cfg, "/Hdd1/PeerPressure/Dashboard/Data/Databases/content.db")
 
     def test_inject_patch(self):
-        from x360lab.patches import anylink_inject
+        from xbdsm.patches import anylink_inject
         x = Xex.load(DEPLOYED)
         info = anylink_inject.apply(x)
         self.assertEqual(x.word(anylink_inject.HOOK), 0x4801F540)          # b 0x91DFF800
@@ -165,7 +165,7 @@ class TestXex(unittest.TestCase):
             anylink_inject.apply(x)
 
     def test_patch_refuses_patched_input(self):
-        from x360lab.patches import anylink_guitar
+        from xbdsm.patches import anylink_guitar
         with self.assertRaises(ValueError):
             anylink_guitar.apply(Xex.load(DEPLOYED))
 

@@ -1,5 +1,5 @@
 [project]
-name = "x360lab"
+name = "xbdsm"
 version = "0.1.0"
 description = "Modding and testing toolkit for a PeerPressure Xbox 360"
 requires-python = ">=3.9"
@@ -8,4 +8,4 @@ requires-python = ">=3.9"
 disasm = ["capstone"]
 
 [project.scripts]
-x360lab = "x360lab.cli:main"
+xbdsm = "xbdsm.cli:main"
