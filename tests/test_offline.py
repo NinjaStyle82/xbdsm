@@ -138,6 +138,19 @@ class TestXex(unittest.TestCase):
         sites = [va for va, _ in changed_ranges(read(DEPLOYED), read(ORIG))]
         self.assertEqual(sites, [0x91D60C98, 0x91D60D40, 0x91DDF916, 0x91DDF9C6, 0x91DFF700])
 
+    def test_art_writes(self):
+        from x360lab.safety import check_write, Refused
+        cfg = Config(host="x")
+        gd = "/Hdd1/PeerPressure/Dashboard/Data/GameData/"
+        check_write(cfg, gd + "41560840_0000000B/GC41560840.asset")
+        for bad in ("41560840_0000000B/GameCoverInfo.bin", "41560840_0000000B/GC4156081A.asset",
+                    "41560840_0000000B", "FFFF3601_00000005/GCFFFF3601.asset",
+                    "41560840_0000000B/PluginData/x.asset"):
+            with self.assertRaises(Refused, msg=bad):
+                check_write(cfg, gd + bad)
+        with self.assertRaises(Refused):
+            check_write(cfg, "/Hdd1/PeerPressure/Dashboard/Data/Databases/content.db")
+
     def test_inject_patch(self):
         from x360lab.patches import anylink_inject
         x = Xex.load(DEPLOYED)

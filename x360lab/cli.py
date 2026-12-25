@@ -351,6 +351,42 @@ def cmd_aurora(a, con, s):
             print(con.site(c))
     elif a.action == "md5":
         print(con.md5(console_arg(a.arg)))
+    elif a.action == "art":
+        cmd_aurora_art(a, con)
+
+
+def cmd_aurora_art(a, con):
+    """replace a game's box art with an image file (needs numpy and Pillow)"""
+    import sqlite3
+    from PIL import Image
+    from . import art
+    from .safety import aurora_art_dir
+    if not a.arg or not a.image:
+        raise SystemExit("usage: x360lab aurora art <game> <image file>")
+    g = games_mod.find(con, a.arg)
+    games_mod.aurora_titles(con)                           # refreshes the local content.db copy
+    db = sqlite3.connect(f"file:{os.path.join(con.cfg.state_dir, 'content.db')}?mode=ro", uri=True)
+    rows = [r for r in db.execute("select Id, TitleId from ContentItems")
+            if f"{r[1] & 0xFFFFFFFF:08X}" == g.title_id]
+    db.close()
+    if not rows:
+        raise SystemExit(f"{g.name}: not in Aurora's database; rescan first")
+    tid = g.title_id
+    folder = f"{aurora_art_dir(con.cfg)}/{tid}_{rows[0][0]:08X}"
+    target = f"{folder}/GC{tid}.asset"
+    data = art.box_asset(Image.open(a.image))
+    keep = os.path.join(con.cfg.state_dir, "art-backup", time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(keep, exist_ok=True)
+    try:
+        con.download(target, os.path.join(keep, f"GC{tid}.asset"))
+        print(f"old art kept in {keep}")
+    except ftplib.error_perm:
+        pass
+    local = os.path.join(keep, f"new-GC{tid}.asset")
+    with open(local, "wb") as f:
+        f.write(data)
+    con.upload(local, target)
+    print(f"{g.name}: box art written to {target}; `x360lab aurora restart` shows it")
 
 
 def cmd_launch(a, con, s):
@@ -473,9 +509,10 @@ def main(argv=None):
     gc.add_argument("--timeout", type=float, default=60, help="seconds to wait for each control")
     rbt = sub.add_parser("reboot", help="reboot the console and wait until it's back in Aurora")
     rbt.add_argument("--no-wait", action="store_true")
-    au = sub.add_parser("aurora", help="Aurora: restart / rescan / info / md5")
-    au.add_argument("action", choices=["restart", "rescan", "info", "md5"])
-    au.add_argument("arg", nargs="?")
+    au = sub.add_parser("aurora", help="Aurora: restart / rescan / info / md5 / art")
+    au.add_argument("action", choices=["restart", "rescan", "info", "md5", "art"])
+    au.add_argument("arg", nargs="?", help="rescan: folder; md5: file; art: game")
+    au.add_argument("image", nargs="?", help="art: image file for the game's box art")
     la = sub.add_parser("launch", help="start a game (by folder, title id or name)")
     la.add_argument("game")
     pg = sub.add_parser("plugins", help="list / add / remove plugins in pploader.ini (session only)")

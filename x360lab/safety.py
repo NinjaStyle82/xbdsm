@@ -35,6 +35,12 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + "/")
 
 
+def aurora_art_dir(cfg: Config) -> str:
+    """Aurora's GameData folder, next to its Databases folder"""
+    db = norm(cfg.aurora_db)
+    return db.rsplit("/", 2)[0] + "/GameData"
+
+
 def check_write(cfg: Config, path: str):
     """raise Refused unless the tool is allowed to create, change or delete this path"""
     p = norm(path)
@@ -55,6 +61,15 @@ def check_write(cfg: Config, path: str):
                 raise Refused(f"{path}: {rel[0]} is Xbox system content (dashboard/avatars)")
             return
         raise Refused(f"{path}: only title folders under {cfg.content_dir} may be changed")
+    art = aurora_art_dir(cfg)
+    if _under(p, art):
+        # only Aurora's art files of one game: GameData/<TID>_<id>/(GC|BK|GL|SS)<TID>.asset
+        rel = p[len(norm(art)):].strip("/").split("/")
+        if (len(rel) == 2 and re.fullmatch(r"([0-9A-Fa-f]{8})_[0-9A-Fa-f]{8}", rel[0])
+                and re.fullmatch(r"(?i)(GC|BK|GL|SS)" + rel[0][:8] + r"\.asset", rel[1])
+                and not rel[0].upper().startswith("FFF")):
+            return
+        raise Refused(f"{path}: only a game's .asset art files under {art} may be changed")
     if _under(p, cfg.plugin_dir):
         d, n = split(p)
         if norm(d).lower() == norm(cfg.plugin_dir).lower() and re.search(r"\.(xex|ini|bak)$", n, re.I):

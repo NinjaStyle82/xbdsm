@@ -89,6 +89,18 @@ Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
 changing them and prompts for each control: frets one at a time, strum, whammy, tilt, Start,
 Select. Controls count in any order; it reports which never arrived.
 
+## Box art
+
+```powershell
+python -m x360lab aurora art "Guitar Hero 5" cover.jpg   # needs: pip install pillow numpy
+python -m x360lab aurora restart
+```
+
+Writes the game's `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one
+in `~/.x360lab/art-backup/`. The only Aurora files the tool may write are `.asset` art files in
+a game's GameData folder. Full wraparound covers: `http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=<TID>`,
+then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
+
 ## Other commands
 
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
