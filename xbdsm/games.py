@@ -87,6 +87,8 @@ def find(con: Console, key: str) -> Game:
     games = installed(con)
     hits = [g for g in games if key.lower() in (g.folder.lower(), g.folder.rsplit("/", 1)[1].lower())]
     if len(hits) != 1:
+        hits = [g for g in games if g.name and key.lower() == g.name.lower()]
+    if len(hits) != 1:
         hits = [g for g in games if g.name and key.lower() in g.name.lower()]
     if len(hits) != 1:
         listing = "\n  ".join(f"{g.folder}  {g.name or '?'}" for g in games)

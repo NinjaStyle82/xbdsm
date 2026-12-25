@@ -32,6 +32,12 @@ class Entry:
     when: str
 
 
+def unsigned32(n: int) -> int:
+    """Aurora's FTP reports sizes as signed 32-bit: files over 2 GB come back negative.
+    FATX files can't reach 4 GB, so the low 32 bits are the whole size."""
+    return n & 0xFFFFFFFF if n < 0 else n
+
+
 def split(path: str):
     path = path.replace("\\", "/").rstrip("/")
     d, _, n = path.rpartition("/")
@@ -183,7 +189,8 @@ class Console:
                 parts = l.split(None, 8)
                 if len(parts) < 9 or parts[-1] in (".", ".."):
                     continue
-                out.append(Entry(parts[-1], l.startswith("d"), int(parts[4]), " ".join(parts[5:8])))
+                out.append(Entry(parts[-1], l.startswith("d"), unsigned32(int(parts[4])),
+                                 " ".join(parts[5:8])))
             return out
         return self._retry(op)
 
@@ -216,7 +223,8 @@ class Console:
         def op(f):
             f.cwd(d)
             try:
-                return f.size(n)
+                sz = f.size(n)
+                return None if sz is None else unsigned32(sz)
             except ftplib.error_perm:
                 return None
         return self._retry(op)

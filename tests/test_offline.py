@@ -239,3 +239,10 @@ class TestXex(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SizeTest(unittest.TestCase):
+    def test_sizes_over_2gb(self):
+        from xbdsm.console import unsigned32
+        self.assertEqual(unsigned32(-1859076096), 2435891200)
+        self.assertEqual(unsigned32(1234), 1234)

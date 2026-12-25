@@ -559,7 +559,7 @@ def cmd_games(a, con, s):
             game = names.get(it["title_id"], "game not in Aurora")
             note = "" if it["title_id"] in have else "  (that game isn't installed)"
             print(f"{it['title_id']} {game}: {it['name'] or os.path.basename(it['path'])}{note}")
-        n = dlc.install(con, items, progress=_progress("  upload"))
+        n = dlc.install(con, items, log=lambda m: print("\n" + m.strip()), progress=_progress("  upload"))
         print(f"{n} package(s) copied; Aurora shows them after a rescan "
               f"(xbdsm aurora rescan); the game finds them on its next start")
     elif a.action == "delete":
