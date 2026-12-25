@@ -4,6 +4,7 @@ Normal state first: `known-good save` records the setup that plays fine. Changes
 or pploader.ini happen inside a session, and `session end` puts that setup back and checks it.
 """
 import argparse
+import ftplib
 import os
 import re
 import sys
@@ -15,6 +16,7 @@ from .config import load
 from .console import Console, ConsoleUnavailable, crc32_file
 from .deploy import Deployer, check_plugin_file
 from .safety import Refused, Safety
+from .xbdm import XbdmError
 from .xex import Xex
 
 LOG_NAME = "AnyLink360.log"
@@ -63,6 +65,17 @@ def cmd_known_good(a, con, s):
         for p, i in man["files"].items():
             print(f"  {i['crc']}  {i['size']:>9}  {p}")
         print(f"saved known-good state ({len(man['files'])} files) in {s.dir}")
+    elif a.action == "list":
+        for n, man in s.saved_states():
+            mark = "*" if n == "known-good" else " "
+            print(f"{mark} {n:28} saved {man['saved']}  {man.get('note', '')}")
+            for p in man["files"]:
+                print(f"      {p}")
+    elif a.action == "use":
+        if not a.name:
+            raise SystemExit("known-good use NAME (from known-good list)")
+        s.use_saved(a.name)
+        print(f"{a.name} is the known-good again. Apply it: x360lab restore, then x360lab reboot")
     elif a.action == "show":
         man = s.manifest()
         if not man:
@@ -78,6 +91,11 @@ def cmd_known_good(a, con, s):
 
 
 def cmd_session(a, con, s):
+    if a.action == "keep":
+        man = s.keep_session(a.note or "kept from session")
+        print(f"session closed; the console's current setup ({len(man['files'])} files) is now the "
+              "known-good. The previous one is kept: x360lab known-good list")
+        return
     if a.action == "start":
         st = s.start_session(a.note or "", force=a.force)
         print(f"session started {st['started']}. Plugin changes allowed; `x360lab session end` restores.")
@@ -86,8 +104,12 @@ def cmd_session(a, con, s):
         if diffs:
             print("NOT back to normal:\n  " + "\n  ".join(diffs))
             return 1
-        print("known-good setup restored and verified. Reboot the console if a plugin changed; "
-              "then it's ready to play.")
+        if a.reboot:
+            do_reboot(con)
+            print("known-good setup restored, verified and loaded. Ready to play.")
+        else:
+            print("known-good setup restored and verified. Reboot the console (x360lab reboot) "
+                  "so it's loaded; then it's ready to play.")
     else:
         sess = s.session()
         print(f"open since {sess['started']} ({sess['note']})" if sess else "no session open")
@@ -113,7 +135,9 @@ def cmd_recovery_usb(a, con, s):
 
 
 def cmd_deploy(a, con, s):
-    Deployer(con, s).deploy(a.file, a.target, a.note or "", unchecked=a.unchecked)
+    r = Deployer(con, s).deploy(a.file, a.target, a.note or "", unchecked=a.unchecked)
+    if a.reboot and r.get("changed"):
+        do_reboot(con)
 
 
 def cmd_rollback(a, con, s):
@@ -171,6 +195,13 @@ def cmd_log(a, con, s):
     print(f"-- {local}", file=sys.stderr)
 
 
+def console_arg(p: str) -> str:
+    """undo Git Bash's rewrite of /Hdd1/x into C:/Program Files/Git/Hdd1/x"""
+    p = p.replace("\\", "/")
+    m = re.match(r"^[A-Za-z]:/.*?/Git(?:/usr)?(/(?:Hdd\d*|Usb\w*|Flash|Game)\b.*)$", p, re.I)
+    return m.group(1) if m else p
+
+
 def cmd_ls(a, con, s):
     for e in con.listdir(a.path):
         print(f"{'d' if e.is_dir else '-'} {e.size:>12}  {e.when:>12}  {e.name}")
@@ -189,6 +220,137 @@ def cmd_push(a, con, s):
         s.require_session("changing plugins or pploader.ini")
     crc =con.upload(a.file, a.path, verify=True, resume=a.resume, progress=_progress("push"))
     print(f"\n{a.path}: verified, CRC32 {crc:08X}")
+
+
+def _ini_value(con, path):
+    """console path /Hdd1/x/y.xex -> pploader value Hdd:\\x\\y.xex"""
+    m = re.match(r"(?i)^/Hdd1/(.+)$", console_arg(path))
+    if not m:
+        raise SystemExit("plugins must be on the hard drive (/Hdd1/...)")
+    return "Hdd:\\" + m.group(1).replace("/", "\\")
+
+
+def cmd_plugins(a, con, s):
+    from .safety import parse_pploader
+    ini_path = con.cfg.pploader_ini
+    text = con.read(ini_path).decode("latin-1")
+    slots = parse_pploader(text)
+    if a.action == "list":
+        for k in sorted(slots, key=lambda k: int(k[6:])):
+            print(f"{k} = {slots[k]}")
+        return
+    s.require_session("changing pploader.ini")
+    val = _ini_value(con, a.path)
+    if a.action == "add":
+        if any(v.lower() == val.lower() for v in slots.values()):
+            raise SystemExit(f"{val} is already loaded")
+        if con.size(console_arg(a.path)) is None:
+            raise SystemExit(f"{a.path} isn't on the console")
+        free = [k for k in sorted(slots, key=lambda k: int(k[6:])) if not slots[k]]
+        if not free:
+            raise SystemExit("no free plugin slot")
+        slots[free[0]] = val
+    else:
+        hit = [k for k, v in slots.items() if v.lower() == val.lower()]
+        if not hit:
+            raise SystemExit(f"{val} isn't in pploader.ini")
+        slots[hit[0]] = ""
+    keys = sorted(slots, key=lambda k: int(k[6:]))
+    new = "[Plugins]\r\n" + "\r\n".join(f"{k} = {slots[k]}" for k in keys)
+    con.upload(new.encode("latin-1"), ini_path, verify=True)
+    print(new.replace("\r", ""))
+    print("pploader.ini updated and verified. Reboot the console to apply.")
+
+
+def cmd_remote(a, con, s):
+    from .xbdm import Xbdm
+    with Xbdm(con.cfg.host) as x:
+        if a.action == "ping":
+            print("debug monitor answers; console name:", x.name())
+        elif a.action == "modules":
+            for m in x.modules():
+                print(f"{m.get('base', '?'):>10}  {m.get('size', '?'):>9}  {m.get('name', '?')}")
+        elif a.action == "reboot":
+            x.reboot(cold=a.cold)
+            print("reboot sent")
+        elif a.action == "peek":
+            addr, n = (int(v, 0) for v in a.arg.split(":"))
+            data = x.read_memory(addr, n)
+            for i in range(0, len(data), 16):
+                print(f"{addr + i:08X}  {data[i:i + 16].hex(' ')}")
+        elif a.action == "screenshot":
+            from .screenshot import from_xbdm
+            out = a.arg or os.path.join(con.cfg.state_dir, "shots", time.strftime("%Y%m%d-%H%M%S.png"))
+            os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+            with open(out, "wb") as fh:
+                fh.write(from_xbdm(x.screenshot_raw()))
+            print(out)
+        elif a.action == "raw":
+            print(x.cmd(a.arg))
+
+
+def last_boot_line(con) -> str:
+    """AnyLink writes '=== AnyLink 360 Plugin boot [tick] ...' each time it loads"""
+    data = con.read(con.cfg.anylink_dir + "/" + LOG_NAME).decode("utf-8", "replace")
+    boots = [l for l in data.splitlines() if "Plugin boot [" in l]
+    return boots[-1] if boots else ""
+
+
+def do_reboot(con, wait=True, timeout=300, log=print):
+    before = last_boot_line(con)
+    log("rebooting the console")
+    t0 = time.time()
+    con.reboot()
+    if not wait:
+        return
+    time.sleep(5)
+    while True:
+        try:
+            now = last_boot_line(con)
+            if now != before:
+                log(f"back in Aurora after {time.time() - t0:.0f}s; AnyLink loaded: "
+                    + now.strip("= "))
+                return
+        except (ConsoleUnavailable, ftplib.Error, OSError):
+            pass
+        finally:
+            con.close()
+        if time.time() - t0 > timeout:
+            raise ConsoleUnavailable(f"no new AnyLink boot after {timeout}s: the console may be "
+                                     "hung at boot (use the recovery USB stick) or AnyLink didn't load")
+        time.sleep(3)
+
+
+def cmd_reboot(a, con, s):
+    do_reboot(con, wait=not a.no_wait)
+
+
+def cmd_aurora(a, con, s):
+    if a.action == "restart":
+        con.restart_aurora()
+        time.sleep(8)
+        print(f"Aurora restarting; FTP back after {8 + con.wait_ready(gone_first=False):.0f}s")
+    elif a.action == "rescan":
+        print(con.site("INITIATESCAN " + (a.arg or "Hdd1:\\Games")))
+    elif a.action == "info":
+        for c in ("REVISION", "MEMORYINFO", "STORAGEINFO"):
+            print(con.site(c))
+    elif a.action == "md5":
+        print(con.md5(console_arg(a.arg)))
+
+
+def cmd_launch(a, con, s):
+    g = games_mod.find(con, a.game)
+    if g.kind == "GOD":
+        hp = god.find_header_remote(con, g.folder)
+    elif g.kind == "extracted":
+        hp = g.folder + "/default.xex"
+    else:
+        raise SystemExit(f"{g.folder} is {g.kind}; can't launch it")
+    path = "Hdd1:" + hp[len("/Hdd1"):].replace("/", "\\")
+    print(f"launching {g.name or g.folder}: {path}")
+    con.launch(path)
+    print("sent. FTP is off while the game runs; quit back to Aurora to use the tool again.")
 
 
 def cmd_games(a, con, s):
@@ -223,11 +385,13 @@ def main(argv=None):
 
     sub.add_parser("status", help="is the console reachable, and in its normal playable setup?")
     k = sub.add_parser("known-good", help="record / show / compare the normal playable setup")
-    k.add_argument("action", choices=["save", "show", "diff"])
+    k.add_argument("action", choices=["save", "show", "diff", "list", "use"])
+    k.add_argument("name", nargs="?", help="use: a name from known-good list")
     k.add_argument("--note")
     se = sub.add_parser("session", help="start or end a modding session")
-    se.add_argument("action", choices=["start", "end", "status"])
+    se.add_argument("action", choices=["start", "end", "keep", "status"])
     se.add_argument("--note")
+    se.add_argument("--reboot", action="store_true", help="session end: reboot and wait afterwards")
     se.add_argument("--force", action="store_true", help="start even if the console differs from known-good")
     sub.add_parser("restore", help="put the known-good setup back now")
     r = sub.add_parser("recovery-usb", help="write the known-good pploader.ini to a USB stick")
@@ -238,6 +402,7 @@ def main(argv=None):
     d.add_argument("file")
     d.add_argument("--target", help="console path (default: the AnyLink plugin pploader.ini loads)")
     d.add_argument("--note")
+    d.add_argument("--reboot", action="store_true", help="reboot and wait for Aurora afterwards")
     d.add_argument("--unchecked", action="store_true", help="allow a format whose hashes can't be checked")
     rb = sub.add_parser("rollback", help="put back the previously deployed build (session only)")
     rb.add_argument("--target")
@@ -270,14 +435,35 @@ def main(argv=None):
     g.add_argument("game", nargs="?", help="folder, title id or part of the name")
     g.add_argument("--confirm", help="the game's name, to delete without a prompt")
 
+    rbt = sub.add_parser("reboot", help="reboot the console and wait until it's back in Aurora")
+    rbt.add_argument("--no-wait", action="store_true")
+    au = sub.add_parser("aurora", help="Aurora: restart / rescan / info / md5")
+    au.add_argument("action", choices=["restart", "rescan", "info", "md5"])
+    au.add_argument("arg", nargs="?")
+    la = sub.add_parser("launch", help="start a game (by folder, title id or name)")
+    la.add_argument("game")
+    pg = sub.add_parser("plugins", help="list / add / remove plugins in pploader.ini (session only)")
+    pg.add_argument("action", choices=["list", "add", "remove"])
+    pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
+    rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
+    rm.add_argument("action", choices=["ping", "modules", "reboot", "peek", "screenshot", "raw"])
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; raw: command")
+    rm.add_argument("--cold", action="store_true")
+
     a = p.parse_args(argv)
+    if a.cmd == "plugins" and a.action != "list" and not a.path:
+        p.error("plugins " + a.action + " needs a path")
+    for attr in ("path", "target"):
+        if getattr(a, attr, None):
+            setattr(a, attr, console_arg(getattr(a, attr)))
     if a.cmd == "games" and a.action != "list" and not a.game:
         p.error("games " + a.action + " needs a game")
     handlers = {
         "status": cmd_status, "known-good": cmd_known_good, "session": cmd_session,
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
-        "log": cmd_log, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
+        "launch": cmd_launch, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
     offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
     try:
@@ -291,6 +477,12 @@ def main(argv=None):
     except ConsoleUnavailable as e:
         print(e, file=sys.stderr)
         return 3
+    except XbdmError as e:
+        print(e, file=sys.stderr)
+        return 5
+    except ftplib.error_perm as e:
+        print(f"console said: {e}", file=sys.stderr)
+        return 4
 
 
 if __name__ == "__main__":

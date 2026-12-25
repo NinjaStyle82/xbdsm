@@ -142,6 +142,22 @@ class TestGuards(unittest.TestCase):
         self.assertEqual(self.fake.files["/Hdd1/pploader.ini"], PPLOADER)
         self.assertIsNone(self.s.session())
 
+    def test_keep_then_go_back(self):
+        self.s.save_known_good("plain")
+        self.s.start_session("")
+        self.con.upload(b"[Plugins]\r\nPlugin1 = Hdd:\\PeerPressure\\AnyLink360.xex\r\nPlugin2 = Hdd:\\PeerPressure\\x.xex\r\n",
+                        "/Hdd1/pploader.ini")
+        self.con.upload(b"xbdm", "/Hdd1/PeerPressure/x.xex")
+        man = self.s.keep_session("with x")
+        self.assertIn("/Hdd1/PeerPressure/x.xex", man["files"])
+        self.assertIsNone(self.s.session())
+        self.assertEqual(self.s.compare(), [])
+        old = [n for n, _ in self.s.saved_states() if n != "known-good"]
+        self.assertEqual(len(old), 1)
+        self.s.use_saved(old[0])
+        self.assertEqual(self.s.restore(log=lambda *a: None), [])
+        self.assertEqual(self.fake.files["/Hdd1/pploader.ini"], PPLOADER)
+
     def test_rollback(self):
         self.s.save_known_good()
         self.s.start_session("")

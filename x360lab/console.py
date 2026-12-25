@@ -110,6 +110,68 @@ class Console:
     def ping(self) -> str:
         return self._retry(lambda f: f.getwelcome())
 
+    # ---- Aurora's SITE commands ----
+    def site(self, args: str) -> str:
+        return self._retry(lambda f: f.sendcmd("SITE " + args), tries=1)
+
+    def _fire(self, args: str):
+        """a command after which the server goes away (reboot, restart, launch)"""
+        try:
+            self.ftp.sendcmd("SITE " + args)
+        except (OSError, EOFError, ftplib.Error):
+            pass
+        finally:
+            self.close()
+
+    def reboot(self):
+        self._fire("REBOOT")
+
+    def restart_aurora(self):
+        self._fire("RESTART")
+
+    def launch(self, path: str):
+        """path as Aurora takes it, e.g. Hdd1:\\Games\\X\\default.xex (FTP is gone while a game runs)"""
+        self._fire("LAUNCH " + path)
+
+    def md5(self, path: str) -> str:
+        r = self.site("MD5HASH " + path)
+        m = re.search(r"\b([0-9A-Fa-f]{32})\b", r)
+        if not m:
+            raise ftplib.error_reply("no MD5 in reply: " + r)
+        if set(m.group(1)) == {"0"}:
+            raise ftplib.error_perm(f"550 {path}: not found (Aurora wants /Hdd1/... paths)")
+        return m.group(1).lower()
+
+    def wait_ready(self, timeout: float = 300, gone_first: bool = True, log=None) -> float:
+        """after a reboot: wait for FTP to drop (if it hasn't), then to answer again.
+        Returns seconds waited. Aurora's FTP comes up a little after its UI."""
+        t0 = time.time()
+        self.close()
+
+        def up():
+            try:
+                s = socket.create_connection((self.cfg.host, 21), timeout=3)
+                ok = s.recv(64).startswith(b"220")
+                s.close()
+                return ok
+            except OSError:
+                return False
+        if gone_first:
+            while up():
+                if time.time() - t0 > 60:
+                    raise ConsoleUnavailable("the console never went down; did the reboot happen?")
+                time.sleep(1)
+            if log:
+                log(f"console went down after {time.time() - t0:.0f}s")
+        while not up():
+            if time.time() - t0 > timeout:
+                raise ConsoleUnavailable(f"console not back in Aurora after {timeout:.0f}s "
+                                         "(hung at boot? use the recovery USB stick)")
+            time.sleep(2)
+        time.sleep(3)          # let the server settle before logging in
+        self.ping()
+        return time.time() - t0
+
     # ---- listing ----
     def listdir(self, path: str) -> list:
         def op(f):

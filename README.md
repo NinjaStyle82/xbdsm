@@ -39,6 +39,22 @@ python -m x360lab rollback          # or deploy another build
 python -m x360lab session end       # then reboot: normal setup again
 ```
 
+## Remote control
+
+Aurora's FTP server takes `SITE` commands, so these need nothing extra on the console:
+
+- `reboot`: reboot and wait until AnyLink has loaded again (checked via its log's boot line)
+- `deploy FILE --reboot`, `session end --reboot`: change, then reboot and confirm
+- `launch GAME`, `aurora restart | rescan | info | md5 PATH`
+
+With xbdm loaded (PPLoader ships one: `plugins add /Hdd1/PeerPressure/xbdm.xex` in a session),
+`remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `peek ADDR:LEN`,
+`screenshot [out.png]`, `raw CMD`. xbdm has no password: anyone on the LAN can use it, and the
+console must stay off Xbox Live while it's loaded.
+
+`session keep` makes the current setup the new known-good; `known-good list` and
+`known-good use NAME` switch back to an earlier one (then `restore` and `reboot`).
+
 ## Other commands
 
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a

@@ -127,7 +127,7 @@ class Safety:
         with open(os.path.join(tmp, "manifest.json"), "w", encoding="utf-8") as fh:
             json.dump(man, fh, indent=2)
         if os.path.exists(self.dir):
-            old = self.dir + time.strftime(".%Y%m%d-%H%M%S")
+            old = self._archive_name()
             os.replace(self.dir, old)
         os.replace(tmp, self.dir)
         return man
@@ -202,6 +202,53 @@ class Safety:
         with open(self.session_path, "w", encoding="utf-8") as fh:
             json.dump(s, fh)
         return s
+
+    def _archive_name(self) -> str:
+        base = self.dir + time.strftime(".%Y%m%d-%H%M%S")
+        name, i = base, 1
+        while os.path.exists(name):
+            i += 1
+            name = f"{base}-{i}"
+        return name
+
+    def keep_session(self, note: str) -> dict:
+        """make the console's current setup the new known-good and close the session.
+        The previous known-good is kept (known-good list / use)."""
+        if not self.session():
+            raise Refused("no session open")
+        os.remove(self.session_path)
+        try:
+            return self.save_known_good(note)
+        except Exception:
+            with open(self.session_path, "w", encoding="utf-8") as fh:
+                json.dump({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "note": "reopened: keep failed"}, fh)
+            raise
+
+    def saved_states(self) -> List[tuple]:
+        """(name, manifest) of every known-good ever saved, current first"""
+        base = os.path.dirname(self.dir)
+        out = []
+        for n in sorted(os.listdir(base), reverse=True):
+            if n == "known-good" or n.startswith("known-good."):
+                mp = os.path.join(base, n, "manifest.json")
+                if os.path.exists(mp):
+                    with open(mp, encoding="utf-8") as fh:
+                        out.append((n, json.load(fh)))
+        out.sort(key=lambda t: t[0] != "known-good")
+        return out
+
+    def use_saved(self, name: str):
+        """make an earlier saved state the known-good again (then restore to apply it)"""
+        if self.session():
+            raise Refused("end the session first")
+        base = os.path.dirname(self.dir)
+        src = os.path.join(base, name)
+        if name == "known-good" or not name.startswith("known-good.") or not os.path.isdir(src):
+            raise Refused(f"{name}: not an earlier saved state (see known-good list)")
+        old = self._archive_name()
+        os.replace(self.dir, old)
+        os.replace(src, self.dir)
+        return old
 
     def end_session(self, log=print) -> List[str]:
         diffs = self.restore(log)
