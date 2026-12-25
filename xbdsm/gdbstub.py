@@ -50,6 +50,19 @@ def target_xml() -> str:
             f'<feature name="org.gnu.gdb.power.fpu">{fpu}</feature></target>')
 
 
+def r2_profile() -> str:
+    """a radare2 register profile matching the 'g' packet (radare2 doesn't take a PowerPC
+    target description from the server): r2 -d gdb://HOST:PORT, then `drp FILE`"""
+    lines = ["=PC pc", "=SP r1", "=BP r31", "=LR lr", "=SN r0", "=R0 r3"] + \
+            [f"=A{i} r{i + 3}" for i in range(8)]
+    off = 0
+    for name, bits, _t in REGS:
+        kind = "fpu" if name.startswith("f") else "gpr"
+        lines.append(f"{kind}\t{name}\t.{bits}\t{off}\t0")
+        off += bits // 8
+    return "\n".join(lines) + "\n"
+
+
 # ---- packet framing ----
 def tid_of(s: bytes) -> int:
     """GDB sends thread ids as signed hex: 0xF9000008 comes back as -4fffff8"""
@@ -155,7 +168,22 @@ class Target:
                     (v is not None and name in ("msr", "xer") and v == 0xFFFFFFFF):
                 v = None                                # xbdm's "not saved"
             out[name] = None if v is None else v & ones
+        if not self.in_module(out.get("pc")):
+            # a running thread has no consistent saved context: report nothing, not garbage
+            return {n: None for n, _b, _t in REGS}
         return out
+
+    def in_module(self, addr: Optional[int]) -> bool:
+        if not addr:
+            return False
+        for m in self.mods or self.modules():
+            try:
+                b, n = int(m["base"], 0), int(m["size"], 0)
+            except (KeyError, ValueError):
+                continue
+            if b <= addr < b + n:
+                return True
+        return False
 
     def read(self, addr: int, n: int) -> bytes:
         """readable bytes from addr; stops at the first unreadable one"""
@@ -197,10 +225,15 @@ class Server:
         return tid_of(s)
 
     def _cur(self) -> int:
+        """the selected thread; by default the first title thread with a usable context"""
         if self.t.current is None:
             ts = self.thread_list or self.t.threads()
-            title = [t for t in ts if t >> 24 == 0xF9]
-            self.t.current = (title or ts)[0]
+            title = [t for t in ts if t >> 24 == 0xF9] or ts
+            self.t.current = title[0]
+            for t in title[:16]:
+                if self.t.registers(t).get("pc") is not None:
+                    self.t.current = t
+                    break
         return self.t.current
 
     def handle(self, p: bytes) -> Optional[bytes]:
@@ -308,13 +341,19 @@ class Server:
                 return
 
 
-def serve(host: str, bind: str = "127.0.0.1", port: int = PORT, once: bool = False, log=print):
+def serve(host: str, bind: str = "127.0.0.1", port: int = PORT, once: bool = False, log=print,
+          profile_path: Optional[str] = None):
     lst = socket.socket()
     lst.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     lst.bind((bind, port))
     lst.listen(1)
-    log(f"GDB server on {bind}:{port} (read-only: no breakpoints or stepping). In GDB:\n"
-        f"  set architecture powerpc:common64\n  target remote {bind if bind != '0.0.0.0' else '<this PC>'}:{port}")
+    addr = f"{bind if bind != '0.0.0.0' else '<this PC>'}:{port}"
+    msg = (f"GDB server on {bind}:{port} (read-only: no breakpoints or stepping).\n"
+           f"  gdb:     gdb-multiarch -ex 'set endian big' -ex 'target remote {addr}'")
+    if profile_path:
+        msg += (f"\n  radare2: r2 -a ppc -b 64 -e cfg.bigendian=true -d gdb://{addr}"
+                f"\n           then: drp {profile_path}")
+    log(msg)
     try:
         while True:
             conn, peer = lst.accept()

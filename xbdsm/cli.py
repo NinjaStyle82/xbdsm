@@ -262,6 +262,54 @@ def cmd_plugins(a, con, s):
     print("pploader.ini updated and verified. Reboot the console to apply.")
 
 
+def cmd_trace(a, con):
+    """log calls to functions without stopping anything (Frida-style tracepoints)"""
+    import json as _json
+    from . import trace
+    from .hook import export_address
+    from .xbdm import Xbdm, XbdmError
+    if not a.arg:
+        print("usage: remote trace ADDR[,ADDR...]  (0x82001234, default.xex+0x1234, xam:401)")
+        return 2
+    with Xbdm(con.cfg.host) as x, trace.Tracer(x) as t:
+        for spec in a.arg.split(","):
+            spec = spec.strip()
+            try:
+                if spec.lower().startswith("xam:"):
+                    ordinal = int(spec[4:], 0)
+                    target = export_address(x, "xam.xex", ordinal, os.path.join(con.cfg.state_dir, "cache"))
+                    thunks = t.find_thunks(target)
+                    if not thunks:
+                        print(f"{spec}: the running game doesn't import it")
+                        continue
+                    for th in thunks:
+                        t.attach(th, name=f"xam#{ordinal}")
+                else:
+                    t.attach(t.resolve(spec), name=spec)
+            except (trace.TraceError, XbdmError) as e:
+                print(f"{spec}: {e}")
+                return 1
+        for p in t.points.values():
+            print(f"tracing {p['name']} at {t.where(p['addr'])} (routine at {p['stub']:08X})")
+        print(f"ring at {t.block:08X}; Ctrl+C to stop (removes the tracepoints)")
+        start_tb = None
+        try:
+            for h in t.hits(seconds=a.seconds):
+                if a.json:
+                    print(_json.dumps(h), flush=True)
+                    continue
+                start_tb = h["tb"] if start_tb is None else start_tb
+                ms = ((h["tb"] - start_tb) & 0xFFFFFFFF) / 50000.0        # 50 MHz time base
+                args = " ".join(f"r{3 + i}={v:X}" for i, v in enumerate(h["args"][:a.args]))
+                print(f"{ms:10.1f} ms  {h['name']:<16} {args}  from {h['caller']}", flush=True)
+        except KeyboardInterrupt:
+            pass
+        print("\n" + ", ".join(f"{p['name']}: {p['hits']} calls" for p in t.points.values())
+              + (f"; {t.dropped} not read in time (ring full)" if t.dropped else ""))
+    print("tracepoints removed")
+    return 0
+
+
 def cmd_log(a, con):
     """remote log: stream console events until Ctrl+C or --seconds"""
     from . import notify
@@ -291,13 +339,19 @@ def cmd_remote(a, con, s):
     from .xbdm import Xbdm
     if a.action == "log":
         return cmd_log(a, con)
+    if a.action == "trace":
+        return cmd_trace(a, con)
     if a.action == "gdb":
         from . import gdbstub
         if a.bind not in ("127.0.0.1", "localhost"):
             print(f"warning: listening on {a.bind}: anyone who can reach this PC can read and write "
                   "the console's memory while it runs")
         try:
-            gdbstub.serve(con.cfg.host, bind=a.bind, port=a.port or gdbstub.PORT, once=a.once)
+            prof = os.path.join(con.cfg.state_dir, "r2-xbox360.profile")
+            with open(prof, "w", newline="\n") as f:
+                f.write(gdbstub.r2_profile())
+            gdbstub.serve(con.cfg.host, bind=a.bind, port=a.port or gdbstub.PORT, once=a.once,
+                          profile_path=prof)
         except KeyboardInterrupt:
             pass
         return 0
@@ -701,7 +755,7 @@ def main(argv=None):
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "log", "gdb", "raw"])
+                                         "input-off", "fps", "log", "gdb", "trace", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
@@ -715,6 +769,7 @@ def main(argv=None):
                     help="gdb: address to listen on (default this PC only; WSL may need 0.0.0.0)")
     rm.add_argument("--port", type=int, default=None, help="gdb: TCP port (default 2159)")
     rm.add_argument("--once", action="store_true", help="gdb: exit after one GDB session")
+    rm.add_argument("--args", type=int, default=4, help="trace: arguments to show (r3..)")
     rm.add_argument("--virtual", action="store_true",
                     help="press: plug in a virtual controller instead of riding on a real one")
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")

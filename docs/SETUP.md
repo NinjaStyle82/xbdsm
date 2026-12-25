@@ -13,7 +13,7 @@ tests it.
 | Dashboard | Aurora 0.7b.2, FTP server on |
 | Plugin | AnyLink360 v5.3.0, `AnyLink360_PeerPressure.xex` from its [GitHub release](https://github.com/Tupapa2712/AnyLink360/releases/tag/v5.3.0) |
 | Guitar | PDP Riffmaster for Xbox (USB dongle `0e6f:0248`); RB4 Jaguar/Stratocaster use the same GIP path but weren't tested |
-| Games | Guitar Hero II and III tested with the guitar; Guitar Hero 5 used for frame rate tests |
+| Games | Guitar Hero II and III tested with the guitar; Guitar Hero 5 used for frame rate tests; DLC installed and seen in-game for GH2, GH3, GH World Tour and GH5 |
 | PC | Windows 11, Python 3.13 (3.9+ should work), git |
 
 Other softmods or exploits (RGH/JTAG, XeUnshackle) load plugins differently; AnyLink ships a
@@ -102,3 +102,37 @@ python -m unittest discover tests
 ```
 
 Without that file the AnyLink tests are skipped; the rest run anywhere, with no console.
+
+## Debugger tools
+
+Optional, for `remote gdb` and `remote trace` (see the README's Reverse engineering section).
+Tested on Windows 11 with WSL Ubuntu 24.04.
+
+| Tool | Version | Install |
+|---|---|---|
+| GDB | 15.1 (`gdb-multiarch`) | WSL: `sudo apt install gdb-multiarch` (Ubuntu's plain `gdb` has no PowerPC) |
+| radare2 | 6.2.6 | the `.deb` from [its releases](https://github.com/radareorg/radare2/releases) (`sudo apt purge 'libradare2*' radare2` first: Ubuntu's 5.5 mis-reads the registers) |
+| Ghidra | 12.2 | [its release](https://github.com/NationalSecurityAgency/ghidra/releases) zip; needs Java 25 (e.g. Eclipse Temurin 25; set `JAVA_HOME_OVERRIDE` in `support/launch.properties` if Ghidra doesn't find it) |
+| XEXLoaderWV | 12.2 | the [release](https://github.com/zeroKilo/XEXLoaderWV/releases) matching the Ghidra version, unzipped into `Ghidra/Extensions/` |
+
+From WSL the PC is reachable at its WSL-facing address (`ip route` in WSL: the default gateway,
+e.g. `172.27.192.1`), so start the server with `python -m xbdsm remote gdb --bind <that address>`.
+
+Ghidra's live debugger, with Ghidra on Windows and gdb in WSL:
+
+1. Install Ghidra's gdb agent into the Python gdb uses (in WSL):
+   `pip3 install --user --break-system-packages --no-deps <ghidra>/Ghidra/Debug/Debugger-rmi-trace/pypkg/dist/{protobuf-*,ghidratrace-*}.whl <ghidra>/Ghidra/Debug/Debugger-agent-gdb/pypkg/dist/ghidragdb-*.whl`
+   (`psutil` too, from apt: `python3-psutil`)
+2. In Ghidra's Debugger tool, Connections panel: "Accept" on the PC's WSL-facing address and a
+   port, e.g. 15432
+3. In WSL:
+
+```bash
+gdb-multiarch -q -ex "set pagination off" -ex "python import ghidragdb" \
+  -ex "set architecture powerpc:common64" -ex "set endian big" \
+  -ex "target remote 172.27.192.1:2159" \
+  -ex "ghidra trace connect '172.27.192.1:15432'" -ex "ghidra trace start" \
+  -ex "ghidra trace sync-enable" -ex "ghidra trace sync-synth-stopped"
+```
+
+For static analysis, `support/analyzeHeadless` imports a XEX without the GUI.

@@ -27,6 +27,7 @@ class FakeTarget(gdbstub.Target):
         regs.update(r1=0x7004EBF0, pc=0x82000010, lr=0x82000004, cr=0x24289422)
         return regs
 
+
     def read(self, addr, n):
         out = bytearray()
         for a in range(addr, addr + n):
@@ -37,6 +38,18 @@ class FakeTarget(gdbstub.Target):
 
     def write(self, addr, data):
         self.written[addr] = data
+
+
+class FakeXbdmCtx:
+    """getcontext replies for Target.registers"""
+    def __init__(self, iar):
+        self.iar = iar
+
+    def cmd(self, c):
+        return f"Msr=0xffffffff\nIar=0x{self.iar:08x}\nLr=0x80075f48\nGpr1=0q000000007006ed70\nCr=0x44000422"
+
+    def modules(self):
+        return [{"name": "xboxkrnl.exe", "base": "0x80040000", "size": "0x001b0000"}]
 
 
 class Client:
@@ -93,6 +106,24 @@ class GdbStubTest(unittest.TestCase):
         out = bytes.fromhex(c.ask(b"qRcmd," + b"modules".hex().encode()).decode())
         self.assertIn(b"default.xex", out)
         self.assertEqual(c.ask(b"D"), b"OK")
+
+    def test_r2_profile_matches_g_packet(self):
+        prof = gdbstub.r2_profile()
+        regs = {n: None for n, _b, _t in gdbstub.REGS}
+        regs.update(pc=0x82000010, lr=0x82000004)
+        g = bytes.fromhex(gdbstub.encode_regs(regs).decode().replace("x", "0"))
+        for line in prof.splitlines():
+            f = line.split("\t")
+            if len(f) == 5 and f[1] in ("pc", "lr"):
+                off, size = int(f[3]), int(f[2][1:]) // 8
+                self.assertEqual(int.from_bytes(g[off:off + size], "big"), regs[f[1]])
+        self.assertIn("=PC pc", prof)
+
+    def test_running_thread_reports_nothing(self):
+        good = gdbstub.Target(FakeXbdmCtx(0x80075360)).registers(1)
+        self.assertEqual((good["pc"], good["r1"], good["r0"]), (0x80075360, 0x7006ED70, None))
+        bad = gdbstub.Target(FakeXbdmCtx(0)).registers(1)       # running: inconsistent snapshot
+        self.assertTrue(all(v is None for v in bad.values()))
 
     def test_escaping(self):
         self.assertEqual(gdbstub.frame(b"a#b"), b"$a}\x03b#" + gdbstub.checksum(b"a}\x03b"))
