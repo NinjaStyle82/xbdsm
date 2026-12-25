@@ -116,3 +116,45 @@ def launch_path(con: Console, game: Game) -> str:
 
 def launch(con: Console, game: Game):
     con.launch(launch_path(con, game))
+
+
+# ---- what's installed for each game: saves, DLC, title updates (read-only) ----
+CONTENT_TYPES = {"00000001": "saves", "00000002": "DLC", "000B0000": "title update",
+                 "00000003": "publisher content", "00090000": "avatar items",
+                 "00080000": "demo/trailer", "00010000": "profile", "00040000": "theme/picture"}
+CONTENT_DRIVES = ("/Hdd1", "/OnBoardMU", "/Usb0", "/Usb1")
+
+
+def installed_content(con: Console, names: Optional[Dict[str, str]] = None) -> List[dict]:
+    """one row per (drive, owner, title, content type): what kind, how many items. Owners are
+    'shared' (any profile) or 'profile N' (numbered, never the profile ID). Plus Aurora's own
+    title update store."""
+    names = names if names is not None else aurora_titles(con)
+    rows, profiles = [], {}
+    for drive in CONTENT_DRIVES:
+        root = drive + "/Content"
+        try:
+            owners = [e.name for e in con.listdir(root) if e.is_dir]
+        except Exception:
+            continue
+        for o in owners:
+            who = "shared" if o == "0000000000000000" else \
+                profiles.setdefault(o, f"profile {len(profiles) + 1}")
+            for t in [e.name for e in con.listdir(f"{root}/{o}") if e.is_dir]:
+                for ct in [e.name for e in con.listdir(f"{root}/{o}/{t}") if e.is_dir]:
+                    items = con.listdir(f"{root}/{o}/{t}/{ct}")
+                    rows.append({"drive": drive.strip("/"), "owner": who, "title_id": t.upper(),
+                                 "name": names.get(t.upper(), ""), "type": CONTENT_TYPES.get(ct.upper(), ct),
+                                 "items": len(items), "bytes": sum(e.size for e in items if not e.is_dir)})
+    tu = con.cfg.aurora_db.rsplit("/Databases/", 1)[0] + "/TitleUpdates"
+    try:
+        for e in con.listdir(tu):
+            if not re.match(r"[0-9A-Fa-f]{8}", e.name):
+                continue                        # Aurora's cache folder and such
+            rows.append({"drive": "Aurora", "owner": "shared", "title_id": e.name.upper()[:8],
+                         "name": names.get(e.name.upper()[:8], ""), "type": "title update (Aurora's store)",
+                         "items": 1, "bytes": e.size})
+    except Exception:
+        pass
+    return rows
+

@@ -245,7 +245,7 @@ class Tester:
                     "`xbdsm session end --reboot` puts the normal setup back")
 
     def _game(self, x: Xbdm, run: Run, game: str, play_seconds: int, tag: str = "game",
-              fps: bool = False):
+              fps: bool = False, refs: Optional[str] = None, save_refs: Optional[str] = None):
         log = self.log
         g = game if isinstance(game, games_mod.Game) else games_mod.find(self.con, game)
         tid = g.title_id
@@ -288,10 +288,37 @@ class Tester:
                 detail = f"not measured ({e})"
             run.add("frame rate", True, detail, log)
             run.facts.setdefault("fps", {})[g.name or g.folder] = facts
-            time.sleep(max(play_seconds - (time.time() - t_m), 0))
+            left = max(play_seconds - (time.time() - t_m), 0)
+            fence = facts.get("fence", {}).get("fence")
+            if fence and left > 0:
+                from . import perf
+                w = perf.watch(x, int(fence, 16), left)
+                if not run.add("game kept drawing", not w["frozen"],
+                               f"no new frame for {w['still_for']} s" if w["frozen"] else "", log):
+                    from .diag import snapshot
+                    d = snapshot(x, run.folder, f"{g.name or g.folder}: no new frame for "
+                                 f"{w['still_for']} s", self._plugin_log(x))
+                    log(f"  diagnostics saved: {d}")
+                    time.sleep(max(play_seconds - (time.time() - t_m), 0))
+            else:
+                time.sleep(left)
         else:
             time.sleep(play_seconds)
         shots.append(self.shot(x, run, f"{tag}_later"))
+        if save_refs:
+            import shutil
+            os.makedirs(save_refs, exist_ok=True)
+            shutil.copy(shots[-1], os.path.join(save_refs, tag + ".png"))
+        ref_path = os.path.join(refs, tag + ".png") if refs else None
+        if ref_path and os.path.exists(ref_path):
+            from . import screen
+            with open(ref_path, "rb") as fh:
+                ref = screen.read_png(fh.read())
+            ok, score, img = screen.wait_for(x, ref, timeout=15)
+            if not ok:
+                with open(os.path.join(run.folder, f"{tag}_closest.png"), "wb") as fh:
+                    fh.write(screen.write_png(img))
+            run.add("screen matches its reference", ok, f"difference {score}", log)
         run.add("screenshots", True, ", ".join(os.path.basename(s) for s in shots), log)
         text = self._plugin_log(x)
         if text is not None:
@@ -300,13 +327,16 @@ class Tester:
             errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
             run.add("no errors while the game ran", not errs, "; ".join(errs[:3]), log)
         alive = x.running_title() is not None
-        run.add("game still running", alive, log=log)
+        if not run.add("game still running", alive, log=log):
+            from .diag import snapshot
+            log(f"  diagnostics saved: {snapshot(x, run.folder, (g.name or g.folder) + ' quit on its own', self._plugin_log(x))}")
         x.to_dashboard()
         self.wait_ftp()
         run.add("back in Aurora", True, log=log)
 
     def smoke(self, names: Optional[List[str]] = None, play_seconds: int = 20,
-              end_after: bool = True) -> Run:
+              end_after: bool = True, refs: Optional[str] = None,
+              save_refs: Optional[str] = None) -> Run:
         """every installed game (or the named ones) with whatever is deployed: launch, started?,
         AnyLink saw it, screenshots, frame rate, log errors, back to Aurora"""
         folder = os.path.join(self.cfg.state_dir, "runs", time.strftime("%Y%m%d-%H%M%S") + "-smoke")
@@ -337,7 +367,8 @@ class Tester:
                     tag = re.sub(r"[^A-Za-z0-9]+", "_", g.name or g.folder).strip("_")
                     n0 = len(run.steps)
                     try:
-                        self._game(x, run, g, play_seconds, tag=tag, fps=True)
+                        self._game(x, run, g, play_seconds, tag=tag, fps=True, refs=refs,
+                                   save_refs=save_refs)
                     except Exception as e:
                         run.add("game run", False, f"{type(e).__name__}: {e}", log)
                     for st in run.steps[n0:]:

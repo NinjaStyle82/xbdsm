@@ -71,11 +71,44 @@ Aurora's FTP server takes `SITE` commands, so these need nothing extra on the co
 
 During a session (xbdm is added to pploader.ini by `session start`; `debug_plugin` in the config),
 `remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `quit` (game back to Aurora), `peek ADDR:LEN`,
-`screenshot [out.png]`, `raw CMD`. xbdm has no password: anyone on the LAN can use it, and the
+`poke ADDR VALUE [--type u32]` (RAM only), `screenshot [out.png]`, `raw CMD`. xbdm has no password: anyone on the LAN can use it, and the
 console must stay off Xbox Live while it's loaded. Outside sessions it isn't loaded.
 
 `session keep` makes the current setup the new known-good; `known-good list` and
 `known-good use NAME` switch back to an earlier one (then `restore` and `reboot`).
+
+## Checking screens
+
+```powershell
+python -m xbdsm remote screenshot ref.png              # once, on the screen you want
+python -m xbdsm remote expect ref.png --timeout 20     # exit 0 when the console shows it
+```
+
+`expect` compares small thumbnails (mean difference per channel, 0-255; dark areas in both
+are left out, so two black screens don't count as a match). The same screen scores under ~9
+and different screens 25 and up; `--within 15` is the default and `--region x,y,w,h` checks
+only part of the screen. It saves the closest screenshot in `~/.xbdsm/shots/` either way.
+`smoke --save-refs DIR` records each game's reference screen; `smoke --refs DIR` then checks
+every game reaches it.
+
+## Finding values in memory
+
+```powershell
+python -m xbdsm remote search start 3 --type u32       # lives left: 3
+python -m xbdsm remote search next 2                   # after losing one
+python -m xbdsm remote search next changed             # or unchanged / up / down
+python -m xbdsm remote poke 0x40ABC123 9 --type u32
+```
+
+Scans the game's writable memory (default 0x40000000-0x90000000, `--range LO-HI`), keeps the
+candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
+
+## Hangs and crashes
+
+During `test --game` and `smoke`, the GPU fence is watched for the whole play time; a game
+that stops drawing for 6 s fails, and like a game that's gone, it leaves `diag-HHMMSS/` in the
+run folder: a screenshot, every thread's instruction pointer and return address as
+module+offset, the module list and the plugin log.
 
 ## Testing a build
 
@@ -104,9 +137,28 @@ The numbers come from whatever screen the game is on after launch (often an intr
 loading screen). Nothing in it needs AnyLink: with AnyLink loaded it also checks AnyLink saw
 the game and its log stayed clean. Screenshots handle 8-bit and 10-bit (Halo 3) frame buffers.
 
-## Controller input (test builds only)
+## Controller input, any setup
 
-`anylink-inject` (apply after `anylink-guitar`) lets the tool press buttons:
+```powershell
+python -m xbdsm remote press --hook "a,wait:2000,start"     # during a session
+python -m xbdsm remote record run.json --seconds 30          # play; every change is kept
+python -m xbdsm remote replay run.json
+python -m xbdsm remote hook uninstall                        # or reboot
+```
+
+`--hook` and `record`/`replay` install a small hook into RAM over xbdm, with no plugin and
+nothing on disk: XamInputGetState (what games poll) and XamInputGetCapabilities (whether a
+controller is plugged in) go through a routine in the unused end of xam's code, which answers
+for the chosen player (`--user`) from a block in xbdm's unused data, or records that player's
+real input, and otherwise runs the original. Each function is switched over with one 4-byte
+write, and whatever started it (another plugin's own hook) still runs. It works in games, not
+in Aurora or the system's own screens (sign-in, guide), which read controllers another way.
+Recording needs a real controller for that player; the ring holds 32 changes, read every 50 ms.
+
+## Controller input with AnyLink (test builds)
+
+`anylink-inject` (apply after `anylink-guitar`) presses buttons through AnyLink, including in
+Aurora and the system's own screens:
 
 ```powershell
 python -m xbdsm patch anylink-inject guitar.xex inject.xex
@@ -162,7 +214,8 @@ then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
 ## Other commands
 
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
-  GOD package and checks it against its own SHA-1 hash tree
+  GOD package and checks it against its own SHA-1 hash tree; `games content [<game>]` lists
+  saves, DLC, title updates and demos per game (owners as "shared" or "profile N")
 - `check file.xex`: would the console load it?
 - `patch --list`: named binary patches (`xbdsm/patches/`). They find their patch points by
   code pattern (`xbdsm/sigs.py`), so they can follow the code into another AnyLink build, and

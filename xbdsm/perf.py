@@ -184,3 +184,22 @@ def fence_fps(x: Xbdm, seconds: float = 15, addr: Optional[int] = None, per_fram
             "worst_half_second": round(rates[0], 1) if rates else None,
             "median_half_second": round(rates[len(rates) // 2], 1) if rates else None,
             "seconds": round(tb - ta, 1), "fence": f"{addr:08X}"}
+
+
+def watch(x: Xbdm, addr: int, seconds: float, stall: float = 6.0, every: float = 1.0) -> dict:
+    """watch a swap fence for `seconds`; returns the longest time it stood still and whether
+    that reached `stall` (the game stopped drawing)"""
+    t0 = last_move = time.time()
+    last = struct.unpack(">I", x.read_memory(addr, 4))[0]
+    longest = 0.0
+    while time.time() - t0 < seconds:
+        time.sleep(every)
+        v = struct.unpack(">I", x.read_memory(addr, 4))[0]
+        now = time.time()
+        if v != last:
+            last, last_move = v, now
+        longest = max(longest, now - last_move)
+        if longest >= stall:
+            return {"frozen": True, "still_for": round(longest, 1)}
+    return {"frozen": False, "still_for": round(longest, 1)}
+

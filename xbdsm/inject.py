@@ -52,13 +52,16 @@ class Pad:
     Pad(xbdm, virtual=True): plugs in a controller of its own (no real one needed);
     off() unplugs it."""
 
-    def __init__(self, x: Xbdm, user: int = 0, virtual: bool = False):
+    def __init__(self, x: Xbdm, user: int = 0, virtual: bool = False, block: Optional[int] = None):
+        """block: an xbdsm RAM hook's block (hook.Hook); then the player always looks
+        connected while input is on, and no AnyLink build is needed"""
         self.x = x
         self.user = user
-        self.magic = VPD_MAGIC if virtual else MAGIC
+        self.magic = VPD_MAGIC if virtual and block is None else MAGIC
         self.packet = 1
         self.state = (0, 0, 0, 0, 0, 0, 0)    # buttons, lt, rt, lx, ly, rx, ry
-        self._block = None
+        self._block = block
+        self.hooked = block is not None
 
     @property
     def block(self) -> int:
@@ -67,7 +70,10 @@ class Pad:
         return self._block
 
     def installed(self) -> bool:
-        """is the anylink-inject build running? (its cave is found in AnyLink's code)"""
+        """is the anylink-inject build running (its cave is found in AnyLink's code), or was
+        a RAM hook's block given?"""
+        if self.hooked:
+            return True
         b = find_block(self.x)
         if b:
             self._block = b

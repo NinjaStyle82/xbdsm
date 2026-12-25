@@ -138,9 +138,15 @@ class Xbdm:
             out += bytes.fromhex(l.replace("??", "00"))
         return bytes(out[:length])
 
+    SETMEM_MAX = 128          # longer setmem commands are refused (446)
+
     def write_memory(self, addr: int, data: bytes) -> str:
-        """changes RAM only; a reboot undoes it"""
-        return self.cmd(f"setmem addr=0x{addr:08X} data={data.hex()}")
+        """changes RAM only; a reboot undoes it. Long writes go in chunks, in order, so a
+        word-aligned 4-byte write is still one command (atomic for the console)."""
+        out = ""
+        for i in range(0, len(data), self.SETMEM_MAX):
+            out = self.cmd(f"setmem addr=0x{addr + i:08X} data={data[i:i + self.SETMEM_MAX].hex()}")
+        return out
 
     def magicboot(self, title: Optional[str] = None, directory: Optional[str] = None, cold: bool = False):
         """with no title: quit the running game back to the dashboard (Aurora). On PeerPressure
@@ -166,6 +172,37 @@ class Xbdm:
             if m.get("name", "").lower() == "default.xex":
                 return m
         return None
+
+    def threads(self) -> List[int]:
+        out = []
+        for l in self.lines("threads"):
+            for tok in l.split():
+                try:
+                    out.append(int(tok, 0) & 0xFFFFFFFF)    # signed decimal on the wire
+                except ValueError:
+                    pass
+        return out
+
+    def thread_context(self, tid: int) -> Dict[str, int]:
+        """the thread's registers (Iar = where it is, Lr = who called); empty if refused"""
+        try:
+            text = self.cmd(f"getcontext thread=0x{tid:08X} control int")
+        except XbdmError:
+            return {}
+        out = {}
+        for k, v in parse_kv(text.replace("\n", " ")).items():
+            v = v.rstrip(",")
+            try:
+                out[k] = int(v[2:], 16) if v.startswith("0q") else int(v, 0)   # 0q: 64-bit
+            except ValueError:
+                pass
+        return out
+
+    def thread_info(self, tid: int) -> Dict[str, str]:
+        try:
+            return parse_kv(self.cmd(f"threadinfo thread=0x{tid:08X}").replace("\n", " "))
+        except XbdmError:
+            return {}
 
     def screenshot_raw(self) -> Dict:
         """the framebuffer as the console sends it (tiled); see screenshot.py to decode"""

@@ -30,9 +30,10 @@ sessions, so the first rule beats every other goal: **leave the console as you f
   (AnyLink-specific checks only when its log or blocks are there).
 - Check results by looking: read the screenshots a run saves (`~/.xbdsm/runs/`), don't assume.
 - Long steps (reboots, test runs, guided checks) should run in the background.
-- Input: `remote press` needs the `anylink-inject` test build; `--virtual` plugs in a controller of
-  its own, otherwise a real controller must be switched on. Check results with
-  `remote screenshot`, not by assuming.
+- Input: `remote press --hook` works in any game during a session (RAM hook over xbdm, no plugin);
+  it can't drive Aurora or system screens (sign-in, guide). Plain `remote press` needs the
+  `anylink-inject` test build. Check results with `remote screenshot` or `remote expect`, not by
+  assuming. Never pick a profile on a sign-in screen: press B or `remote quit`.
 - `guitar-check` needs a person at the guitar: ask before starting it.
 - Git Bash rewrites `/Hdd1/...` arguments; the CLI undoes it (`console_arg`). In your own
   Python, paths are plain FTP-style `/Hdd1/...`.
@@ -41,7 +42,8 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 
 - `xbdsm/cli.py` all commands; `safety.py` allowlist, known-good, sessions; `console.py` FTP;
   `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching; `patches/` the plugin patches;
-  `inject.py` input; `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
+  `inject.py` input; `hook.py` RAM input hook, `replay.py`; `screen.py` screen checks;
+  `memsearch.py`; `diag.py` hang reports; `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
 - Patches find their patch points by code pattern (`sigs.py`, `patches/anylink_sites.py`;
   v5.3.0 addresses checked first). If a pattern matches 0 or 2+ places in a new AnyLink, that
   code changed: look at it, update the patch and regenerate the patterns; never force it.

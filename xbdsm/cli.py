@@ -285,17 +285,112 @@ def cmd_remote(a, con, s):
             with open(out, "wb") as fh:
                 fh.write(from_xbdm(x.screenshot_raw()))
             print(out)
+        elif a.action in ("hook", "record", "replay"):
+            from .hook import Hook
+            h = Hook(x, os.path.join(con.cfg.state_dir, "cache"))
+            if a.action == "hook":
+                step = a.arg or "status"
+                if step == "install":
+                    at = h.install()
+                    print(f"input hook in RAM: XamInputGetState {at['entry']:08X} -> routine "
+                          f"{at['cave']:08X}, block {at['block']:08X} (a reboot removes it)")
+                elif step == "uninstall":
+                    print("removed" if h.uninstall() else "not installed")
+                else:
+                    at = h.installed()
+                    print(f"installed: block {at['block']:08X}" if at else "not installed")
+                return 0
+            if not h.installed():
+                h.install()
+                print("input hook installed (RAM only; a reboot removes it)")
+            from . import replay as rp
+            if not a.arg:
+                raise SystemExit(f"usage: xbdsm remote {a.action} FILE.json")
+            if a.action == "record":
+                print(f"recording player {a.user + 1} for {a.seconds:.0f} s; play now")
+                rec = rp.record(h, a.seconds, a.user, on_event=lambda e: print(
+                    f"  {e['t']:7.2f}s  {rp.names(e['buttons']):20} LT {e['lt']:3} RT {e['rt']:3} "
+                    f"LS {e['lx']},{e['ly']} RS {e['rx']},{e['ry']}"))
+                rp.save(a.arg, rec)
+                print(f"{len(rec['events'])} changes saved to {a.arg}")
+            else:
+                from .inject import Pad
+                rec = rp.load(a.arg)
+                pad = Pad(x, a.user, block=h.find()["block"])
+                rp.replay(pad, rec, on_event=lambda e: print(f"  {e['t']:7.2f}s  {rp.names(e['buttons'])}"))
+                print(f"played {len(rec['events'])} changes as player {a.user + 1}")
+            return 0
+        elif a.action in ("search", "poke"):
+            from . import memsearch as ms
+            path = os.path.join(con.cfg.state_dir, "search.json")
+            if a.action == "poke":
+                if not a.arg or a.value is None:
+                    raise SystemExit("usage: xbdsm remote poke ADDR VALUE [--type u32]")
+                addr = int(a.arg, 16) if not a.arg.lower().startswith("0x") else int(a.arg, 0)
+                ms.poke(x, addr, a.type, ms.parse_value(a.type, a.value))
+                print(f"{addr:08X} = {a.value} ({a.type}; RAM only, a reboot undoes it)")
+                return 0
+            step = a.arg or "list"
+            if step == "start":
+                if a.value is None:
+                    raise SystemExit("usage: xbdsm remote search start VALUE [--type u32]")
+                lo, hi = ms.DEFAULT_RANGE
+                if a.range:
+                    lo, hi = (int(v, 16) for v in a.range.split("-"))
+                state = ms.start(x, ms.parse_value(a.type, a.value), a.type, lo, hi,
+                                 progress=lambda d, t, n: print(f"\r  {d * 100 // max(t, 1)}%  "
+                                                                f"{n} found", end="", flush=True))
+                print()
+            elif step == "next":
+                if a.value is None:
+                    raise SystemExit("usage: xbdsm remote search next VALUE|changed|unchanged|up|down")
+                state = ms.load(path)
+                how = a.value if a.value in ("changed", "unchanged", "up", "down") else "value"
+                val = ms.parse_value(state["type"], a.value) if how == "value" else None
+                state = ms.refine(x, state, how, val)
+            elif step == "list":
+                state = ms.load(path)
+                state["candidates"] = ms.current(x, state["type"], list(state["candidates"]))
+            else:
+                raise SystemExit("search: start VALUE | next VALUE|changed|unchanged|up|down | list")
+            ms.save(path, state)
+            c = state["candidates"]
+            print(f"{len(c)} candidates ({state['type']})")
+            for addr in sorted(c)[:ms.LIST_MAX]:
+                print(f"  {addr:08X}  {c[addr]}")
+            return 0
+        elif a.action == "expect":
+            from . import screen
+            if not a.arg:
+                raise SystemExit("usage: xbdsm remote expect REFERENCE.png [--within N] "
+                                 "[--region x,y,w,h] [--timeout S]")
+            with open(a.arg, "rb") as fh:
+                ref = screen.read_png(fh.read())
+            ok, score, img = screen.wait_for(x, ref, a.within, screen.parse_region(a.region),
+                                             a.timeout)
+            out = os.path.join(con.cfg.state_dir, "shots", time.strftime("%Y%m%d-%H%M%S-expect.png"))
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "wb") as fh:
+                fh.write(screen.write_png(img))
+            print(f"{'match' if ok else 'NO MATCH'}: difference {score} (match at <= {a.within}); "
+                  f"closest screen: {out}")
+            return 0 if ok else 1
         elif a.action in ("press", "input-off"):
             from .inject import Pad
-            pad = Pad(x, user=a.user, virtual=a.virtual)
+            block = None
+            if a.hook:
+                from .hook import Hook
+                h = Hook(x, os.path.join(con.cfg.state_dir, "cache"))
+                block = (h.installed() or h.install())["block"]
+            pad = Pad(x, user=a.user, virtual=a.virtual, block=block)
             if not pad.installed():
-                raise SystemExit("the console isn't running the anylink-inject test build "
-                                 "(xbdsm patch anylink-inject ..., then test/deploy it in a session)")
+                raise SystemExit("no input path: use --hook (xbdsm's RAM hook, any setup), or run "
+                                 "the anylink-inject test build in a session")
             if a.action == "input-off":
                 pad.off()
                 print("input injection off")
             else:
-                if a.virtual:
+                if a.virtual and not a.hook:
                     pad.plug_in()
                     time.sleep(2.5)                 # AnyLink binds it on its next pass
                 before = pad.hits()
@@ -396,7 +491,8 @@ def cmd_launch(a, con, s):
 
 def cmd_smoke(a, con, s):
     from .testrun import Tester
-    run = Tester(con).smoke(a.games or None, a.seconds, end_after=not a.stay)
+    run = Tester(con).smoke(a.games or None, a.seconds, end_after=not a.stay, refs=a.refs,
+                            save_refs=a.save_refs)
     return 0 if run.ok else 1
 
 
@@ -425,6 +521,17 @@ def cmd_games(a, con, s):
     if a.action == "list":
         for g in games_mod.installed(con):
             print(f"{g.where:8} {g.folder:42} {g.name or '(not in Aurora)':38} {g.kind}")
+    elif a.action == "content":
+        rows = games_mod.installed_content(con)
+        if a.game:
+            k = a.game.lower()
+            rows = [r for r in rows if k in r["name"].lower() or k == r["title_id"].lower()]
+        for r in sorted(rows, key=lambda r: (r["name"] or "~", r["title_id"], r["type"], r["drive"])):
+            size = f"{r['bytes'] / 1e6:.1f} MB" if r["bytes"] else ""
+            print(f"{r['title_id']}  {(r['name'] or '(system/unknown)')[:30]:30} {r['type']:28} "
+                  f"{r['items']:>3} item(s) {size:>9}  {r['drive']}, {r['owner']}")
+        if not any(r["type"] in ("DLC", "title update") or r["drive"] == "Aurora" for r in rows):
+            print("no DLC or title updates installed")
     elif a.action == "verify":
         g = games_mod.find(con, a.game)
         if g.kind != "GOD":
@@ -498,8 +605,8 @@ def main(argv=None):
     pu.add_argument("path")
     pu.add_argument("--resume", action="store_true")
 
-    g = sub.add_parser("games", help="list / verify / delete installed games")
-    g.add_argument("action", choices=["list", "verify", "verify-local", "delete"])
+    g = sub.add_parser("games", help="list / content (saves, DLC, updates) / verify / delete installed games")
+    g.add_argument("action", choices=["list", "content", "verify", "verify-local", "delete"])
     g.add_argument("game", nargs="?", help="folder, title id or part of the name")
     g.add_argument("--confirm", help="the game's name, to delete without a prompt")
 
@@ -508,6 +615,9 @@ def main(argv=None):
     t.add_argument("games", nargs="*", help="names (default: all installed)")
     t.add_argument("--seconds", type=int, default=20, help="per game, after it starts")
     t.add_argument("--stay", action="store_true", help="keep the session open afterwards")
+    t.add_argument("--refs", help="folder of reference screens (<game>.png): each game's later "
+                   "screenshot must match its reference")
+    t.add_argument("--save-refs", help="save each game's later screenshot here as its reference")
     t = sub.add_parser("test", help="deploy a build, reboot, check it loaded, optionally run a game")
     t.add_argument("build")
     t.add_argument("--game", help="launch this game after boot (folder, title id or name)")
@@ -531,14 +641,27 @@ def main(argv=None):
     pg.add_argument("action", choices=["list", "add", "remove"])
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
-    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "press", "input-off", "fps", "raw"])
+    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
+                                         "search", "hook", "record", "replay", "press",
+                                         "input-off", "fps", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
+    rm.add_argument("--hook", action="store_true",
+                    help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")
+    rm.add_argument("--seconds", type=float, default=30, help="record: how long")
     rm.add_argument("--virtual", action="store_true",
                     help="press: plug in a virtual controller instead of riding on a real one")
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")
     rm.add_argument("--ms", type=int, default=120, help="press: hold time")
     rm.add_argument("--gap", type=int, default=400, help="press: time between presses")
+    rm.add_argument("value", nargs="?", help="search start/next, poke: the value")
+    rm.add_argument("--type", default="u32", choices=["u8", "u16", "u32", "s32", "f32"],
+                    help="search/poke: value type (big-endian)")
+    rm.add_argument("--range", help="search start: LO-HI hex addresses (default 40000000-90000000)")
+    rm.add_argument("--within", type=float, default=15.0,
+                    help="expect: largest difference that counts as a match (0-255)")
+    rm.add_argument("--region", help="expect: compare only x,y,w,h of the reference")
+    rm.add_argument("--timeout", type=float, default=30, help="expect: seconds to keep looking")
 
     a = p.parse_args(argv)
     if a.cmd == "plugins" and a.action != "list" and not a.path:
@@ -546,7 +669,7 @@ def main(argv=None):
     for attr in ("path", "target"):
         if getattr(a, attr, None):
             setattr(a, attr, console_arg(getattr(a, attr)))
-    if a.cmd == "games" and a.action != "list" and not a.game:
+    if a.cmd == "games" and a.action not in ("list", "content") and not a.game:
         p.error("games " + a.action + " needs a game")
     handlers = {
         "status": cmd_status, "known-good": cmd_known_good, "session": cmd_session,

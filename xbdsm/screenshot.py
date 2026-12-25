@@ -67,6 +67,14 @@ def png(rgb: bytes, width: int, height: int) -> bytes:
             + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
+def to_image(info: dict, order: str = "bgra", layout: str = ""):
+    """(width, height, RGB rows) of an xbdm screenshot"""
+    w = int(info["width"].rstrip(","), 0)
+    h = int(info["height"].rstrip(","), 0)
+    layout = layout or guess_layout(info["data"], w, h, order)
+    return w, h, untile(info["data"], w, h, order, layout)
+
+
 def from_xbdm(info: dict, order: str = "bgra", layout: str = "") -> bytes:
     w = int(info["width"].rstrip(","), 0)
     h = int(info["height"].rstrip(","), 0)
