@@ -38,7 +38,7 @@ The console is also for playing, so modding never leaves it changed by accident:
 | A recorded normal setup | `known-good save` keeps pploader.ini, every plugin it loads, and AnyLink's settings, byte for byte |
 | Plugin changes only in a session | `deploy`, `rollback` and pushes to plugins or pploader.ini are refused without `session start` |
 | One command back to normal | `session end` restores the known-good files and checks them on the console; reboot after |
-| Saves, profiles, Aurora, system files can't be touched | every upload, delete and rename goes through an allowlist (plugin .xex/.ini, pploader.ini, AnyLink's folder, game folders) |
+| Saves, profiles, Aurora, system files can't be touched | every upload, delete and rename goes through an allowlist (plugin .xex/.ini, pploader.ini, AnyLink's folder, game installs, DLC); a folder delete checks every file inside first |
 | No broken plugin reaches the console | `deploy` refuses an XEX whose page hashes or header digest are wrong (the loader would reject it) |
 | No wrong game deleted | `games delete` needs the game's name typed, checked against Aurora's database |
 | Saves backed up before any change | `session start` copies every profile and game save (hard drive and built-in memory) to `~/.xbdsm/saves/`, read-only; `saves backup / list / diff` by hand |
@@ -216,6 +216,9 @@ then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
   GOD package and checks it against its own SHA-1 hash tree; `games content [<game>]` lists
   saves, DLC, title updates and demos per game (owners as "shared" or "profile N")
+- `games install-dlc FILE|FOLDER...`: copies DLC packages to the shared Content folder
+  (`<TitleID>/00000002/`, found from each package's own header; anything that isn't DLC is
+  refused), checked by CRC; then `aurora rescan`. DLC that needs a license still needs one
 - `check file.xex`: would the console load it?
 - `patch --list`: named binary patches (`xbdsm/patches/`). They find their patch points by
   code pattern (`xbdsm/sigs.py`), so they can follow the code into another AnyLink build, and

@@ -99,6 +99,13 @@ def delete(con: Console, game: Game, typed_name: str, log=print) -> int:
     want = game.name or game.folder.rsplit("/", 1)[1]
     if typed_name.strip().lower() != want.strip().lower():
         raise SystemExit(f"not deleted: you typed {typed_name!r}, the folder holds {want!r}")
+    if game.where == "Content":
+        # only the install: the title folder also holds its shared saves and DLC
+        n = con.rmtree(game.folder + "/00007000")
+        if not con.listdir(game.folder):
+            con.rmtree(game.folder)
+        log(f"deleted {game.folder}/00007000 ({want}), {n} files; saves and DLC kept")
+        return n
     n = con.rmtree(game.folder)
     log(f"deleted {game.folder} ({want}), {n} files")
     return n

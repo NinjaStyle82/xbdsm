@@ -41,6 +41,9 @@ def aurora_art_dir(cfg: Config) -> str:
     return db.rsplit("/", 2)[0] + "/GameData"
 
 
+INSTALL_TYPES = {"00007000": "game (GOD)", "00000002": "DLC"}
+
+
 def check_write(cfg: Config, path: str):
     """raise Refused unless the tool is allowed to create, change or delete this path"""
     p = norm(path)
@@ -55,11 +58,17 @@ def check_write(cfg: Config, path: str):
     if _under(p, cfg.content_dir):
         # only <content_dir>/<TitleID>/... (GOD installs). Content_dir is the shared,
         # non-profile folder; profile folders (saves) are elsewhere and never allowed.
+        # Inside a title's folder only game installs and DLC: shared saves (00000001), title
+        # updates and everything else stay untouchable. The title folder itself may be made
+        # (a new install) or removed once empty (rmtree checks every path inside first).
         rel = p[len(norm(cfg.content_dir)):].strip("/").split("/")
         if rel and re.fullmatch(r"[0-9A-Fa-f]{8}", rel[0]):
             if rel[0].upper().startswith("FFF"):
                 raise Refused(f"{path}: {rel[0]} is Xbox system content (dashboard/avatars)")
-            return
+            if len(rel) == 1 or rel[1].upper() in INSTALL_TYPES:
+                return
+            raise Refused(f"{path}: only game installs and DLC ({', '.join(INSTALL_TYPES)}) "
+                          f"may be changed in a title's folder")
         raise Refused(f"{path}: only title folders under {cfg.content_dir} may be changed")
     art = aurora_art_dir(cfg)
     if _under(p, art):

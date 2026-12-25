@@ -336,13 +336,26 @@ class Console:
         return self._retry(op)
 
     def rmtree(self, path: str) -> int:
-        """delete a folder and everything in it; returns files deleted. Callers guard this."""
+        """delete a folder and everything in it; returns files deleted. Every path inside is
+        checked against the allowlist first, so a refused file stops it before anything goes."""
+        self._guard_tree(path)
+        return self._rmtree(path)
+
+    def _guard_tree(self, path: str):
         self._guard(path)
+        for e in self.listdir(path):
+            p = path.rstrip("/") + "/" + e.name
+            if e.is_dir:
+                self._guard_tree(p)
+            else:
+                self._guard(p)
+
+    def _rmtree(self, path: str) -> int:
         count = 0
         for e in self.listdir(path):
             p = path.rstrip("/") + "/" + e.name
             if e.is_dir:
-                count += self.rmtree(p)
+                count += self._rmtree(p)
             else:
                 self.delete(p)
                 count += 1

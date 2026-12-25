@@ -545,6 +545,23 @@ def cmd_games(a, con, s):
         r = god.verify_local(a.game, on_error=print)
         print(r.summary())
         return 0 if r.ok else 1
+    elif a.action == "install-dlc":
+        from . import dlc
+        try:
+            items = dlc.plan([a.game] + (a.more or []), con.cfg.content_dir)
+        except (dlc.NotDlc, OSError) as e:
+            raise SystemExit(str(e))
+        if not items:
+            raise SystemExit("no DLC packages found")
+        have = {g.title_id for g in games_mod.installed(con) if g.title_id}
+        names = games_mod.aurora_titles(con)
+        for it in items:
+            game = names.get(it["title_id"], "game not in Aurora")
+            note = "" if it["title_id"] in have else "  (that game isn't installed)"
+            print(f"{it['title_id']} {game}: {it['name'] or os.path.basename(it['path'])}{note}")
+        n = dlc.install(con, items, progress=_progress("  upload"))
+        print(f"{n} package(s) copied; Aurora shows them after a rescan "
+              f"(xbdsm aurora rescan); the game finds them on its next start")
     elif a.action == "delete":
         g = games_mod.find(con, a.game)
         want = g.name or g.folder.rsplit("/", 1)[1]
@@ -605,9 +622,12 @@ def main(argv=None):
     pu.add_argument("path")
     pu.add_argument("--resume", action="store_true")
 
-    g = sub.add_parser("games", help="list / content (saves, DLC, updates) / verify / delete installed games")
-    g.add_argument("action", choices=["list", "content", "verify", "verify-local", "delete"])
-    g.add_argument("game", nargs="?", help="folder, title id or part of the name")
+    g = sub.add_parser("games", help="list / content (saves, DLC, updates) / verify / delete installed games; install-dlc")
+    g.add_argument("action", choices=["list", "content", "verify", "verify-local", "delete",
+                                      "install-dlc"])
+    g.add_argument("game", nargs="?", help="folder, title id or part of the name; "
+                   "install-dlc: package files or folders on this PC")
+    g.add_argument("more", nargs="*", help="install-dlc: more files or folders")
     g.add_argument("--confirm", help="the game's name, to delete without a prompt")
 
     t = sub.add_parser("smoke", help="launch every installed game (or the named ones): started, "
