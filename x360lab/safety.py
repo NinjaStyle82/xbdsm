@@ -1,0 +1,210 @@
+"""Keep the console playable between modding sessions.
+
+- A write allowlist: the tool may only change the plugin folder's .xex/.ini files and its own
+  backup folder, pploader.ini, the AnyLink app folder and game folders. Profiles and saves
+  (Hdd1/Content/<profile>), the dashboard, PeerPressure's own system files and everything else
+  are refused, whatever a command asks for.
+- A known-good snapshot of the files that make up the console's normal state (the plugins
+  pploader.ini loads, pploader.ini itself, AnyLink's settings), with local copies.
+- Sessions: plugin and pploader changes are only allowed inside a session, and ending the
+  session restores the known-good snapshot and checks it byte for byte on the console.
+"""
+import json
+import os
+import re
+import shutil
+import time
+from typing import Dict, List, Optional
+
+from .config import Config
+from .console import Console, split
+
+SETTINGS_FILES = ("remap.ini", "config.ini")
+
+
+class Refused(RuntimeError):
+    pass
+
+
+def norm(p: str) -> str:
+    return "/" + p.replace("\\", "/").strip("/")
+
+
+def _under(path: str, root: str) -> bool:
+    path, root = norm(path).lower(), norm(root).lower()
+    return path == root or path.startswith(root + "/")
+
+
+def check_write(cfg: Config, path: str):
+    """raise Refused unless the tool is allowed to create, change or delete this path"""
+    p = norm(path)
+    if ".." in p.split("/"):
+        raise Refused(f"{path}: relative paths are refused")
+    if p.lower() == norm(cfg.pploader_ini).lower():
+        return
+    if _under(p, cfg.backup_dir) or _under(p, cfg.anylink_dir) or _under(p, cfg.games_dir):
+        if norm(p).lower() == norm(cfg.games_dir).lower():
+            raise Refused(f"{path}: the games folder itself can't be changed")
+        return
+    if _under(p, cfg.content_dir):
+        # only <content_dir>/<TitleID>/... (GOD installs). Content_dir is the shared,
+        # non-profile folder; profile folders (saves) are elsewhere and never allowed.
+        rel = p[len(norm(cfg.content_dir)):].strip("/").split("/")
+        if rel and re.fullmatch(r"[0-9A-Fa-f]{8}", rel[0]):
+            if rel[0].upper().startswith("FFF"):
+                raise Refused(f"{path}: {rel[0]} is Xbox system content (dashboard/avatars)")
+            return
+        raise Refused(f"{path}: only title folders under {cfg.content_dir} may be changed")
+    if _under(p, cfg.plugin_dir):
+        d, n = split(p)
+        if norm(d).lower() == norm(cfg.plugin_dir).lower() and re.search(r"\.(xex|ini|bak)$", n, re.I):
+            return
+        raise Refused(f"{path}: only plugin .xex/.ini files directly in {cfg.plugin_dir} may be changed")
+    raise Refused(f"{path}: outside the folders this tool may change (saves, profiles, dashboard "
+                  f"and system files are protected)")
+
+
+def console_path(cfg: Config, ini_path: str) -> Optional[str]:
+    """Hdd:\\PeerPressure\\x.xex -> /Hdd1/PeerPressure/x.xex (USB paths aren't tracked)"""
+    s = ini_path.strip().replace("\\", "/")
+    m = re.match(r"(?i)^hdd\d?:/(.*)$", s)
+    return "/Hdd1/" + m.group(1) if m else None
+
+
+def parse_pploader(text: str) -> Dict[str, str]:
+    out = {}
+    for line in text.splitlines():
+        m = re.match(r"\s*(Plugin\d+)\s*=\s*(.*?)\s*$", line, re.I)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+class Safety:
+    def __init__(self, con: Console):
+        self.con = con
+        self.cfg = con.cfg
+        self.dir = os.path.join(self.cfg.state_dir, "known-good")
+        self.manifest_path = os.path.join(self.dir, "manifest.json")
+        self.session_path = os.path.join(self.cfg.state_dir, "session.json")
+
+    # ---- what counts as the console's normal state ----
+    def tracked_paths(self, pploader_text: str) -> List[str]:
+        paths = [self.cfg.pploader_ini]
+        for v in parse_pploader(pploader_text).values():
+            cp = console_path(self.cfg, v) if v else None
+            if cp:
+                paths.append(cp)
+        for n in SETTINGS_FILES:
+            p = self.cfg.anylink_dir + "/" + n
+            if self.con.exists(p):
+                paths.append(p)
+        return paths
+
+    def manifest(self) -> Optional[dict]:
+        if not os.path.exists(self.manifest_path):
+            return None
+        with open(self.manifest_path, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def save_known_good(self, note: str = "") -> dict:
+        if self.session():
+            raise Refused("a modding session is open; end it before saving a new known-good state")
+        ini = self.con.read(self.cfg.pploader_ini).decode("latin-1")
+        tmp = self.dir + ".new"
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp)
+        files = {}
+        for i, p in enumerate(self.tracked_paths(ini)):
+            local = os.path.join(tmp, f"{i:02d}_" + split(p)[1])
+            self.con.download(p, local)
+            from .console import crc32_file
+            crc = crc32_file(local)
+            if self.con.crc(p) != crc:
+                raise RuntimeError(f"{p}: download doesn't match the console's CRC; not saved")
+            files[p] = {"size": os.path.getsize(local), "crc": f"{crc:08X}", "local": os.path.basename(local)}
+        man = {"saved": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note, "files": files}
+        with open(os.path.join(tmp, "manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(man, fh, indent=2)
+        if os.path.exists(self.dir):
+            old = self.dir + time.strftime(".%Y%m%d-%H%M%S")
+            os.replace(self.dir, old)
+        os.replace(tmp, self.dir)
+        return man
+
+    def compare(self) -> List[str]:
+        """differences between the console and the known-good state ([] = matches)"""
+        man = self.manifest()
+        if not man:
+            return ["no known-good state saved yet (run: x360lab known-good save)"]
+        diffs = []
+        for p, info in man["files"].items():
+            sz = self.con.size(p)
+            if sz is None:
+                diffs.append(f"{p}: missing")
+            elif sz != info["size"]:
+                diffs.append(f"{p}: size {sz}, known-good {info['size']}")
+            elif f"{self.con.crc(p):08X}" != info["crc"]:
+                diffs.append(f"{p}: content differs from known-good")
+        ini = self.con.read(self.cfg.pploader_ini).decode("latin-1")
+        for p in self.tracked_paths(ini):
+            if p not in man["files"] and p.lower() not in (k.lower() for k in man["files"]):
+                diffs.append(f"{p}: loaded or present now, not part of known-good")
+        return diffs
+
+    def restore(self, log=print) -> List[str]:
+        """put every known-good file back, then verify; returns remaining differences"""
+        man = self.manifest()
+        if not man:
+            raise Refused("no known-good state saved; nothing to restore to")
+        for p, info in man["files"].items():
+            sz = self.con.size(p)
+            if sz == info["size"] and f"{self.con.crc(p):08X}" == info["crc"]:
+                continue
+            check_write(self.cfg, p)
+            log(f"restoring {p}")
+            self.con.upload(os.path.join(self.dir, info["local"]), p, verify=True)
+        return self.compare()
+
+    def recovery_ini(self) -> bytes:
+        """pploader.ini text of the known-good state, for a recovery USB stick"""
+        man = self.manifest()
+        if not man:
+            raise Refused("no known-good state saved")
+        info = man["files"][self.cfg.pploader_ini]
+        with open(os.path.join(self.dir, info["local"]), "rb") as fh:
+            return fh.read()
+
+    # ---- sessions ----
+    def session(self) -> Optional[dict]:
+        if not os.path.exists(self.session_path):
+            return None
+        with open(self.session_path, encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def require_session(self, what: str):
+        if not self.session():
+            raise Refused(f"{what} changes the console's normal setup; start a session first "
+                          f"(x360lab session start) so it can be undone with session end")
+
+    def start_session(self, note: str, force: bool = False) -> dict:
+        if self.session():
+            raise Refused("a session is already open")
+        if not self.manifest():
+            raise Refused("save a known-good state first (x360lab known-good save) while the "
+                          "console is in a setup that plays fine")
+        diffs = self.compare()
+        if diffs and not force:
+            raise Refused("the console doesn't match known-good, so a session end couldn't promise "
+                          "the same setup back:\n  " + "\n  ".join(diffs) +
+                          "\nrun x360lab restore first, or pass --force")
+        s = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note}
+        with open(self.session_path, "w", encoding="utf-8") as fh:
+            json.dump(s, fh)
+        return s
+
+    def end_session(self, log=print) -> List[str]:
+        diffs = self.restore(log)
+        if not diffs and os.path.exists(self.session_path):
+            os.remove(self.session_path)
+        return diffs

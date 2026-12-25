@@ -1,0 +1,11 @@
+[project]
+name = "x360lab"
+version = "0.1.0"
+description = "Modding and testing toolkit for a PeerPressure Xbox 360"
+requires-python = ">=3.9"
+
+[project.optional-dependencies]
+disasm = ["capstone"]
+
+[project.scripts]
+x360lab = "x360lab.cli:main"

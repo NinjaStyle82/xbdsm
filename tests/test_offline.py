@@ -1,0 +1,137 @@
+"""Offline tests. Fixtures (the AnyLink builds) come from X360LAB_FIXTURES, if set."""
+import hashlib
+import os
+import struct
+import unittest
+
+from x360lab import asm, god
+from x360lab.config import Config
+from x360lab.safety import Refused, check_write, console_path, parse_pploader
+from x360lab.xex import Xex
+
+FIX = os.environ.get("X360LAB_FIXTURES", "")
+ORIG = os.path.join(FIX, "AnyLink360.xex")
+DEPLOYED = os.path.join(FIX, "AnyLink360_guitar_gh2t2.xex")
+have_fixtures = os.path.exists(ORIG) and os.path.exists(DEPLOYED)
+
+
+def read(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+class TestSafety(unittest.TestCase):
+    cfg = Config()
+
+    def ok(self, p):
+        check_write(self.cfg, p)
+
+    def no(self, p):
+        with self.assertRaises(Refused, msg=p):
+            check_write(self.cfg, p)
+
+    def test_allowed(self):
+        self.ok("/Hdd1/pploader.ini")
+        self.ok("/Hdd1/PeerPressure/AnyLink360.xex")
+        self.ok("/Hdd1/PeerPressure/openxbdm.xex")
+        self.ok("/Hdd1/PeerPressure/x360lab-backups/a/b.xex")
+        self.ok("/Hdd1/Apps/AnyLink 360/config.ini")
+        self.ok("/Hdd1/Games/415607F7/00007000/X")
+        self.ok("/Hdd1/Content/0000000000000000/415607F7/00007000/X")
+
+    def test_refused(self):
+        self.no("/Hdd1/Content/E00012345678ABCD/415607F7/00000001/save")   # a profile's saves
+        self.no("/Hdd1/Content/0000000000000000/FFFE07DF/x")                # system content
+        self.no("/Hdd1/Content/0000000000000000/notatitle")
+        self.no("/Hdd1/PeerPressure/Dashboard/Data/Databases/content.db")   # Aurora
+        self.no("/Hdd1/PeerPressure/System/anything")
+        self.no("/Hdd1/PeerPressure/pploader.xex.dll")
+        self.no("/Hdd1/Games")
+        self.no("/Hdd1/Games/../Content/E000/x")
+        self.no("/Flash/kernel.bin")
+        self.no("/Hdd1/Aurora/x")
+
+    def test_pploader_parse(self):
+        ini = parse_pploader("[Plugins]\r\nPlugin1 = Hdd:\\PeerPressure\\AnyLink360.xex\r\nPlugin2 = \r\n")
+        self.assertEqual(ini["Plugin1"], "Hdd:\\PeerPressure\\AnyLink360.xex")
+        self.assertEqual(console_path(self.cfg, ini["Plugin1"]), "/Hdd1/PeerPressure/AnyLink360.xex")
+        self.assertIsNone(console_path(self.cfg, "Usb:\\x.xex"))
+
+
+class TestAsm(unittest.TestCase):
+    def test_branches(self):
+        self.assertEqual(asm.branch(0x1000, 0x1010), struct.pack(">I", 0x48000010))
+        self.assertEqual(asm.branch(0x1010, 0x1000), struct.pack(">I", 0x4BFFFFF0))
+        a = asm.Asm(0x2000)
+        a.beq(0, "x")
+        a.emit(asm.NOP)
+        a.label("x")
+        self.assertEqual(a.link()[:4], struct.pack(">I", 0x41820008))
+        self.assertEqual(asm.li(10, 2), 0x39400002)
+        self.assertEqual(asm.cmplwi(6, 5, 14), 0x2B05000E)
+
+
+def make_god_part(nblocks, seed=b"x"):
+    data = [hashlib.sha256(seed + i.to_bytes(4, "big")).digest() * 128 for i in range(nblocks)]
+    blocks = []
+    sub_hashes = []
+    for s in range(0, nblocks, god.BLOCKS):
+        chunk = data[s:s + god.BLOCKS]
+        sht = b"".join(hashlib.sha1(b).digest() for b in chunk).ljust(god.BLK, b"\0")
+        sub_hashes.append(hashlib.sha1(sht).digest())
+        blocks.append(sht)
+        blocks.extend(chunk)
+    mht = b"".join(sub_hashes).ljust(god.BLK, b"\0")
+    return [mht] + blocks
+
+
+class TestGod(unittest.TestCase):
+    def check(self, part):
+        c = god.Checker("t")
+        c.part(0, iter(part))
+        return c.finish(b"hdr" + hashlib.sha1(part[0]).digest())
+
+    def test_intact(self):
+        self.assertTrue(self.check(make_god_part(300)).ok)
+
+    def test_flipped_byte(self):
+        p = make_god_part(300)
+        b = bytearray(p[5])
+        b[100] ^= 1
+        p[5] = bytes(b)
+        r = self.check(p)
+        self.assertFalse(r.ok)
+        self.assertIn("block 3", r.errors[0])
+
+    def test_truncated(self):
+        r = self.check(make_god_part(300)[:-10])
+        self.assertFalse(r.ok)
+
+
+@unittest.skipUnless(have_fixtures, "set X360LAB_FIXTURES to the folder with the AnyLink builds")
+class TestXex(unittest.TestCase):
+    def test_original_hashes(self):
+        self.assertEqual(Xex.load(ORIG).check_hashes(), (True, True))
+
+    def test_corruption_detected(self):
+        d = bytearray(read(ORIG))
+        _img, file_off, _n = Xex(bytes(d)).fmap[0]
+        d[file_off + 0x100] ^= 0xFF          # a byte of code, inside a stored block
+        self.assertFalse(Xex(bytes(d)).check_hashes()[0])
+
+    def test_patch_reproduces_deployed_build(self):
+        from x360lab.patches import anylink_guitar
+        x = Xex.load(ORIG)
+        anylink_guitar.apply(x)
+        out = x.build()
+        self.assertEqual(hashlib.sha1(out).hexdigest(),
+                         hashlib.sha1(read(DEPLOYED)).hexdigest())
+
+    def test_patch_refuses_patched_input(self):
+        from x360lab.patches import anylink_guitar
+        with self.assertRaises(ValueError):
+            anylink_guitar.apply(Xex.load(DEPLOYED))
+
+
+if __name__ == "__main__":
+    unittest.main()
