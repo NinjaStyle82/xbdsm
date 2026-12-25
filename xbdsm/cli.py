@@ -262,50 +262,95 @@ def cmd_plugins(a, con, s):
     print("pploader.ini updated and verified. Reboot the console to apply.")
 
 
+EXPORT_MODULES = {"xam": "xam.xex", "xboxkrnl": "xboxkrnl.exe", "kernel": "xboxkrnl.exe"}
+
+
+def _trace_exports(x, t, con, module, what):
+    """attach to the running game's import thunks for an export (ordinal or name)"""
+    from .hook import export_address
+    from .symbols import export_name, export_ordinal
+    try:
+        ordinal = int(what, 0)
+    except ValueError:
+        ordinal = export_ordinal(module, what)
+        if ordinal is None:
+            raise ValueError(f"{module} has no export named {what}")
+    name = (export_name(module, ordinal) or (f"{module.split('.')[0]}#{ordinal}",))[0]
+    target = export_address(x, module, ordinal, os.path.join(con.cfg.state_dir, "cache"))
+    thunks = t.find_thunks(target)
+    for th in thunks:
+        t.attach(th, name=name)
+    return thunks
+
+
 def cmd_trace(a, con):
     """log calls to functions without stopping anything (Frida-style tracepoints)"""
     import json as _json
     from . import trace
-    from .hook import export_address
+    from .symbols import Symbols, export_ordinal
     from .xbdm import Xbdm, XbdmError
     if not a.arg:
-        print("usage: remote trace ADDR[,ADDR...]  (0x82001234, default.xex+0x1234, xam:401)")
+        print("usage: remote trace WHAT[,WHAT...]  (a symbol name, 0x82001234, default.xex+0x1234,\n"
+              "       xam:401, xam:XamInputGetState, xboxkrnl:NtCreateFile)")
         return 2
-    with Xbdm(con.cfg.host) as x, trace.Tracer(x) as t:
-        for spec in a.arg.split(","):
-            spec = spec.strip()
+    with Xbdm(con.cfg.host) as x:
+        syms = None
+        if not a.no_symbols:
             try:
-                if spec.lower().startswith("xam:"):
-                    ordinal = int(spec[4:], 0)
-                    target = export_address(x, "xam.xex", ordinal, os.path.join(con.cfg.state_dir, "cache"))
-                    thunks = t.find_thunks(target)
-                    if not thunks:
-                        print(f"{spec}: the running game doesn't import it")
+                syms = Symbols.for_module(x)
+            except (XbdmError, OSError, ValueError) as e:
+                print(f"symbols: not loaded ({e})")
+        if syms is not None:
+            print(f"symbols: {syms.title_id} ({len(syms)} names, {os.path.basename(syms.path)})")
+        with trace.Tracer(x, symbols=syms, stack=a.stack) as t:
+            for spec in a.arg.split(","):
+                spec = spec.strip()
+                try:
+                    pre, _, rest = spec.partition(":")
+                    if rest and pre.lower() in EXPORT_MODULES:
+                        if not _trace_exports(x, t, con, EXPORT_MODULES[pre.lower()], rest):
+                            print(f"{spec}: the running game doesn't import it")
                         continue
-                    for th in thunks:
-                        t.attach(th, name=f"xam#{ordinal}")
-                else:
-                    t.attach(t.resolve(spec), name=spec)
-            except (trace.TraceError, XbdmError) as e:
-                print(f"{spec}: {e}")
-                return 1
-        for p in t.points.values():
-            print(f"tracing {p['name']} at {t.where(p['addr'])} (routine at {p['stub']:08X})")
-        print(f"ring at {t.block:08X}; Ctrl+C to stop (removes the tracepoints)")
-        start_tb = None
-        try:
-            for h in t.hits(seconds=a.seconds):
-                if a.json:
-                    print(_json.dumps(h), flush=True)
-                    continue
-                start_tb = h["tb"] if start_tb is None else start_tb
-                ms = ((h["tb"] - start_tb) & 0xFFFFFFFF) / 50000.0        # 50 MHz time base
-                args = " ".join(f"r{3 + i}={v:X}" for i, v in enumerate(h["args"][:a.args]))
-                print(f"{ms:10.1f} ms  {h['name']:<16} {args}  from {h['caller']}", flush=True)
-        except KeyboardInterrupt:
-            pass
-        print("\n" + ", ".join(f"{p['name']}: {p['hits']} calls" for p in t.points.values())
-              + (f"; {t.dropped} not read in time (ring full)" if t.dropped else ""))
+                    try:
+                        addr = t.resolve(spec)
+                    except trace.TraceError:
+                        # not a game symbol: maybe a kernel/xam export the game imports by name
+                        mod = next((m for m in ("xam.xex", "xboxkrnl.exe")
+                                    if export_ordinal(m, spec) is not None), None)
+                        if mod is None:
+                            raise
+                        if not _trace_exports(x, t, con, mod, spec):
+                            print(f"{spec}: the running game doesn't import it")
+                        continue
+                    t.attach(addr, name=spec)
+                except (trace.TraceError, XbdmError, ValueError) as e:
+                    print(f"{spec}: {e}")
+                    return 1
+            for p in t.points.values():
+                print(f"tracing {p['name']} at {trace.where(p['addr'], t.mods)} (routine at {p['stub']:08X})")
+            print(f"ring at {t.block:08X}; Ctrl+C to stop (removes the tracepoints)")
+            start_tb = None
+            stacks_shown = set()
+            try:
+                for h in t.hits(seconds=a.seconds):
+                    if a.json:
+                        print(_json.dumps(h), flush=True)
+                        continue
+                    start_tb = h["tb"] if start_tb is None else start_tb
+                    ms = ((h["tb"] - start_tb) & 0xFFFFFFFF) / 50000.0        # 50 MHz time base
+                    args = " ".join(f"r{3 + i}={v:X}" for i, v in enumerate(h["args"][:a.args]))
+                    print(f"{ms:10.1f} ms  {h['name']:<16} {args}  from {h['caller']}", flush=True)
+                    if a.stack and (h["id"], h["lr"]) not in stacks_shown:   # once per call site
+                        stacks_shown.add((h["id"], h["lr"]))
+                        frames = t.stack(h)
+                        print(f"{'':13}stack of {h['name']}:")
+                        print(f"{'':15}#0  {h['name']}")
+                        for i, ret in enumerate(frames, 1):
+                            print(f"{'':15}#{i:<2} {t.where(ret - 4):<40} {ret - 4:08X}", flush=True)
+            except KeyboardInterrupt:
+                pass
+            print("\n" + ", ".join(f"{p['name']}: {p['hits']} calls" for p in t.points.values())
+                  + (f"; {t.dropped} not read in time (ring full)" if t.dropped else ""))
     print("tracepoints removed")
     return 0
 
@@ -855,6 +900,11 @@ def main(argv=None):
     rm.add_argument("--port", type=int, default=None, help="gdb: TCP port (default 2159)")
     rm.add_argument("--once", action="store_true", help="gdb: exit after one GDB session")
     rm.add_argument("--args", type=int, default=4, help="trace: arguments to show (r3..)")
+    rm.add_argument("--stack", action="store_true",
+                    help="trace: show the call stack (once per call site), named from the symbol file; "
+                         "the routine copies up to 6 return addresses at the call")
+    rm.add_argument("--no-symbols", action="store_true",
+                    help="trace: don't use the game's symbol file (raw addresses only)")
     rm.add_argument("--virtual", action="store_true",
                     help="press: plug in a virtual controller instead of riding on a real one")
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")

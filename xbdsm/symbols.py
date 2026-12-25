@@ -592,11 +592,26 @@ class Symbols:
                 break
         else:
             return None
-        t = title or title_id(x)
+        ts = int(m["timestamp"], 0) if m.get("timestamp") else None
+        t = title or title_id(x) or cls.title_for_timestamp(ts, dirs)
         if not t:
             return None
-        ts = int(m["timestamp"], 0) if m.get("timestamp") else None
         return cls.for_title(t, timestamp=ts, base=int(m["base"], 0), dirs=dirs)
+
+    @staticmethod
+    def title_for_timestamp(timestamp: Optional[int], dirs: Optional[List[str]] = None) -> Optional[str]:
+        """the symbol file built from a module with this timestamp (GOD games: xbdm reports only
+        a package path, not the title ID, but the module timestamp is exact per build)"""
+        if not timestamp:
+            return None
+        for t in bundled_titles(dirs):
+            try:
+                ts = load_symbols(symbols_path(t, dirs)).get("module_timestamp")
+            except (OSError, ValueError):
+                continue
+            if ts and int(ts, 16) == timestamp:
+                return t
+        return None
 
     def lookup(self, addr: int) -> Optional[Tuple[Dict, int]]:
         """(entry, offset) of the named function containing addr: inside its size, or exactly

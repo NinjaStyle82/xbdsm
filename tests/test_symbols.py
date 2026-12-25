@@ -319,7 +319,12 @@ class TestLookup(unittest.TestCase):
             symbols.save_symbols(self.db(base=f"{BASE:08X}"), os.path.join(d, "415607F7.json"))
             s = symbols.Symbols.for_module(x, title="415607F7", dirs=[d])
             self.assertEqual(s.base, BASE)
-            self.assertIsNone(symbols.Symbols.for_module(x, dirs=[d]))   # no title from xbeinfo
+            # no title from xbeinfo (GOD games): the module timestamp picks the file
+            self.assertEqual(symbols.Symbols.for_module(x, dirs=[d]).title_id, "415607F7")
+            other = self.db(base=f"{BASE:08X}")
+            other["module_timestamp"] = "12345678"
+            symbols.save_symbols(other, os.path.join(d, "415607F7.json"))
+            self.assertIsNone(symbols.Symbols.for_module(x, dirs=[d]))   # no file for this build
             self.assertIsNone(symbols.Symbols.for_module(x, "other.xex", "415607F7", dirs=[d]))
 
     def test_export_ordinal(self):

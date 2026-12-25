@@ -159,6 +159,144 @@ class TraceTest(unittest.TestCase):
 
 
 @unittest.skipUnless(__import__("importlib").util.find_spec("capstone"), "capstone not installed")
+class SymbolNamesTest(unittest.TestCase):
+    """remote trace by name: symbols resolve to addresses, callers show as names"""
+
+    def setUp(self):
+        from xbdsm.symbols import Symbols
+        db = {"format": 1, "title_id": "FFFF0001", "module": "default.xex", "base": f"{GAME:08X}",
+              "functions": [{"address": f"{FUNC:08X}", "name": "UpdateInput", "source": "ai-guess",
+                             "confidence": "low", "size": 0x40}]}
+        self.x = FakeXbdm()
+        self.t = trace.Tracer(self.x, entries=8, symbols=Symbols(db))
+
+    def test_resolve(self):
+        self.assertEqual(self.t.resolve("UpdateInput"), FUNC)
+        self.assertEqual(self.t.resolve("updateinput"), FUNC)
+        self.assertEqual(self.t.resolve("UpdateInput+0x8"), FUNC + 8)
+        self.assertEqual(self.t.resolve("default.xex+0x12000"), FUNC)    # modules still work
+        self.assertEqual(self.t.resolve("0x%X" % FUNC), FUNC)
+        with self.assertRaises(trace.TraceError):
+            self.t.resolve("NoSuchFunction")
+
+    def test_where_prefers_names(self):
+        self.assertEqual(self.t.where(FUNC + 0x10), "UpdateInput+0x10")
+        self.assertEqual(self.t.where(FUNC + 0x100), trace.where(FUNC + 0x100, self.t.mods))
+
+    def test_stack_from_copied_frames(self):
+        x = self.x
+        r1, r2, bad = FUNC + 0x408, FUNC + 0x18, FUNC + 0x210     # r2 is inside UpdateInput
+        x.put(r1 - 4, struct.pack(">I", 0x48000101))               # bl
+        x.put(r2 - 4, struct.pack(">I", 0x4E800421))               # bctrl (task tables)
+        hit = {"lr": FUNC + 0x50, "frames": [r1, r2, bad]}         # bad: not after a call
+        self.assertEqual(self.t.stack(hit), [FUNC + 0x50, r1, r2])
+        self.assertEqual(self.t.where(r2 - 4), "UpdateInput+0x14")
+
+    def test_without_symbols(self):
+        t = trace.Tracer(self.x, entries=8)
+        with self.assertRaisesRegex(trace.TraceError, "no symbol file"):
+            t.resolve("UpdateInput")
+
+
+class MiniPPC:
+    """just enough of a PowerPC to run a tracepoint routine on FakeXbdm memory"""
+
+    def __init__(self, mem, regs, lr=0):
+        self.m, self.r, self.lr, self.cr0 = mem, dict(regs), lr, 0
+        for i in range(32):
+            self.r.setdefault(i, 0)
+
+    def rd(self, a, n):
+        return int.from_bytes(self.m.read_memory(a & 0xFFFFFFFF, n), "big")
+
+    def wr(self, a, v, n):
+        self.m.put(a & 0xFFFFFFFF, (v & ((1 << 8 * n) - 1)).to_bytes(n, "big"))
+
+    def cmp(self, a, b):
+        self.cr0 = 8 if a < b else 4 if a > b else 2
+
+    def run(self, pc, stop, limit=2000):
+        S = lambda v: v - 0x10000 if v & 0x8000 else v
+        for _ in range(limit):
+            if pc == stop:
+                return
+            w = self.rd(pc, 4)
+            op, rt, ra, rb, imm = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, w & 0xFFFF
+            base = self.r[ra] if ra else 0
+            npc = pc + 4
+            r = self.r
+            if op == 14: r[rt] = (base + S(imm)) & 0xFFFFFFFFFFFFFFFF
+            elif op == 15: r[rt] = (base + (S(imm) << 16)) & 0xFFFFFFFFFFFFFFFF
+            elif op == 24: r[ra] = r[rt] | imm
+            elif op == 28: r[ra] = r[rt] & imm; self.cmp(r[ra], 0)
+            elif op == 7: r[rt] = (r[ra] * S(imm)) & 0xFFFFFFFFFFFFFFFF
+            elif op == 10: self.cmp(r[ra] & 0xFFFFFFFF, imm)
+            elif op == 32: r[rt] = self.rd(base + S(imm), 4)
+            elif op == 36: self.wr(base + S(imm), r[rt], 4)
+            elif op == 58: r[rt] = self.rd(base + S(imm & 0xFFFC), 8)
+            elif op == 62: self.wr(base + S(imm & 0xFFFC), r[rt], 8)
+            elif op == 54: self.wr(base + S(imm), 0x3FF0000000000000, 8)       # stfd: f1 = 1.0
+            elif op == 18:
+                d = w & 0x3FFFFFC
+                npc = (pc + (d - 0x4000000 if d & 0x2000000 else d)) & 0xFFFFFFFF
+            elif op == 16:
+                bo, bi = rt, ra
+                bit = (self.cr0 >> (3 - bi)) & 1
+                if (bo == 12 and bit) or (bo == 4 and not bit):
+                    npc = pc + S(w & 0xFFFC)
+            elif op == 31:
+                xo = (w >> 1) & 0x3FF
+                if xo == 20: r[rt] = self.rd(base + r[rb], 4)                   # lwarx
+                elif xo == 150: self.wr(base + r[rb], r[rt], 4); self.cr0 = 2   # stwcx.
+                elif xo == 444: r[ra] = r[rt] | r[rb]                           # or / mr
+                elif xo & 0x1FF == 40: r[rt] = (r[rb] - r[ra]) & 0xFFFFFFFFFFFFFFFF  # subf
+                elif xo == 339 and ((w >> 16) & 31) == 8: r[rt] = self.lr       # mflr
+                elif xo == 371: r[rt] = 12345                                   # mftb
+                elif xo == 598: pass                                            # lwsync
+                else: raise AssertionError(f"unhandled {w:08X} at {pc:08X}")
+            else:
+                raise AssertionError(f"unhandled {w:08X} at {pc:08X}")
+            pc = npc
+        raise AssertionError("routine didn't finish")
+
+
+class StackRoutineTest(unittest.TestCase):
+    """the --stack routine, run instruction by instruction: copies the right return addresses,
+    stops at a bad chain, and leaves r3-r5 as they were"""
+
+    def setUp(self):
+        self.x = FakeXbdm()
+        self.t = trace.Tracer(self.x, entries=8, stack=True)
+        self.t.attach(FUNC, name="f")
+
+    def call(self, chain, r1):
+        for frame, nxt, ret in chain:
+            self.x.put(frame, struct.pack(">I", nxt))
+            if ret is not None:
+                self.x.put(nxt - 8, struct.pack(">I", ret))
+        cpu = MiniPPC(self.x, {1: r1, 3: 0x1111, 4: 0x2222, 5: 0x3333, 12: 0}, lr=FUNC + 0x900)
+        cpu.run(FUNC, FUNC + 4)
+        self.assertEqual((cpu.r[3], cpu.r[4], cpu.r[5]), (0x1111, 0x2222, 0x3333))
+        self.assertEqual(cpu.r[12], FUNC + 0x900)                  # displaced mflr r12 ran
+        return self.t.poll()[-1]
+
+    def test_copies_frames(self):
+        sp = 0x70000100
+        chain = [(sp + 0x100 * i, sp + 0x100 * (i + 1), 0x82050000 + i) for i in range(8)]
+        h = self.call(chain, sp)
+        self.assertEqual(h["frames"], [0x82050000 + i for i in range(trace.STACK)])
+        self.assertEqual(h["lr"], FUNC + 0x900)
+        self.assertEqual(h["args"][0], 0x1111)
+
+    def test_stops_at_a_bad_chain(self):
+        sp = 0x70000100
+        for bad in (0, sp - 0x10, sp + 0x20000, sp + 0x104):     # zero, down, too far, misaligned
+            with self.subTest(bad=hex(bad)):
+                chain = [(sp, sp + 0x100, 0x82050000), (sp + 0x100, bad, None)]
+                h = self.call(chain, sp)
+                self.assertEqual(h["frames"], [0x82050000])
+
+
 class StubDisasmTest(unittest.TestCase):
     def test_routine_disassembles(self):
         import capstone

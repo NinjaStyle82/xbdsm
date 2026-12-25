@@ -244,21 +244,43 @@ runs.
 ### Tracepoints (Frida-style)
 
 ```powershell
-python -m xbdsm remote trace default.xex+0x8BB17C --seconds 10    # GH3: a function by module+offset
+python -m xbdsm remote trace SioDevice_Update --stack --seconds 1  # by name, with the call stack
+python -m xbdsm remote trace default.xex+0x8BB17C --seconds 10    # a function by module+offset
 python -m xbdsm remote trace xam:401,0x82123450 --args 6          # several at once
-python -m xbdsm remote trace xam:401 --json > calls.jsonl
+python -m xbdsm remote trace xam:XamInputGetState --json > calls.jsonl
 ```
 
-Each call to a traced function logs its arguments (r3..r10 and f1), its caller as
-module+offset and the time, and the game never stops. `xam:ORDINAL` traces the running game's
-import thunks for that xam export, i.e. every call the game makes to it. From Python:
+Each call to a traced function logs its arguments (r3..r10 and f1), its caller and the time,
+and the game never stops. When the game has a symbol file (see [Symbol databases](#symbol-databases-for-ghidra)),
+functions can be named and callers show as names; otherwise they show as module+offset.
+`xam:ORDINAL`, `xam:NAME` and `xboxkrnl:NAME` trace the running game's import thunks for that
+export, i.e. every call the game makes to it (a bare export name works too).
+
+`--stack` adds the call stack, once per call site:
+
+```text
+   182.9 ms  XamInputGetState r3=0 r4=0 r5=7004B8A0 r6=2  from SioDevice_Update+0x74
+             stack of XamInputGetState:
+               #0  XamInputGetState
+               #1  SioDevice_Update+0x74                    82252F04
+               #2  SioManager_ProcessDevicesTask+0x44       8215299C
+               #3  default.xex+0x2C9188                     822C9188
+               ...
+```
+
+The routine copies up to six return addresses from the back chain at the moment of the call,
+so the stack is exact, not read later. It follows only a chain that moves up the stack by less
+than 64 KB per frame and stays aligned, and stops at a zero; frames that aren't a return right
+after a call (`bl`, `bctrl`) end the list. From Python:
 
 ```python
+from xbdsm.symbols import Symbols
 from xbdsm.trace import Tracer
-with Tracer(x) as t:                                  # x: an xbdm connection
-    t.attach(t.resolve("default.xex+0x8BB17C"), name="input")
+syms = Symbols.for_module(x)                          # x: an xbdm connection; None if no file
+with Tracer(x, symbols=syms, stack=True) as t:
+    t.attach(t.resolve("SioDevice_Update"), name="input")
     for hit in t.hits(seconds=5):
-        print(hit["name"], hex(hit["args"][0]), hit["caller"])
+        print(hit["name"], hex(hit["args"][0]), hit["caller"], [t.where(r - 4) for r in t.stack(hit)])
 ```
 
 How: the function's first instruction becomes a branch (one atomic 4-byte write) to a small
