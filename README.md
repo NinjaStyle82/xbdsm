@@ -48,12 +48,25 @@ Aurora's FTP server takes `SITE` commands, so these need nothing extra on the co
 - `launch GAME`, `aurora restart | rescan | info | md5 PATH`
 
 With xbdm loaded (PPLoader ships one: `plugins add /Hdd1/PeerPressure/xbdm.xex` in a session),
-`remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `peek ADDR:LEN`,
+`remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `quit` (game back to Aurora), `peek ADDR:LEN`,
 `screenshot [out.png]`, `raw CMD`. xbdm has no password: anyone on the LAN can use it, and the
 console must stay off Xbox Live while it's loaded.
 
 `session keep` makes the current setup the new known-good; `known-good list` and
 `known-good use NAME` switch back to an earlier one (then `restore` and `reboot`).
+
+## Testing a build
+
+```powershell
+python -m x360lab test build.xex --game "Guitar Hero III" --end
+```
+
+Checks the file, opens a session, deploys, reboots, and confirms AnyLink loaded, the boot log
+has no errors and the bytes the build changes are live in RAM. With `--game` it then launches
+the game, checks AnyLink saw it start, takes screenshots, checks the log and quits to Aurora.
+A failure restores the known-good setup and reboots; `--end` does that on a pass too (without
+it a passing build stays on for play-testing). Each run's logs, screenshots and report.json
+go to `~/.x360lab/runs/`.
 
 ## Other commands
 

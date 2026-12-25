@@ -130,7 +130,7 @@ class Console:
         self._fire("RESTART")
 
     def launch(self, path: str):
-        """path as Aurora takes it, e.g. Hdd1:\\Games\\X\\default.xex (FTP is gone while a game runs)"""
+        """FTP style, e.g. /Hdd1/Games/X/default.xex or a GOD header (FTP is gone while a game runs)"""
         self._fire("LAUNCH " + path)
 
     def md5(self, path: str) -> str:

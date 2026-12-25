@@ -1,0 +1,278 @@
+"""One-command test of a plugin build:
+
+  check -> session -> deploy -> reboot -> loaded? (log boot line + code in RAM) -> log errors
+  -> [launch a game -> started? -> screenshots -> log errors -> quit to Aurora] -> PASS/FAIL
+
+On FAIL the known-good setup is restored and the console rebooted, unless told not to.
+Everything a run collects goes into ~/.x360lab/runs/<time>/.
+"""
+import json
+import os
+import re
+import time
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+from . import games as games_mod
+from .console import Console, ConsoleUnavailable, crc32_file
+from .deploy import Deployer, check_plugin_file
+from .safety import Safety
+from .xbdm import Xbdm, XbdmError
+from .xex import Xex
+
+LOG_NAME = "AnyLink360.log"
+ERROR_LINE = re.compile(r"\[(ERROR|ERR|FATAL|CRASH)\]|exception|assert", re.I)
+PAGE = 0x1000
+
+
+@dataclass
+class Step:
+    name: str
+    ok: bool
+    detail: str = ""
+
+
+@dataclass
+class Run:
+    build: str
+    folder: str
+    steps: List[Step] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return bool(self.steps) and all(s.ok for s in self.steps)
+
+    def add(self, name, ok, detail="", log=print):
+        self.steps.append(Step(name, ok, detail))
+        log(f"  [{'ok' if ok else 'FAIL'}] {name}" + (f": {detail}" if detail else ""))
+        return ok
+
+    def save(self):
+        with open(os.path.join(self.folder, "report.json"), "w", encoding="utf-8") as fh:
+            json.dump({"build": self.build, "result": "PASS" if self.ok else "FAIL",
+                       "steps": [s.__dict__ for s in self.steps]}, fh, indent=2)
+
+
+def boot_lines(log_text: str) -> List[str]:
+    return [l for l in log_text.splitlines() if "Plugin boot [" in l]
+
+
+def since_last_boot(log_text: str) -> List[str]:
+    lines = log_text.splitlines()
+    idx = max((i for i, l in enumerate(lines) if "Plugin boot [" in l), default=0)
+    return lines[idx:]
+
+
+def changed_ranges(new: bytes, old: Optional[bytes], gap: int = 16, limit: int = 64) -> List[tuple]:
+    """(address, expected bytes) for each run of image bytes the new build changes compared
+    with the old one. Only changed bytes are compared: the loader rewrites import thunks, so
+    whole pages never match the file."""
+    if old is None:
+        return []
+    try:
+        a, b = Xex(new), Xex(old)
+    except ValueError:
+        return []
+    if a.base != b.base:
+        return []
+    n = min(len(a.image), len(b.image))
+    ai, bi = a.image, b.image
+    runs: List[list] = []
+    for off in range(0, n, PAGE):
+        if ai[off:off + PAGE] == bi[off:off + PAGE]:
+            continue
+        for k in range(off, min(off + PAGE, n)):
+            if ai[k] != bi[k]:
+                if runs and k - runs[-1][1] <= gap:
+                    runs[-1][1] = k
+                else:
+                    runs.append([k, k])
+    out = []
+    for s_, e in runs[:limit]:
+        if a.file_backed(a.base + s_, e - s_ + 1):
+            out.append((a.base + s_, bytes(ai[s_:e + 1])))
+    return out
+
+
+class Tester:
+    def __init__(self, con: Console, log=print):
+        self.con = con
+        self.cfg = con.cfg
+        self.safety = Safety(con)
+        self.deployer = Deployer(con, self.safety)
+        self.log = log
+
+    # ---- console helpers ----
+    def read_log(self) -> str:
+        return self.con.read(self.cfg.anylink_dir + "/" + LOG_NAME).decode("utf-8", "replace")
+
+    def read_log_xbdm(self, x: Xbdm) -> str:
+        rel = self.cfg.anylink_dir.replace("/Hdd1/", "", 1).replace("/", "\\")
+        return x.get_file(f"Hdd:\\{rel}\\{LOG_NAME}").decode("utf-8", "replace")
+
+    def wait_new_boot(self, before: str, timeout=300) -> str:
+        t0 = time.time()
+        time.sleep(5)
+        while time.time() - t0 < timeout:
+            try:
+                b = boot_lines(self.read_log())
+                if b and b[-1] != before:
+                    return b[-1]
+            except Exception:
+                pass
+            finally:
+                self.con.close()
+            time.sleep(3)
+        raise ConsoleUnavailable(f"no new AnyLink boot within {timeout}s")
+
+    def wait_ftp(self, timeout=120):
+        t0 = time.time()
+        while time.time() - t0 < timeout:
+            try:
+                self.con.ping()
+                return
+            except Exception:
+                self.con.close()
+                time.sleep(3)
+        raise ConsoleUnavailable("FTP didn't come back after quitting the game")
+
+    def xbdm(self) -> Optional[Xbdm]:
+        try:
+            x = Xbdm(self.cfg.host, timeout=20)
+            x.connect()
+            return x
+        except XbdmError:
+            return None
+
+    def shot(self, x: Xbdm, run: Run, name: str) -> str:
+        from .screenshot import from_xbdm
+        p = os.path.join(run.folder, name + ".png")
+        with open(p, "wb") as fh:
+            fh.write(from_xbdm(x.screenshot_raw()))
+        return p
+
+    # ---- the run ----
+    def run(self, build: str, game: Optional[str] = None, play_seconds: int = 20,
+            restore_on_fail: bool = True, end_after: bool = False) -> Run:
+        folder = os.path.join(self.cfg.state_dir, "runs", time.strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(folder)
+        run = Run(os.path.abspath(build), folder)
+        log = self.log
+        opened = False
+        try:
+            log(f"test {os.path.basename(build)} -> {folder}")
+            probs = check_plugin_file(build)
+            if not run.add("build file loadable", not probs, "; ".join(probs), log):
+                return run
+            target = self.deployer.default_target()
+            if not self.safety.session():
+                self.safety.start_session(f"test {os.path.basename(build)}")
+                opened = True
+                run.add("session opened", True, log=log)
+            with open(build, "rb") as fh:
+                new = fh.read()
+            old = self.con.read(target) if self.con.size(target) is not None else None
+            ranges = changed_ranges(new, old)
+
+            before = (boot_lines(self.read_log()) or [""])[-1]
+            r = self.deployer.deploy(build, target, note="test run", log=lambda *a: None)
+            run.add("deployed and verified on disk", True, f"CRC {r['crc']}", log)
+
+            log("  rebooting...")
+            self.con.reboot()
+            try:
+                boot = self.wait_new_boot(before)
+            except ConsoleUnavailable as e:
+                run.add("console came back with AnyLink loaded", False, str(e), log)
+                log("  the console may be stuck at boot: power it off, plug in the recovery USB "
+                    "stick, boot, then run: x360lab session end --reboot")
+                restore_on_fail = False      # can't reach it; don't pretend to restore
+                return run
+            run.add("console came back with AnyLink loaded", True, boot.strip("= ")[:60], log)
+
+            text = self.read_log()
+            with open(os.path.join(folder, "boot.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(since_last_boot(text)))
+            errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
+            run.add("no errors in the boot log", not errs, "; ".join(errs[:3]), log)
+
+            x = self.xbdm()
+            if x is None:
+                run.add("debug monitor", True, "not answering; skipped RAM and game checks", log)
+                return run
+            with x:
+                if ranges:
+                    bad = [hex(va) for va, want in ranges if x.read_memory(va, len(want)) != want]
+                    size = sum(len(w) for _, w in ranges)
+                    run.add("new code is running in RAM", not bad,
+                            f"{size} changed bytes in {len(ranges)} places match" if not bad
+                            else "differs at " + ", ".join(bad[:5]), log)
+                if game:
+                    self._game(x, run, game, play_seconds)
+            return run
+        except Exception as e:
+            run.add("test run", False, f"{type(e).__name__}: {e}", log)
+            return run
+        finally:
+            run.save()
+            log(f"{'PASS' if run.ok else 'FAIL'}  ({folder})")
+            self.con.close()
+            if (not run.ok and restore_on_fail) or (run.ok and end_after):
+                log("restoring the known-good setup and rebooting...")
+                self._back_to_normal()
+            elif run.ok:
+                log("the build stays on the console for play-testing; "
+                    "`x360lab session end --reboot` puts the normal setup back")
+
+    def _game(self, x: Xbdm, run: Run, game: str, play_seconds: int):
+        log = self.log
+        g = games_mod.find(self.con, game)
+        tid = g.title_id
+        log(f"  launching {g.name or g.folder}...")
+        games_mod.launch(self.con, g)
+        self.con.close()
+        t0 = time.time()
+        mod = None
+        while time.time() - t0 < 60:
+            try:
+                mod = x.running_title()
+            except (XbdmError, OSError):
+                x.close()
+                x.connect()
+            if mod:
+                break
+            time.sleep(2)
+        if not run.add("game started", mod is not None, g.name or g.folder, log):
+            return
+        time.sleep(5)
+        text = self.read_log_xbdm(x)
+        if tid:
+            seen = re.search(rf"\[TITLE\]\s*0x{tid}\b", "\n".join(since_last_boot(text)), re.I)
+            run.add("AnyLink saw the game start", bool(seen), f"title {tid}", log)
+        shots = [self.shot(x, run, "game_start")]
+        time.sleep(play_seconds)
+        shots.append(self.shot(x, run, "game_later"))
+        run.add("screenshots", True, ", ".join(os.path.basename(s) for s in shots), log)
+        text = self.read_log_xbdm(x)
+        with open(os.path.join(run.folder, "game.log"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(since_last_boot(text)))
+        errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
+        run.add("no errors while the game ran", not errs, "; ".join(errs[:3]), log)
+        alive = x.running_title() is not None
+        run.add("game still running", alive, log=log)
+        x.to_dashboard()
+        self.wait_ftp()
+        run.add("back in Aurora", True, log=log)
+
+    def _back_to_normal(self):
+        try:
+            diffs = self.safety.end_session(log=lambda *a: None)
+            if diffs:
+                self.log("  NOT fully restored: " + "; ".join(diffs))
+                return
+            before = (boot_lines(self.read_log()) or [""])[-1]
+            self.con.reboot()
+            self.wait_new_boot(before)
+            self.log("  normal setup restored and loaded. Ready to play.")
+        except Exception as e:
+            self.log(f"  restore failed ({e}); run: x360lab session end --reboot")

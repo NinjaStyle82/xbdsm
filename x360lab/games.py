@@ -102,3 +102,17 @@ def delete(con: Console, game: Game, typed_name: str, log=print) -> int:
     n = con.rmtree(game.folder)
     log(f"deleted {game.folder} ({want}), {n} files")
     return n
+
+
+def launch_path(con: Console, game: Game) -> str:
+    """the path Aurora's SITE LAUNCH takes: FTP style (/Hdd1/...)"""
+    if game.kind == "GOD":
+        from .god import find_header_remote
+        return find_header_remote(con, game.folder)
+    if game.kind == "extracted":
+        return game.folder + "/default.xex"
+    raise SystemExit(f"{game.folder} is {game.kind}; can't launch it")
+
+
+def launch(con: Console, game: Game):
+    con.launch(launch_path(con, game))

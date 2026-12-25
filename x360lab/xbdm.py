@@ -142,8 +142,9 @@ class Xbdm:
         """changes RAM only; a reboot undoes it"""
         return self.cmd(f"setmem addr=0x{addr:08X} data={data.hex()}")
 
-    def reboot(self, title: Optional[str] = None, directory: Optional[str] = None, cold: bool = False):
-        """reboot, or launch a title: title=r'hdd:\\Games\\X\\default.xex'"""
+    def magicboot(self, title: Optional[str] = None, directory: Optional[str] = None, cold: bool = False):
+        """with no title: quit the running game back to the dashboard (Aurora). On PeerPressure
+        this is not a full reboot: plugins stay loaded. Use Aurora's SITE REBOOT for that."""
         c = "magicboot"
         if title:
             c += f' title="{title}"'
@@ -154,7 +155,17 @@ class Xbdm:
         try:
             self.send(c)
         except (XbdmError, OSError):
-            pass       # the console often drops the connection as it reboots
+            pass       # the console often drops the connection as it switches
+
+    def to_dashboard(self):
+        self.magicboot()
+
+    def running_title(self) -> Optional[Dict[str, str]]:
+        """the game module, if a game (not Aurora) is running"""
+        for m in self.modules():
+            if m.get("name", "").lower() == "default.xex":
+                return m
+        return None
 
     def screenshot_raw(self) -> Dict:
         """the framebuffer as the console sends it (tiled); see screenshot.py to decode"""

@@ -270,9 +270,9 @@ def cmd_remote(a, con, s):
         elif a.action == "modules":
             for m in x.modules():
                 print(f"{m.get('base', '?'):>10}  {m.get('size', '?'):>9}  {m.get('name', '?')}")
-        elif a.action == "reboot":
-            x.reboot(cold=a.cold)
-            print("reboot sent")
+        elif a.action == "quit":
+            x.to_dashboard()
+            print("sent: quitting to Aurora (plugins stay loaded; use x360lab reboot to reload them)")
         elif a.action == "peek":
             addr, n = (int(v, 0) for v in a.arg.split(":"))
             data = x.read_memory(addr, n)
@@ -341,16 +341,16 @@ def cmd_aurora(a, con, s):
 
 def cmd_launch(a, con, s):
     g = games_mod.find(con, a.game)
-    if g.kind == "GOD":
-        hp = god.find_header_remote(con, g.folder)
-    elif g.kind == "extracted":
-        hp = g.folder + "/default.xex"
-    else:
-        raise SystemExit(f"{g.folder} is {g.kind}; can't launch it")
-    path = "Hdd1:" + hp[len("/Hdd1"):].replace("/", "\\")
-    print(f"launching {g.name or g.folder}: {path}")
-    con.launch(path)
-    print("sent. FTP is off while the game runs; quit back to Aurora to use the tool again.")
+    print(f"launching {g.name or g.folder}")
+    games_mod.launch(con, g)
+    print("sent. FTP is off while the game runs; `x360lab remote quit` goes back to Aurora.")
+
+
+def cmd_test(a, con, s):
+    from .testrun import Tester
+    r = Tester(con).run(a.build, game=a.game, play_seconds=a.seconds,
+                        restore_on_fail=not a.keep_on_fail, end_after=a.end)
+    return 0 if r.ok else 1
 
 
 def cmd_games(a, con, s):
@@ -435,6 +435,12 @@ def main(argv=None):
     g.add_argument("game", nargs="?", help="folder, title id or part of the name")
     g.add_argument("--confirm", help="the game's name, to delete without a prompt")
 
+    t = sub.add_parser("test", help="deploy a build, reboot, check it loaded, optionally run a game")
+    t.add_argument("build")
+    t.add_argument("--game", help="launch this game after boot (folder, title id or name)")
+    t.add_argument("--seconds", type=int, default=20, help="how long to let the game run")
+    t.add_argument("--end", action="store_true", help="restore the normal setup even on PASS")
+    t.add_argument("--keep-on-fail", action="store_true", help="leave a failing build on the console")
     rbt = sub.add_parser("reboot", help="reboot the console and wait until it's back in Aurora")
     rbt.add_argument("--no-wait", action="store_true")
     au = sub.add_parser("aurora", help="Aurora: restart / rescan / info / md5")
@@ -446,9 +452,8 @@ def main(argv=None):
     pg.add_argument("action", choices=["list", "add", "remove"])
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
-    rm.add_argument("action", choices=["ping", "modules", "reboot", "peek", "screenshot", "raw"])
+    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; raw: command")
-    rm.add_argument("--cold", action="store_true")
 
     a = p.parse_args(argv)
     if a.cmd == "plugins" and a.action != "list" and not a.path:
@@ -463,7 +468,7 @@ def main(argv=None):
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
-        "launch": cmd_launch, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "launch": cmd_launch, "test": cmd_test, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
     offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
     try:

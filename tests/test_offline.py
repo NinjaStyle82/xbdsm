@@ -127,6 +127,17 @@ class TestXex(unittest.TestCase):
         self.assertEqual(hashlib.sha1(out).hexdigest(),
                          hashlib.sha1(read(DEPLOYED)).hexdigest())
 
+    def test_changed_ranges(self):
+        from x360lab.patches import anylink_guitar
+        from x360lab.testrun import changed_ranges
+        x = Xex.load(ORIG)
+        anylink_guitar.apply(x, tilt_on=0x2C)
+        variant = x.build()
+        diff = changed_ranges(variant, read(DEPLOYED))
+        self.assertEqual(diff, [(0x91DFF78B, b"\x2c")])
+        sites = [va for va, _ in changed_ranges(read(DEPLOYED), read(ORIG))]
+        self.assertEqual(sites, [0x91D60C98, 0x91D60D40, 0x91DDF916, 0x91DDF9C6, 0x91DFF700])
+
     def test_patch_refuses_patched_input(self):
         from x360lab.patches import anylink_guitar
         with self.assertRaises(ValueError):
