@@ -118,6 +118,25 @@ every thread start and end (`V`). It keeps going across reboots and game changes
 code is 1 if any crash event arrived. `test --game` and `smoke` record it for each game
 (`<game>_events.log` in the run folder) and fail a game that raised one.
 
+## GDB
+
+```powershell
+python -m xbdsm remote gdb                      # during a session; 127.0.0.1:2159
+gdb-multiarch -ex "set endian big" -ex "target remote 127.0.0.1:2159"
+```
+
+A GDB remote-protocol server over the debug monitor. GDB gets the target description
+(`powerpc:common64`, big-endian), every thread named with its start as module+offset
+(`info threads`), registers, memory reads and writes, disassembly (`x/20i $pc`), and
+`monitor modules | threads | where ADDR`. From WSL, run it with `--bind <the PC's WSL address>`
+(Ubuntu: `sudo apt install gdb-multiarch`); `--bind 0.0.0.0` opens it to the whole LAN.
+
+It is read-only run control: the console keeps running and registers are a snapshot.
+Breakpoints, stepping and halting are refused. On a softmodded (retail kernel) console xbdm's
+breakpoints stop a thread where xbdm can't see or resume it, and `stop` without a registered
+debugger can't be undone; both froze the console in testing. A thread waiting in the kernel
+has only its saved registers (r1, r14-r31, cr, lr, pc); the rest show as unavailable.
+
 ## Hangs and crashes
 
 During `test --game` and `smoke`, the GPU fence is watched for the whole play time; a game

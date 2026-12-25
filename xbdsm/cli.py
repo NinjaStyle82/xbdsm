@@ -291,6 +291,16 @@ def cmd_remote(a, con, s):
     from .xbdm import Xbdm
     if a.action == "log":
         return cmd_log(a, con)
+    if a.action == "gdb":
+        from . import gdbstub
+        if a.bind not in ("127.0.0.1", "localhost"):
+            print(f"warning: listening on {a.bind}: anyone who can reach this PC can read and write "
+                  "the console's memory while it runs")
+        try:
+            gdbstub.serve(con.cfg.host, bind=a.bind, port=a.port or gdbstub.PORT, once=a.once)
+        except KeyboardInterrupt:
+            pass
+        return 0
     with Xbdm(con.cfg.host) as x:
         if a.action == "ping":
             print("debug monitor answers; console name:", x.name())
@@ -691,7 +701,7 @@ def main(argv=None):
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "log", "raw"])
+                                         "input-off", "fps", "log", "gdb", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
@@ -701,6 +711,10 @@ def main(argv=None):
     rm.add_argument("--level", choices=["verbose", "debug", "info", "error"], default="debug",
                     help="log: verbose adds thread starts and ends")
     rm.add_argument("--json", action="store_true", help="log: one JSON object per event")
+    rm.add_argument("--bind", default="127.0.0.1",
+                    help="gdb: address to listen on (default this PC only; WSL may need 0.0.0.0)")
+    rm.add_argument("--port", type=int, default=None, help="gdb: TCP port (default 2159)")
+    rm.add_argument("--once", action="store_true", help="gdb: exit after one GDB session")
     rm.add_argument("--virtual", action="store_true",
                     help="press: plug in a virtual controller instead of riding on a real one")
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")
