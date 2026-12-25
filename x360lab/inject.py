@@ -4,7 +4,7 @@ import time
 from typing import Iterable, Optional
 
 from .patches.anylink_inject import (BLOCK, MAGIC, OFF_BTN, OFF_BUDGET, OFF_HITS, OFF_LSTICK,
-                                     OFF_PACKET, OFF_RSTICK, OFF_USER)
+                                     OFF_PACKET, OFF_RSTICK, OFF_USER, VPD_MAGIC)
 from .xbdm import Xbdm, XbdmError
 
 BUTTONS = {
@@ -29,11 +29,14 @@ def mask(names: Iterable[str]) -> int:
 
 
 class Pad:
-    """Pad(xbdm).press('a') -- the game sees player `user` press A"""
+    """Pad(xbdm).press('a') -- the game sees player `user` press A.
+    Pad(xbdm, virtual=True): plugs in a controller of its own (no real one needed);
+    off() unplugs it."""
 
-    def __init__(self, x: Xbdm, user: int = 0):
+    def __init__(self, x: Xbdm, user: int = 0, virtual: bool = False):
         self.x = x
         self.user = user
+        self.magic = VPD_MAGIC if virtual else MAGIC
         self.packet = 1
         self.state = (0, 0, 0, 0, 0, 0, 0)    # buttons, lt, rt, lx, ly, rx, ry
 
@@ -54,7 +57,7 @@ class Pad:
         body = struct.pack(">IIIHBBhhhh", self.user, BUDGET, self.packet, b, lt, rt, lx, ly, rx, ry)
         # write everything after the magic first, then arm: a poll never sees half a state
         self.x.write_memory(BLOCK + OFF_USER, body)
-        self.x.write_memory(BLOCK, struct.pack(">I", MAGIC))
+        self.x.write_memory(BLOCK, struct.pack(">I", self.magic))
 
     def set(self, buttons: int = 0, lt: int = 0, rt: int = 0, lx: int = 0, ly: int = 0,
             rx: int = 0, ry: int = 0):
@@ -79,8 +82,12 @@ class Pad:
                 continue
             self.press(*s.split("+"), ms=ms, after_ms=gap_ms)
 
+    def plug_in(self):
+        """virtual pad: connect it, nothing held"""
+        self.set()
+
     def off(self):
-        """stop injecting: the game sees the real controllers again"""
+        """stop injecting (virtual pad: unplug it); the real controllers are untouched"""
         self.x.write_memory(BLOCK, struct.pack(">I", 0))
 
 

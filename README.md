@@ -81,7 +81,14 @@ python -m x360lab session end --reboot                 # normal setup back
 
 It hooks AnyLink's XamInputGetState hook (what games poll) and its kernel XInputdReadState
 hook (every controller read; XAM builds keystrokes from these, which Aurora and "press any
-button" screens use). The kernel path rides on a real controller, so one must be switched on.
+button" screens use). The kernel path rides on a real controller, so one must be switched on, unless you use
+`--virtual`: that plugs in a controller of its own (AnyLink's keyboard-and-mouse pad source,
+answered from the input block), on the next free player, and unplugs it afterwards. The real
+guitar is untouched in that mode.
+
+```powershell
+python -m x360lab remote press --virtual "green,wait:3000,green,down,down"
+```
 The input block switches itself off unless refreshed, so a dead script can't hold a button.
 Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
 

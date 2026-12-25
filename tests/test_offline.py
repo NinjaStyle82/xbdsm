@@ -157,6 +157,8 @@ class TestXex(unittest.TestCase):
         info = anylink_inject.apply(x)
         self.assertEqual(x.word(anylink_inject.HOOK), 0x4801F540)          # b 0x91DFF800
         self.assertEqual(info["kernel_hook"], "91DFF888")
+        for addr in (anylink_inject.KBM_ENABLED, anylink_inject.KBM_READY, anylink_inject.KBM_STATE):
+            self.assertEqual(x.word(addr) >> 26, 18, f"{addr:08X} not branched")  # b to the cave
         self.assertEqual(x.read(anylink_inject.BLOCK, 32), bytes(32))      # block starts off
         self.assertEqual(Xex(x.build()).check_hashes(), (True, True))
         with self.assertRaises(ValueError):                               # twice: refused

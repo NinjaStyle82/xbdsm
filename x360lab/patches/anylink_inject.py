@@ -20,13 +20,18 @@ The block (all big-endian, written by x360lab over xbdm):
   +48 mon_packet  its packet number
   +52 mon_ctx     its device context
 
+magic 'VPD1' = virtual pad: AnyLink's keyboard-and-mouse pad source reports enabled and ready,
+and its state comes from the block (buttons/sticks while budget lasts, neutral after). AnyLink
+binds it as a controller of its own; writing anything else to the magic unplugs it. Needs no
+real controller.
+
 magic 'MON1' = monitor only: real reads are copied to mon_* and passed on unchanged.
 With 'INJ1' they are copied too, then replaced.
 
 Never part of a normal setup: deploy it inside a test session only.
 """
 from ..asm import (MFLR_R0, MTLR_R0, Asm, addi, branch, cmplw, cmplwi, cmpwi, lhz, li, lis,
-                   lwz, oris_, ori, sth, stw, stwu)
+                   lwz, oris_, ori, stb, sth, stw, stwu)
 from ..xex import Xex
 
 NAME = "anylink-inject"
@@ -44,6 +49,13 @@ CAVE_END = 0x91DFFF00
 BLOCK = 0x91E78F80          # unused tail of .data's last page (.data ends 0x91E78F34)
 MAGIC = 0x494E4A31          # 'INJ1'
 MON_MAGIC = 0x4D4F4E31      # 'MON1'
+VPD_MAGIC = 0x56504431      # 'VPD1'
+KBM_ENABLED = 0x91D78CF8    # Kbm_IsEnabled():  lis r11,-0x6E1D ; lbz r10,0x1D38(r11) ...
+KBM_READY = 0x91D7A930      # Kbm_IsReady():    lis r11,-0x6E1D ; addi ...
+KBM_STATE = 0x91D7A898      # Kbm_GetPadState(HidPadState &out): mflr r12 ...
+LIS_R11 = 0x3D6091E3        # lis r11, -0x6E1D
+# HidPadState: u16 buttons, u32 raw@4, u8 LT@8, RT@9, s16 LX@10 LY@12 RX@14 RY@16,
+# u8 hat@18 (0xFF centred), battery@19 (0xFF none), valid@20; 24 bytes
 OFF_USER, OFF_BUDGET, OFF_PACKET, OFF_BTN, OFF_LSTICK, OFF_RSTICK, OFF_HITS = 4, 8, 12, 16, 20, 24, 28
 OFF_MON_READS, OFF_MON_PAD, OFF_MON_PACKET, OFF_MON_CTX = 32, 36, 48, 52
 BLOCK_SIZE = 64
@@ -119,6 +131,42 @@ def build_cave():
     a.label("korig")
     a.emit(HOOK_ORIG)                               # mflr r12, as at KHOOK
     a.b(KHOOK + 4)
+
+    # ---- virtual pad: keyboard-and-mouse source answers from the block
+    def vpd_check(fail):
+        a.la(11, BLOCK)
+        a.emit(lwz(12, 0, 11), lis(10, VPD_MAGIC >> 16), ori(10, 10, VPD_MAGIC & 0xFFFF),
+               cmplw(0, 12, 10))
+        a.bne(0, fail)
+
+    for name, addr in (("kbm_enabled", KBM_ENABLED), ("kbm_ready", KBM_READY)):
+        a.label(name)
+        vpd_check(name + "_orig")
+        a.emit(li(3, 1), 0x4E800020)                # true
+        a.label(name + "_orig")
+        a.emit(LIS_R11)
+        a.b(addr + 4)
+
+    a.label("kbm_state")
+    vpd_check("kbm_state_orig")
+    a.emit(li(12, 0))
+    for k in range(0, 24, 4):
+        a.emit(stw(12, k, 3))
+    a.emit(lwz(12, OFF_BUDGET, 11), cmplwi(0, 12, 0))
+    a.beq(0, "kbm_neutral")                         # budget spent: present, nothing held
+    a.emit(addi(12, 12, -1), stw(12, OFF_BUDGET, 11))
+    a.emit(lwz(12, OFF_HITS, 11), addi(12, 12, 1), stw(12, OFF_HITS, 11))
+    a.emit(lhz(12, OFF_BTN, 11), sth(12, 0, 3))
+    a.emit(lhz(12, OFF_BTN + 2, 11), sth(12, 8, 3))  # LT, RT
+    for k in range(4):                               # LX LY RX RY
+        a.emit(lhz(12, OFF_LSTICK + 2 * k, 11), sth(12, 10 + 2 * k, 3))
+    a.label("kbm_neutral")
+    a.emit(li(12, -1), sth(12, 18, 3))              # hat centred, no battery
+    a.emit(li(12, 1), stb(12, 20, 3))               # valid
+    a.emit(li(3, 1), 0x4E800020)
+    a.label("kbm_state_orig")
+    a.emit(HOOK_ORIG)                               # mflr r12, as at KBM_STATE
+    a.b(KBM_STATE + 4)
     return a.link(), a.labels
 
 
@@ -137,6 +185,12 @@ def apply(x: Xex) -> dict:
         raise ValueError(f"{KHOOK:08X} is {x.word(KHOOK):08X}, expected mflr r12")
     x.write(CAVE, code)
     x.write(HOOK, branch(HOOK, CAVE))
+    for addr, want in ((KBM_ENABLED, LIS_R11), (KBM_READY, LIS_R11), (KBM_STATE, HOOK_ORIG)):
+        if x.word(addr) != want:
+            raise ValueError(f"{addr:08X} is {x.word(addr):08X}, expected {want:08X}")
     x.write(KHOOK, branch(KHOOK, labels["kread"]))
+    x.write(KBM_ENABLED, branch(KBM_ENABLED, labels["kbm_enabled"]))
+    x.write(KBM_READY, branch(KBM_READY, labels["kbm_ready"]))
+    x.write(KBM_STATE, branch(KBM_STATE, labels["kbm_state"]))
     return {"cave": f"{CAVE:08X}", "cave_bytes": len(code), "block": f"{BLOCK:08X}",
             "kernel_hook": f"{labels['kread']:08X}"}
