@@ -82,3 +82,94 @@ class Pad:
     def off(self):
         """stop injecting: the game sees the real controllers again"""
         self.x.write_memory(BLOCK, struct.pack(">I", 0))
+
+
+# ---- monitor: what the real controller sends (MON1 mode of the inject build) ----
+from .patches.anylink_inject import (MON_MAGIC, OFF_MON_CTX, OFF_MON_PACKET, OFF_MON_PAD,
+                                     OFF_MON_READS)
+
+FRET_MASK = BUTTONS["a"] | BUTTONS["b"] | BUTTONS["x"] | BUTTONS["y"] | BUTTONS["lb"]
+
+
+class Reading:
+    def __init__(self, raw: bytes):
+        self.reads = struct.unpack(">I", raw[OFF_MON_READS:OFF_MON_READS + 4])[0]
+        (self.buttons, self.lt, self.rt, self.lx, self.ly, self.rx, self.ry) = struct.unpack(
+            ">HBBhhhh", raw[OFF_MON_PAD:OFF_MON_PAD + 12])
+        self.packet = struct.unpack(">I", raw[OFF_MON_PACKET:OFF_MON_PACKET + 4])[0]
+
+    def names(self) -> str:
+        n = [k for k, v in BUTTONS.items() if self.buttons & v]
+        return "+".join(n) or "none"
+
+    def __str__(self):
+        return (f"buttons {self.buttons:04X} ({self.names()}) LT {self.lt} RT {self.rt} "
+                f"LS {self.lx},{self.ly} RS {self.rx},{self.ry}")
+
+
+class Monitor:
+    def __init__(self, x: Xbdm):
+        self.x = x
+
+    def start(self):
+        self.x.write_memory(BLOCK, struct.pack(">I", MON_MAGIC))
+
+    def stop(self):
+        self.x.write_memory(BLOCK, struct.pack(">I", 0))
+
+    def read(self) -> Reading:
+        return Reading(self.x.read_memory(BLOCK, 64))
+
+
+def _fret(name):
+    bit = BUTTONS[FRETS[name]]
+    return (f"hold {name.upper()}", lambda r: r.buttons & FRET_MASK == bit,
+            f"only {FRETS[name].upper()} of the frets")
+
+
+GUITAR_STEPS = [
+    _fret("green"), _fret("red"), _fret("yellow"), _fret("blue"), _fret("orange"),
+    ("strum UP", lambda r: r.buttons & BUTTONS["up"] != 0, "d-pad up"),
+    ("strum DOWN", lambda r: r.buttons & BUTTONS["down"] != 0, "d-pad down"),
+    ("push the WHAMMY all the way", lambda r: r.rx > 20000, "right stick X near +32767"),
+    ("TILT the guitar up", lambda r: r.ry == 32767, "right stick Y = 32767"),
+    ("press START", lambda r: r.buttons & BUTTONS["start"] != 0, "Start"),
+    ("press SELECT / STAR POWER", lambda r: r.buttons & BUTTONS["back"] != 0, "Back"),
+]
+
+
+def guitar_check(x: Xbdm, timeout: float = 60, log=print) -> list:
+    """walks a person through every guitar control and checks what the console receives.
+    Watches the whole time, so a control done early or out of order still counts."""
+    mon = Monitor(x)
+    mon.start()
+    seen = {}
+    try:
+        t0 = time.time()
+        if mon.read().reads == 0:
+            log(">> turn the guitar on (press its Xbox button)")
+        while mon.read().reads == 0:
+            if time.time() - t0 > timeout:
+                raise RuntimeError("no controller reads: is the guitar on?")
+            time.sleep(0.2)
+        time.sleep(1)
+        log(f"at rest: {mon.read()}")
+        asked = None
+        last_change = time.time()
+        while len(seen) < len(GUITAR_STEPS) and time.time() - last_change < timeout:
+            r = mon.read()
+            for i, (prompt, ok, _) in enumerate(GUITAR_STEPS):
+                if i not in seen and ok(r):
+                    seen[i] = str(r)
+                    log(f"   ok  {prompt}: {r}")
+                    last_change = time.time()
+            nxt = next((i for i in range(len(GUITAR_STEPS)) if i not in seen), None)
+            if nxt is not None and nxt != asked:
+                log(f">> {GUITAR_STEPS[nxt][0]}")
+                asked = nxt
+            time.sleep(0.04)
+        last = mon.read()
+    finally:
+        mon.stop()
+    return [(p, i in seen, seen.get(i) or f"want {want}; last {last}")
+            for i, (p, _, want) in enumerate(GUITAR_STEPS)]

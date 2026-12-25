@@ -15,6 +15,13 @@ The block (all big-endian, written by x360lab over xbdm):
   +20 sThumbLX, sThumbLY
   +24 sThumbRX, sThumbRY
   +28 hits    polls answered from the block (the patch counts them)
+  +32 mon_reads   controller reads seen (monitor)
+  +36 mon_pad     the last real XINPUT_GAMEPAD read (12 bytes), before any injected state
+  +48 mon_packet  its packet number
+  +52 mon_ctx     its device context
+
+magic 'MON1' = monitor only: real reads are copied to mon_* and passed on unchanged.
+With 'INJ1' they are copied too, then replaced.
 
 Never part of a normal setup: deploy it inside a test session only.
 """
@@ -36,7 +43,10 @@ CAVE = 0x91DFF800           # zero padding after .text, after the guitar cave
 CAVE_END = 0x91DFFF00
 BLOCK = 0x91E78F80          # unused tail of .data's last page (.data ends 0x91E78F34)
 MAGIC = 0x494E4A31          # 'INJ1'
+MON_MAGIC = 0x4D4F4E31      # 'MON1'
 OFF_USER, OFF_BUDGET, OFF_PACKET, OFF_BTN, OFF_LSTICK, OFF_RSTICK, OFF_HITS = 4, 8, 12, 16, 20, 24, 28
+OFF_MON_READS, OFF_MON_PAD, OFF_MON_PACKET, OFF_MON_CTX = 32, 36, 48, 52
+BLOCK_SIZE = 64
 
 
 def build_cave():
@@ -66,12 +76,16 @@ def build_cave():
     a.emit(HOOK_ORIG)                               # the instruction the branch replaced
     a.b(HOOK + 4)
 
-    # ---- kernel read: run AnyLink's read, then put the block's state over a successful one
+    # ---- kernel read: run AnyLink's read, record it (monitor), put the block's state over it
     a.label("kread")
     a.la(11, BLOCK)
     a.emit(lwz(12, 0, 11), lis(10, MAGIC >> 16), ori(10, 10, MAGIC & 0xFFFF), cmplw(0, 12, 10))
-    a.bne(0, "korig")                               # not armed: straight through, no cost
-    a.emit(stwu(1, -0x60, 1), MFLR_R0, stw(0, 0x50, 1), stw(4, 0x54, 1), stw(5, 0x58, 1))
+    a.beq(0, "kframe")
+    a.emit(lis(10, MON_MAGIC >> 16), ori(10, 10, MON_MAGIC & 0xFFFF), cmplw(0, 12, 10))
+    a.bne(0, "korig")                               # neither: straight through, no cost
+    a.label("kframe")
+    a.emit(stwu(1, -0x60, 1), MFLR_R0, stw(0, 0x50, 1), stw(4, 0x54, 1), stw(5, 0x58, 1),
+           stw(3, 0x5C, 1))
     a.bl("korig")                                   # AnyLink's read (returns here)
     a.emit(lwz(4, 0x54, 1), lwz(5, 0x58, 1))
     a.emit(cmpwi(0, 3, 0))
@@ -79,6 +93,16 @@ def build_cave():
     a.emit(cmplwi(0, 5, 0))
     a.beq(0, "kdone")
     a.la(11, BLOCK)
+    # monitor: the real reading
+    a.emit(lwz(12, OFF_MON_READS, 11), addi(12, 12, 1), stw(12, OFF_MON_READS, 11))
+    for k in range(0, 12, 2):
+        a.emit(lhz(12, k, 5), sth(12, OFF_MON_PAD + k, 11))
+    a.emit(lwz(12, 0x5C, 1), stw(12, OFF_MON_CTX, 11))
+    a.emit(cmplwi(0, 4, 0))
+    a.beq(0, "kmon_done")
+    a.emit(lwz(12, 0, 4), stw(12, OFF_MON_PACKET, 11))
+    a.label("kmon_done")
+    # inject only when armed with INJ1
     a.emit(lwz(12, 0, 11), lis(10, MAGIC >> 16), ori(10, 10, MAGIC & 0xFFFF), cmplw(0, 12, 10))
     a.bne(0, "kdone")
     a.emit(lwz(12, OFF_BUDGET, 11), cmplwi(0, 12, 0))
@@ -107,7 +131,7 @@ def apply(x: Xex) -> dict:
         raise ValueError("input cave is not free")
     if not x.file_backed(CAVE, len(code)):
         raise ValueError("input cave lies in zero-fill")
-    if x.read(BLOCK, 32) != bytes(32):
+    if x.read(BLOCK, BLOCK_SIZE) != bytes(BLOCK_SIZE):
         raise ValueError("input block area is not free")
     if x.word(KHOOK) != HOOK_ORIG:
         raise ValueError(f"{KHOOK:08X} is {x.word(KHOOK):08X}, expected mflr r12")

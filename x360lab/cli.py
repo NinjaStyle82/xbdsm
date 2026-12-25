@@ -367,6 +367,20 @@ def cmd_test(a, con, s):
     return 0 if r.ok else 1
 
 
+def cmd_guitar_check(a, con, s):
+    from .inject import guitar_check, Pad
+    from .xbdm import Xbdm
+    with Xbdm(con.cfg.host, timeout=20) as x:
+        if not Pad(x).installed():
+            raise SystemExit("needs the anylink-inject test build running (in a session)")
+        res = guitar_check(x, timeout=a.timeout)
+    bad = [r for r in res if not r[1]]
+    print(f"\n{len(res) - len(bad)}/{len(res)} controls arrived as a Guitar Hero guitar should send them")
+    for r in bad:
+        print(f"  FAIL {r[0]}: {r[2]}")
+    return 1 if bad else 0
+
+
 def cmd_games(a, con, s):
     if a.action == "list":
         for g in games_mod.installed(con):
@@ -455,6 +469,8 @@ def main(argv=None):
     t.add_argument("--seconds", type=int, default=20, help="how long to let the game run")
     t.add_argument("--end", action="store_true", help="restore the normal setup even on PASS")
     t.add_argument("--keep-on-fail", action="store_true", help="leave a failing build on the console")
+    gc = sub.add_parser("guitar-check", help="walk through every guitar control and check what the console gets")
+    gc.add_argument("--timeout", type=float, default=60, help="seconds to wait for each control")
     rbt = sub.add_parser("reboot", help="reboot the console and wait until it's back in Aurora")
     rbt.add_argument("--no-wait", action="store_true")
     au = sub.add_parser("aurora", help="Aurora: restart / rescan / info / md5")
@@ -485,7 +501,7 @@ def main(argv=None):
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
-        "launch": cmd_launch, "test": cmd_test, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "launch": cmd_launch, "test": cmd_test, "guitar-check": cmd_guitar_check, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
     offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
     try:

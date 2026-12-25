@@ -85,6 +85,10 @@ button" screens use). The kernel path rides on a real controller, so one must be
 The input block switches itself off unless refreshed, so a dead script can't hold a button.
 Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
 
+`python -m x360lab guitar-check` (same test build) watches the real guitar's readings without
+changing them and prompts for each control: frets one at a time, strum, whammy, tilt, Start,
+Select. Controls count in any order; it reports which never arrived.
+
 ## Other commands
 
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
