@@ -24,7 +24,11 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 
 - FTP (and so most commands) answers only while the console is in Aurora; a running game turns
   it off. `remote quit` (xbdm, sessions only) goes back to Aurora.
-- `reboot` and `session ... --reboot` take about 65 s; the tool waits for AnyLink's boot line.
+- `reboot` and `session ... --reboot` take about 65 s; the tool waits for FTP to go down and
+  come back (`boot.py`), plus AnyLink's boot line when AnyLink is installed.
+- xbdsm is for any game and plugin; AnyLink is one setup. Keep features working without it
+  (AnyLink-specific checks only when its log or blocks are there).
+- Check results by looking: read the screenshots a run saves (`~/.xbdsm/runs/`), don't assume.
 - Long steps (reboots, test runs, guided checks) should run in the background.
 - Input: `remote press` needs the `anylink-inject` test build; `--virtual` plugs in a controller of
   its own, otherwise a real controller must be switched on. Check results with

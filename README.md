@@ -64,7 +64,8 @@ python -m xbdsm session end       # then reboot: normal setup again
 
 Aurora's FTP server takes `SITE` commands, so these need nothing extra on the console:
 
-- `reboot`: reboot and wait until AnyLink has loaded again (checked via its log's boot line)
+- `reboot`: reboot and wait until the console is back (FTP went down and answers again); with
+  AnyLink installed, also until its log shows a new boot
 - `deploy FILE --reboot`, `session end --reboot`: change, then reboot and confirm
 - `launch GAME`, `aurora restart | rescan | info | md5 PATH`
 
@@ -99,9 +100,9 @@ With whatever is deployed (the normal setup, or a test build after `test`): open
 and reboots if the debug monitor isn't loaded, then for each game launches it, checks it
 started and AnyLink saw it, measures the frame rate, takes two screenshots, checks the log and
 quits to Aurora. Then it restores the normal setup and reboots (`--stay` keeps the session).
-The numbers come from whatever screen the game is on after launch (often an intro video).
-Known gaps: Halo 3 draws in a format the screenshot decoder doesn't handle, and AnyLink's swap
-hook records no frames for it.
+The numbers come from whatever screen the game is on after launch (often an intro video or a
+loading screen). Nothing in it needs AnyLink: with AnyLink loaded it also checks AnyLink saw
+the game and its log stayed clean. Screenshots handle 8-bit and 10-bit (Halo 3) frame buffers.
 
 ## Controller input (test builds only)
 
@@ -141,8 +142,9 @@ Select. Controls count in any order; it reports which never arrived.
 python -m xbdsm remote fps 15          # during a session, while a game runs
 ```
 
-Two counters: the GPU's swap fence (works for any game, with or without AnyLink) and AnyLink's
-VdSwap hook (exact frame-to-frame times: median, p90, p99, max). Use it to compare builds or
+Two counters: the GPU's swap fence, found automatically for whichever game is running (works
+for any game, with or without AnyLink), and AnyLink's VdSwap hook when AnyLink is loaded (exact
+frame-to-frame times: median, p90, p99, max). Use it to compare builds or
 settings on the same scene; a song's scenes vary, so alternate A/B rounds.
 
 ## Box art

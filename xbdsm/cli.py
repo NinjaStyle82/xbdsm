@@ -321,36 +321,16 @@ def cmd_remote(a, con, s):
             print(x.cmd(a.arg))
 
 
-def last_boot_line(con) -> tuple:
-    """(last AnyLink boot header, log length); see testrun.new_boot"""
-    from .testrun import boot_state
-    return boot_state(con.read(con.cfg.anylink_dir + "/" + LOG_NAME).decode("utf-8", "replace"))
-
-
 def do_reboot(con, wait=True, timeout=300, log=print):
-    before = last_boot_line(con)
+    from .boot import plugin_log_state, wait_reboot
+    before = plugin_log_state(con)
     log("rebooting the console")
     t0 = time.time()
     con.reboot()
     if not wait:
         return
-    time.sleep(5)
-    while True:
-        try:
-            from .testrun import new_boot
-            now = last_boot_line(con)
-            if new_boot(before, now):
-                log(f"back in Aurora after {time.time() - t0:.0f}s; AnyLink loaded: "
-                    + now[0].strip("= "))
-                return
-        except (ConsoleUnavailable, ftplib.Error, OSError):
-            pass
-        finally:
-            con.close()
-        if time.time() - t0 > timeout:
-            raise ConsoleUnavailable(f"no new AnyLink boot after {timeout}s: the console may be "
-                                     "hung at boot (use the recovery USB stick) or AnyLink didn't load")
-        time.sleep(3)
+    secs, line = wait_reboot(con, before, t0, timeout)
+    log(f"back in Aurora after {secs:.0f}s" + (f"; AnyLink loaded: {line.strip('= ')}" if line else ""))
 
 
 def cmd_reboot(a, con, s):

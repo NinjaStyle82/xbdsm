@@ -134,12 +134,37 @@ def frame_times(x: Xbdm, seconds: float = 15) -> dict:
 
 
 # ---- frames from the GPU's swap fence: works without AnyLink ----
-# D3D asks the GPU to write an increasing fence value per presented frame. AnyLink's ring shows
-# where (0xFFC55008 in GH5 on 17559, +2 a frame); that address is the default here.
+# D3D asks the GPU to write an increasing fence value per presented frame (+2 a frame), at
+# offset 0x008 of a page in 0xFFC00000-0xFFCFFFFF; where depends on the game (GH5 0xFFC55008,
+# Halo 3 0xFFC4D008 on 17559). find_fence() looks for it.
 FENCE = 0xFFC55008
+FENCE_AREA = (0xFFC00000, 0x100000)
 
 
-def fence_fps(x: Xbdm, seconds: float = 15, addr: int = FENCE, per_frame: int = 2) -> dict:
+def find_fence(x: Xbdm, wait: float = 1.0) -> Optional[int]:
+    """the running game's swap fence: a word at page offset 0x008 that rises at 2x a frame rate
+    (10-65 fps). Two 1 MB reads (about 3 s). None if no game is presenting frames."""
+    lo, n = FENCE_AREA
+    a = x.read_memory(lo, n)
+    t0 = time.time()
+    time.sleep(wait)
+    b = x.read_memory(lo, n)
+    dt = time.time() - t0
+    best = None
+    for off in range(8, n, 0x1000):
+        va = struct.unpack(">I", a[off:off + 4])[0]
+        vb = struct.unpack(">I", b[off:off + 4])[0]
+        fps = ((vb - va) & 0xFFFFFFFF) / 2 / dt
+        if 10 <= fps <= 65 and (best is None or fps > best[1]):
+            best = (lo + off, fps)
+    return best[0] if best else None
+
+
+def fence_fps(x: Xbdm, seconds: float = 15, addr: Optional[int] = None, per_frame: int = 2) -> dict:
+    if addr is None:
+        addr = find_fence(x)
+        if addr is None:
+            return {"error": "no swap fence found (no game presenting frames?)"}
     samples = []
     t0 = time.time()
     while time.time() - t0 < seconds:

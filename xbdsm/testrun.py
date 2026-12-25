@@ -16,6 +16,7 @@ from typing import List, Optional
 from . import games as games_mod
 from .console import Console, ConsoleUnavailable, crc32_file
 from .deploy import Deployer, check_plugin_file
+from .boot import plugin_log_state
 from .safety import Safety
 from .xbdm import Xbdm, XbdmError
 from .xex import Xex
@@ -130,20 +131,17 @@ class Tester:
         rel = self.cfg.anylink_dir.replace("/Hdd1/", "", 1).replace("/", "\\")
         return x.get_file(f"Hdd:\\{rel}\\{LOG_NAME}").decode("utf-8", "replace")
 
-    def wait_new_boot(self, before: str, timeout=300) -> str:
-        t0 = time.time()
-        time.sleep(5)
-        while time.time() - t0 < timeout:
-            try:
-                now = boot_state(self.read_log())
-                if new_boot(before, now):
-                    return now[0]
-            except Exception:
-                pass
-            finally:
-                self.con.close()
-            time.sleep(3)
-        raise ConsoleUnavailable(f"no new AnyLink boot within {timeout}s")
+    def wait_new_boot(self, before, timeout=300, t0=None) -> str:
+        """after a reboot: back, and (if AnyLink is installed) AnyLink logged a new boot"""
+        from .boot import wait_reboot
+        return wait_reboot(self.con, before, t0 or time.time() - 2, timeout)[1] or "console back"
+
+    def _plugin_log(self, x: Xbdm) -> Optional[str]:
+        """AnyLink's log over xbdm, or None if there is none (another setup)"""
+        try:
+            return self.read_log_xbdm(x)
+        except (XbdmError, OSError):
+            return None
 
     def wait_ftp(self, timeout=120):
         t0 = time.time()
@@ -194,7 +192,7 @@ class Tester:
             old = self.con.read(target) if self.con.size(target) is not None else None
             ranges = changed_ranges(new, old)
 
-            before = boot_state(self.read_log())
+            before = plugin_log_state(self.con)
             r = self.deployer.deploy(build, target, note="test run", log=lambda *a: None)
             run.add("deployed and verified on disk", True, f"CRC {r['crc']}", log)
 
@@ -203,18 +201,20 @@ class Tester:
             try:
                 boot = self.wait_new_boot(before)
             except ConsoleUnavailable as e:
-                run.add("console came back with AnyLink loaded", False, str(e), log)
+                run.add("console came back", False, str(e), log)
                 log("  the console may be stuck at boot: power it off, plug in the recovery USB "
                     "stick, boot, then run: xbdsm session end --reboot")
                 restore_on_fail = False      # can't reach it; don't pretend to restore
                 return run
-            run.add("console came back with AnyLink loaded", True, boot.strip("= ")[:60], log)
+            run.add("console came back" + (" with AnyLink loaded" if before else ""), True,
+                    boot.strip("= ")[:60], log)
 
-            text = self.read_log()
-            with open(os.path.join(folder, "boot.log"), "w", encoding="utf-8") as fh:
-                fh.write("\n".join(since_last_boot(text)))
-            errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
-            run.add("no errors in the boot log", not errs, "; ".join(errs[:3]), log)
+            if before is not None:                   # a plugin log to check (AnyLink's)
+                text = self.read_log()
+                with open(os.path.join(folder, "boot.log"), "w", encoding="utf-8") as fh:
+                    fh.write("\n".join(since_last_boot(text)))
+                errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
+                run.add("no errors in the boot log", not errs, "; ".join(errs[:3]), log)
 
             x = self.xbdm()
             if x is None:
@@ -266,31 +266,39 @@ class Tester:
         if not run.add("game started", mod is not None, g.name or g.folder, log):
             return
         time.sleep(5)
-        text = self.read_log_xbdm(x)
-        if tid:
+        text = self._plugin_log(x)
+        if tid and text is not None:
             seen = re.search(rf"\[TITLE\]\s*0x{tid}\b", "\n".join(since_last_boot(text)), re.I)
             run.add("AnyLink saw the game start", bool(seen), f"title {tid}", log)
         shots = [self.shot(x, run, f"{tag}_start")]
         if fps:
             from . import perf
+            t_m = time.time()
+            facts, detail = {}, "not measured"
             try:
-                r = perf.frame_times(x, min(play_seconds, 10))
-                ok = "error" not in r
-                run.add("frame rate", True, f"{r['fps']} fps, frame p99 {r['frame_ms_p99']} ms "
-                        "(intros and videos run slower)" if ok else "not measured: " + r["error"], log)
-                run.facts.setdefault("fps", {})[g.name or g.folder] = r
+                r = perf.fence_fps(x, 8)                    # any game, any plugin setup
+                if "error" not in r:
+                    facts["fence"] = r
+                    detail = f"{r['fps']} fps (worst half second {r['worst_half_second']})"
+                ft = perf.frame_times(x, 5)                 # AnyLink's hook, when it's there
+                if "error" not in ft:
+                    facts["frame_times"] = ft
+                    detail += f", frame p99 {ft['frame_ms_p99']} ms"
             except Exception as e:
-                run.add("frame rate", True, f"not measured ({e})", log)
-            time.sleep(max(play_seconds - 10, 0))
+                detail = f"not measured ({e})"
+            run.add("frame rate", True, detail, log)
+            run.facts.setdefault("fps", {})[g.name or g.folder] = facts
+            time.sleep(max(play_seconds - (time.time() - t_m), 0))
         else:
             time.sleep(play_seconds)
         shots.append(self.shot(x, run, f"{tag}_later"))
         run.add("screenshots", True, ", ".join(os.path.basename(s) for s in shots), log)
-        text = self.read_log_xbdm(x)
-        with open(os.path.join(run.folder, f"{tag}.log"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(since_last_boot(text)))
-        errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
-        run.add("no errors while the game ran", not errs, "; ".join(errs[:3]), log)
+        text = self._plugin_log(x)
+        if text is not None:
+            with open(os.path.join(run.folder, f"{tag}.log"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(since_last_boot(text)))
+            errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
+            run.add("no errors while the game ran", not errs, "; ".join(errs[:3]), log)
         alive = x.running_title() is not None
         run.add("game still running", alive, log=log)
         x.to_dashboard()
@@ -315,7 +323,7 @@ class Tester:
                 if not self.safety.session():
                     self.safety.start_session("smoke test")
                     run.add("session opened", True, log=log)
-                before = boot_state(self.read_log())
+                before = plugin_log_state(self.con)
                 log("  rebooting to load the debug monitor...")
                 self.con.reboot()
                 self.wait_new_boot(before)
@@ -357,7 +365,7 @@ class Tester:
             if diffs:
                 self.log("  NOT fully restored: " + "; ".join(diffs))
                 return
-            before = boot_state(self.read_log())
+            before = plugin_log_state(self.con)
             self.con.reboot()
             self.wait_new_boot(before)
             self.log("  normal setup restored and loaded. Ready to play.")
