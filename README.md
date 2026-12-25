@@ -19,12 +19,15 @@ can't break the setup or touch saves while it works.
 ```powershell
 git clone https://github.com/NinjaStyle82/xbdsm
 cd xbdsm
+python -m pip install -e .[all]       # core: standard library only; extras for art/disassembly
+copy xbdsm.example.json xbdsm.json    # the console's address and Aurora FTP login
 python -m xbdsm status
 ```
 
-Put the console's address and Aurora FTP login in `xbdsm.json` (not committed; see
-`xbdsm/config.py`). Local state (known-good copies, every deployed build, pulled logs) lives
-in `~/.xbdsm`. FTP only answers while the console is in Aurora.
+**[docs/SETUP.md](docs/SETUP.md)** covers the whole setup it was tested on: console, softmod and
+dashboard versions, where files go, and how to rebuild the exact guitar build of AnyLink
+from its release (with checksums). Local state (known-good copies, every deployed build,
+pulled logs, save backups) lives in `~/.xbdsm`. FTP only answers while the console is in Aurora.
 
 ## Keeping the console playable
 
@@ -40,7 +43,8 @@ The console is also for playing, so modding never leaves it changed by accident:
 | No wrong game deleted | `games delete` needs the game's name typed, checked against Aurora's database |
 | Saves backed up before any change | `session start` copies every profile and game save (hard drive and built-in memory) to `~/.xbdsm/saves/`, read-only; `saves backup / list / diff` by hand |
 | No open debug port while playing | xbdm is loaded only during sessions: `session start` adds it (`--reboot` to load it now), `session keep` leaves it out of the known-good, `session end` removes it |
-| A way back if a plugin hangs boot | `recovery-usb E:\` writes the known-good pploader.ini to a USB stick; PPLoader reads USB before HDD |
+| A way back if a plugin hangs boot | `recovery-usb E:\` writes the known-good pploader.ini to a USB stick; PPLoader reads USB before HDD. With `recovery_usb` set, `known-good save` keeps the stick current and `status` checks it |
+| Low disk space noticed | `status` warns when the hard drive or built-in memory runs low |
 
 `status` says "Ready to play" when the console matches known-good.
 
@@ -140,15 +144,20 @@ then `http://assets.xboxunity.net/api/boxart/<CoverID>`.
 - `games list | verify <game> | delete <game>`: installed games with names; `verify` streams a
   GOD package and checks it against its own SHA-1 hash tree
 - `check file.xex`: would the console load it?
-- `patch --list`: named binary patches (`xbdsm/patches/`)
+- `patch --list`: named binary patches (`xbdsm/patches/`). They find their patch points by
+  code pattern (`xbdsm/sigs.py`), so they can follow the code into another AnyLink build, and
+  refuse when that code changed
 - `builds`: every build deployed, kept locally
 - `ls`, `pull`, `push`: FTP with CRC checks done on the console (XCRC)
 
 ## Tests
 
 ```powershell
-$env:XBDSM_FIXTURES = "<folder with AnyLink360.xex and AnyLink360_guitar_gh2t*.xex>"
 python -m unittest discover tests
 ```
+
+The AnyLink tests need AnyLink360 v5.3.0's `AnyLink360_PeerPressure.xex` saved as
+`~/.xbdsm/fixtures/AnyLink360.xex` (or in `$env:XBDSM_FIXTURES`); they build the patched
+variants from it. Without it they're skipped.
 
 `test_guards.py` runs the safety rules against an in-memory fake console.

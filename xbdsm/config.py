@@ -34,6 +34,8 @@ class Config:
     pploader_ini: str = "/Hdd1/pploader.ini"
     # loaded only during sessions; never part of the normal (known-good) setup. "" = none
     debug_plugin: str = "/Hdd1/PeerPressure/xbdm.xex"
+    # PC folder of the recovery USB stick (e.g. "F:\\"); kept in step with the known-good
+    recovery_usb: str = ""
     local_state: str = "~/.xbdsm"
 
     @property

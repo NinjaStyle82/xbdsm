@@ -33,6 +33,7 @@ Never part of a normal setup: deploy it inside a test session only.
 from ..asm import (MFLR_R0, MTLR_R0, Asm, addi, branch, cmplw, cmplwi, cmpwi, lhz, li, lis,
                    lwz, oris_, ori, stb, sth, stw, stwu)
 from ..xex import Xex
+from .anylink_sites import V530, sites
 
 NAME = "anylink-inject"
 DESCRIPTION = "test-only: controller input from xbdsm over xbdm (apply after anylink-guitar)"
@@ -61,10 +62,18 @@ OFF_MON_READS, OFF_MON_PAD, OFF_MON_PACKET, OFF_MON_CTX = 32, 36, 48, 52
 BLOCK_SIZE = 64
 
 
-def build_cave():
-    a = Asm(CAVE)
+POINTS = ("xinput_hook", "kread_hook", "kbm_enabled", "kbm_ready", "kbm_state")
+
+
+def build_cave(at=None, orig=None):
+    """at: patch points and free space (v5.3.0 if None); orig: the words the branches replace"""
+    at = at or dict(V530, inject_cave=CAVE, block=BLOCK)
+    orig = orig or {"xinput_hook": HOOK_ORIG, "kread_hook": HOOK_ORIG, "kbm_enabled": LIS_R11,
+                    "kbm_ready": LIS_R11, "kbm_state": HOOK_ORIG}
+    HOOK, KHOOK, BLOCK_ = at["xinput_hook"], at["kread_hook"], at["block"]
+    a = Asm(at["inject_cave"])
     # r3 = user, r4 = flags, r5 = XINPUT_STATE* (NULL: a connection query). r10-r12 are free.
-    a.la(11, BLOCK)
+    a.la(11, BLOCK_)
     a.emit(lwz(12, 0, 11), lis(10, MAGIC >> 16), ori(10, 10, MAGIC & 0xFFFF), cmplw(0, 12, 10))
     a.bne(0, "orig")
     a.emit(lwz(12, OFF_USER, 11), cmplw(0, 3, 12))
@@ -85,12 +94,12 @@ def build_cave():
     a.label("ok")
     a.emit(li(3, 0), 0x4E800020)                    # return ERROR_SUCCESS
     a.label("orig")
-    a.emit(HOOK_ORIG)                               # the instruction the branch replaced
+    a.emit(orig["xinput_hook"])                     # the instruction the branch replaced
     a.b(HOOK + 4)
 
     # ---- kernel read: run AnyLink's read, record it (monitor), put the block's state over it
     a.label("kread")
-    a.la(11, BLOCK)
+    a.la(11, BLOCK_)
     a.emit(lwz(12, 0, 11), lis(10, MAGIC >> 16), ori(10, 10, MAGIC & 0xFFFF), cmplw(0, 12, 10))
     a.beq(0, "kframe")
     a.emit(lis(10, MON_MAGIC >> 16), ori(10, 10, MON_MAGIC & 0xFFFF), cmplw(0, 12, 10))
@@ -104,7 +113,7 @@ def build_cave():
     a.bne(0, "kdone")                               # read failed: no controller there
     a.emit(cmplwi(0, 5, 0))
     a.beq(0, "kdone")
-    a.la(11, BLOCK)
+    a.la(11, BLOCK_)
     # monitor: the real reading
     a.emit(lwz(12, OFF_MON_READS, 11), addi(12, 12, 1), stw(12, OFF_MON_READS, 11))
     for k in range(0, 12, 2):
@@ -129,23 +138,23 @@ def build_cave():
     a.label("kdone")
     a.emit(lwz(0, 0x50, 1), MTLR_R0, addi(1, 1, 0x60), 0x4E800020)
     a.label("korig")
-    a.emit(HOOK_ORIG)                               # mflr r12, as at KHOOK
+    a.emit(orig["kread_hook"])                      # mflr r12, as at KHOOK
     a.b(KHOOK + 4)
 
     # ---- virtual pad: keyboard-and-mouse source answers from the block
     def vpd_check(fail):
-        a.la(11, BLOCK)
+        a.la(11, BLOCK_)
         a.emit(lwz(12, 0, 11), lis(10, VPD_MAGIC >> 16), ori(10, 10, VPD_MAGIC & 0xFFFF),
                cmplw(0, 12, 10))
         a.bne(0, fail)
 
-    for name, addr in (("kbm_enabled", KBM_ENABLED), ("kbm_ready", KBM_READY)):
+    for name in ("kbm_enabled", "kbm_ready"):
         a.label(name)
         vpd_check(name + "_orig")
         a.emit(li(3, 1), 0x4E800020)                # true
         a.label(name + "_orig")
-        a.emit(LIS_R11)
-        a.b(addr + 4)
+        a.emit(orig[name])                          # lis r11, ... as there
+        a.b(at[name] + 4)
 
     a.label("kbm_state")
     vpd_check("kbm_state_orig")
@@ -165,32 +174,34 @@ def build_cave():
     a.emit(li(12, 1), stb(12, 20, 3))               # valid
     a.emit(li(3, 1), 0x4E800020)
     a.label("kbm_state_orig")
-    a.emit(HOOK_ORIG)                               # mflr r12, as at KBM_STATE
-    a.b(KBM_STATE + 4)
+    a.emit(orig["kbm_state"])                       # mflr r12, as at kbm_state
+    a.b(at["kbm_state"] + 4)
     return a.link(), a.labels
 
 
 def apply(x: Xex) -> dict:
-    if x.word(HOOK) != HOOK_ORIG:
-        raise ValueError(f"{HOOK:08X} is {x.word(HOOK):08X}, expected mflr r12: not AnyLink360 "
-                         "v5.3.0, or already patched")
-    code, labels = build_cave()
-    if CAVE + len(code) > CAVE_END or x.read(CAVE, len(code)) != bytes(len(code)):
+    try:
+        at = sites(x, POINTS)
+    except ValueError as e:
+        raise ValueError(f"not an AnyLink360 build this patch knows: {e}")
+    orig = {n: x.word(at[n]) for n in POINTS}
+    for n, want in (("xinput_hook", 0x7D8802A6), ("kread_hook", 0x7D8802A6), ("kbm_state", 0x7D8802A6)):
+        if orig[n] != want:
+            raise ValueError(f"{at[n]:08X} ({n}) is {orig[n]:08X}, expected mflr r12: already patched?")
+    for n in ("kbm_enabled", "kbm_ready"):
+        if orig[n] >> 16 != 0x3D60:
+            raise ValueError(f"{at[n]:08X} ({n}) is {orig[n]:08X}, expected lis r11: already patched?")
+    code, labels = build_cave(at, orig)
+    cave, block = at["inject_cave"], at["block"]
+    if cave + len(code) > at["cave_end"] - 0x100 or x.read(cave, len(code)) != bytes(len(code)):
         raise ValueError("input cave is not free")
-    if not x.file_backed(CAVE, len(code)):
+    if not x.file_backed(cave, len(code)):
         raise ValueError("input cave lies in zero-fill")
-    if x.read(BLOCK, BLOCK_SIZE) != bytes(BLOCK_SIZE):
+    if block + BLOCK_SIZE > at["block_end"] or x.read(block, BLOCK_SIZE) != bytes(BLOCK_SIZE):
         raise ValueError("input block area is not free")
-    if x.word(KHOOK) != HOOK_ORIG:
-        raise ValueError(f"{KHOOK:08X} is {x.word(KHOOK):08X}, expected mflr r12")
-    x.write(CAVE, code)
-    x.write(HOOK, branch(HOOK, CAVE))
-    for addr, want in ((KBM_ENABLED, LIS_R11), (KBM_READY, LIS_R11), (KBM_STATE, HOOK_ORIG)):
-        if x.word(addr) != want:
-            raise ValueError(f"{addr:08X} is {x.word(addr):08X}, expected {want:08X}")
-    x.write(KHOOK, branch(KHOOK, labels["kread"]))
-    x.write(KBM_ENABLED, branch(KBM_ENABLED, labels["kbm_enabled"]))
-    x.write(KBM_READY, branch(KBM_READY, labels["kbm_ready"]))
-    x.write(KBM_STATE, branch(KBM_STATE, labels["kbm_state"]))
-    return {"cave": f"{CAVE:08X}", "cave_bytes": len(code), "block": f"{BLOCK:08X}",
+    x.write(cave, code)
+    for n, lbl in (("xinput_hook", None), ("kread_hook", "kread"), ("kbm_enabled", "kbm_enabled"),
+                   ("kbm_ready", "kbm_ready"), ("kbm_state", "kbm_state")):
+        x.write(at[n], branch(at[n], cave if lbl is None else labels[lbl]))
+    return {"cave": f"{cave:08X}", "cave_bytes": len(code), "block": f"{block:08X}",
             "kernel_hook": f"{labels['kread']:08X}"}

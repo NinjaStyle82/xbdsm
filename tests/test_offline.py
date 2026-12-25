@@ -1,4 +1,4 @@
-"""Offline tests. Fixtures (the AnyLink builds) come from XBDSM_FIXTURES, if set."""
+"""Offline tests. The AnyLink ones need the release file named in tests/fixtures.py."""
 import hashlib
 import os
 import struct
@@ -9,10 +9,7 @@ from xbdsm.config import Config
 from xbdsm.safety import Refused, check_write, console_path, parse_pploader
 from xbdsm.xex import Xex
 
-FIX = os.environ.get("XBDSM_FIXTURES", "")
-ORIG = os.path.join(FIX, "AnyLink360.xex")
-DEPLOYED = os.path.join(FIX, "AnyLink360_guitar_gh2t2.xex")
-have_fixtures = os.path.exists(ORIG) and os.path.exists(DEPLOYED)
+from fixtures import DEPLOYED, ORIG, have_fixtures
 
 
 def read(path):
@@ -108,7 +105,7 @@ class TestGod(unittest.TestCase):
         self.assertFalse(r.ok)
 
 
-@unittest.skipUnless(have_fixtures, "set XBDSM_FIXTURES to the folder with the AnyLink builds")
+@unittest.skipUnless(have_fixtures, "no AnyLink release file: see tests/fixtures.py")
 class TestXex(unittest.TestCase):
     def test_original_hashes(self):
         self.assertEqual(Xex.load(ORIG).check_hashes(), (True, True))
@@ -120,12 +117,16 @@ class TestXex(unittest.TestCase):
         self.assertFalse(Xex(bytes(d)).check_hashes()[0])
 
     def test_patch_reproduces_deployed_build(self):
+        """the build tested in Guitar Hero II and III (the docs' known-good AnyLink360.xex)"""
+        import zlib
         from xbdsm.patches import anylink_guitar
+        self.assertEqual(hashlib.sha256(read(ORIG)).hexdigest(),
+                         "c57176ae694e7b9d8cf397b82878998bc54ba87da38c7530a0c12a98c0fd629d")
         x = Xex.load(ORIG)
         anylink_guitar.apply(x)
-        out = x.build()
-        self.assertEqual(hashlib.sha1(out).hexdigest(),
-                         hashlib.sha1(read(DEPLOYED)).hexdigest())
+        self.assertEqual(hashlib.sha256(x.build()).hexdigest(),
+                         "75a827541177bfda62ea8ac879dee7233901d0895f6e8b79e018c6c99f68a70d")
+        self.assertEqual(f"{zlib.crc32(x.build()):08X}", "64A35B8E")
 
     def test_changed_ranges(self):
         from xbdsm.patches import anylink_guitar
@@ -149,6 +150,15 @@ class TestXex(unittest.TestCase):
         same = fresh + "[INFO] b\n" + fresh                                  # same header again
         self.assertTrue(new_boot(boot_state(fresh + "[INFO] b\n"), boot_state(same)))
 
+    def test_storage_warnings(self):
+        from xbdsm.console import parse_storage, storage_warnings
+        txt = ("211-Storage Space Information\n Hdd1:  29.3 GB / 926.5 GB [96.8% free]\n"
+               " OnBoardMU:  7.5 MB / 3.2 GB [99.8% free]\n System:  15.5 MB / 15.5 MB [0.0% free]\n211 END")
+        self.assertAlmostEqual(parse_storage(txt)["Hdd1"][1], 926.5e9)
+        self.assertEqual(storage_warnings(txt), [])                    # System full: ignored
+        self.assertEqual(len(storage_warnings(txt.replace("29.3 GB / 926.5", "920.0 GB / 926.5"))), 1)
+
+    def test_art_writes_allowlist(self):
         from xbdsm.safety import check_write, Refused
         cfg = Config(host="x")
         gd = "/Hdd1/PeerPressure/Dashboard/Data/GameData/"
@@ -173,6 +183,43 @@ class TestXex(unittest.TestCase):
         self.assertEqual(Xex(x.build()).check_hashes(), (True, True))
         with self.assertRaises(ValueError):                               # twice: refused
             anylink_inject.apply(x)
+
+    def test_patches_follow_moved_code(self):
+        """a build with code inserted before the patch points: found by pattern, same patch"""
+        from xbdsm.patches import anylink_guitar, anylink_inject
+        from xbdsm.patches.anylink_sites import SIGS, V530, sites
+        x = Xex.load(ORIG)
+        at, n = 0x91D50000, 0x40                    # insert 64 bytes here, drop 64 of padding
+        o, end = x.off(at), x.off(0x91DFF6C0)
+        x.image[o:end + n] = bytes(n) + x.image[o:end]
+        found = sites(x, SIGS)
+        for name, va in V530.items():
+            self.assertEqual(found[name], va + n, name)
+        info = anylink_guitar.apply(x)
+        self.assertEqual(len(info["moved_from_v5.3.0"]), len(anylink_guitar.POINTS))
+        self.assertEqual(x.word(V530["id_hook"] + n) >> 26, 18)       # b to the cave
+        anylink_inject.apply(x)
+        self.assertEqual(x.word(V530["xinput_hook"] + n) >> 26, 18)
+
+    def test_patch_refuses_changed_code(self):
+        from xbdsm.patches import anylink_guitar
+        x = Xex.load(ORIG)
+        x.set_word(0x91D60C98 - 8, 0x60000000)     # a nop where the pattern expects code
+        with self.assertRaisesRegex(ValueError, "matches 0 places"):
+            anylink_guitar.apply(x)
+
+    def test_find_block_from_cave(self):
+        from xbdsm import inject
+        from xbdsm.patches import anylink_inject
+        x = Xex.load(DEPLOYED)
+        anylink_inject.apply(x)
+
+        class Mem:                                 # xbdm stand-in reading the patched image
+            def read_memory(self, va, n):
+                return x.read(va, n)
+        self.assertEqual(inject.find_block(Mem()), anylink_inject.BLOCK)
+        self.assertIsNone(inject.find_block(type("M", (), {"read_memory": lambda s, va, n:
+                                                           Xex.load(DEPLOYED).read(va, n)})()))
 
     def test_patch_refuses_patched_input(self):
         from xbdsm.patches import anylink_guitar

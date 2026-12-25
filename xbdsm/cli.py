@@ -42,6 +42,12 @@ def _progress(prefix):
 
 def cmd_status(a, con, s):
     print("console:", con.ping().strip().splitlines()[0])
+    from .console import storage_warnings
+    try:
+        for w in storage_warnings(con.site("STORAGEINFO")):
+            print("storage: LOW SPACE", w)
+    except Exception:
+        pass                                    # older Aurora: no STORAGEINFO
     sess = s.session()
     print("session:", f"OPEN since {sess['started']} ({sess['note']})" if sess else "none")
     man = s.manifest()
@@ -56,6 +62,10 @@ def cmd_status(a, con, s):
         print("  -> xbdsm session end  (or xbdsm restore) puts the normal setup back")
         return 1
     print(f"known-good: matches (saved {man['saved']}). Ready to play.")
+    usb = s.usb_status()
+    if usb:
+        print(f"recovery USB stick ({con.cfg.recovery_usb}): {usb}"
+              + ("" if usb == "current" else "  -> xbdsm recovery-usb " + con.cfg.recovery_usb + " --overwrite"))
     return 0
 
 

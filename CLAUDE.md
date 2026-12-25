@@ -38,11 +38,13 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 - `xbdsm/cli.py` all commands; `safety.py` allowlist, known-good, sessions; `console.py` FTP;
   `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching; `patches/` the plugin patches;
   `inject.py` input; `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
-- Patches target AnyLink360 v5.3.0 at fixed addresses; `apply` refuses a file that doesn't
-  match, so a new AnyLink version needs the addresses found again.
-- Tests: `python -m unittest discover tests`. The patch and guard tests need AnyLink binaries
-  that aren't in the repo: point `XBDSM_FIXTURES` at a folder holding `AnyLink360.xex`,
-  `AnyLink360_guitar_gh2t.xex` and `AnyLink360_guitar_gh2t2.xex`; without it they're skipped.
+- Patches find their patch points by code pattern (`sigs.py`, `patches/anylink_sites.py`;
+  v5.3.0 addresses checked first). If a pattern matches 0 or 2+ places in a new AnyLink, that
+  code changed: look at it, update the patch and regenerate the patterns; never force it.
+- Tests: `python -m unittest discover tests`. The AnyLink tests need the v5.3.0 release's
+  `AnyLink360_PeerPressure.xex` as `AnyLink360.xex` in `XBDSM_FIXTURES` (default
+  `~/.xbdsm/fixtures`); `tests/fixtures.py` builds the rest. Without it they're skipped.
+- Keep `docs/SETUP.md` true: versions, paths and checksums others use to reproduce the setup.
 - Optional: `capstone` (disassembly), `pillow` + `numpy` (`aurora art`).
 
 ## Public repo

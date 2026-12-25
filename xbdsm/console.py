@@ -353,3 +353,31 @@ class Console:
             f.rmd(n)
         self._retry(op)
         return count
+
+
+UNITS = {"B": 1, "kB": 1e3, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12}
+
+
+def parse_storage(text: str) -> dict:
+    """Aurora's SITE STORAGEINFO -> {drive: (used_bytes, total_bytes)}"""
+    out = {}
+    for m in re.finditer(r"^\s*(\w+):\s*([\d.]+)\s*(\w+)\s*/\s*([\d.]+)\s*(\w+)", text, re.M):
+        used = float(m.group(2)) * UNITS.get(m.group(3), 1)
+        total = float(m.group(4)) * UNITS.get(m.group(5), 1)
+        out[m.group(1)] = (used, total)
+    return out
+
+
+def storage_warnings(text: str, drives=("Hdd1", "OnBoardMU"), min_free_pct=10.0,
+                     min_free_gb=10.0) -> list:
+    """low-space warnings for the drives games and saves live on"""
+    out = []
+    for d, (used, total) in parse_storage(text).items():
+        if d not in drives or not total:
+            continue
+        free = total - used
+        pct = free / total * 100
+        if pct < min_free_pct or (d == "Hdd1" and free < min_free_gb * 1e9):
+            out.append(f"{d}: only {free / 1e9:.1f} GB free ({pct:.0f}%)")
+    return out
+

@@ -1,0 +1,6 @@
+{
+  "host": "192.168.1.50",
+  "user": "<Aurora FTP user>",
+  "password": "<Aurora FTP password>",
+  "recovery_usb": ""
+}

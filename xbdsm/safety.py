@@ -146,6 +146,7 @@ class Safety:
             old = self._archive_name()
             os.replace(self.dir, old)
         os.replace(tmp, self.dir)
+        self.refresh_usb()
         return man
 
     def compare(self) -> List[str]:
@@ -181,6 +182,30 @@ class Safety:
             log(f"restoring {p}")
             self.con.upload(os.path.join(self.dir, info["local"]), p, verify=True)
         return self.compare()
+
+    def usb_status(self) -> Optional[str]:
+        """None if no stick is configured or present; else 'current' or 'outdated'"""
+        d = self.cfg.recovery_usb
+        if not d or not os.path.isdir(d) or not self.manifest():
+            return None
+        p = os.path.join(d, "pploader.ini")
+        if not os.path.exists(p):
+            return "outdated"
+        with open(p, "rb") as fh:
+            have = parse_pploader(fh.read().decode("latin-1"))
+        want = parse_pploader(self.recovery_ini().decode("latin-1"))
+        norm_ = lambda m: {k: v.lower() for k, v in m.items() if v}
+        return "current" if norm_(have) == norm_(want) else "outdated"
+
+    def refresh_usb(self) -> Optional[str]:
+        """write the known-good pploader.ini to the configured stick, if it's there"""
+        d = self.cfg.recovery_usb
+        if not d or not os.path.isdir(d):
+            return None
+        p = os.path.join(d, "pploader.ini")
+        with open(p, "wb") as fh:
+            fh.write(self.recovery_ini())
+        return p
 
     def recovery_ini(self) -> bytes:
         """pploader.ini text of the known-good state, for a recovery USB stick"""

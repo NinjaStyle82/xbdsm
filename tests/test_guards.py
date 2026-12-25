@@ -12,9 +12,7 @@ from xbdsm.console import Console
 from xbdsm.deploy import Deployer
 from xbdsm.safety import Refused, Safety
 
-FIX = os.environ.get("XBDSM_FIXTURES", "")
-GOOD = os.path.join(FIX, "AnyLink360_guitar_gh2t2.xex")
-OTHER = os.path.join(FIX, "AnyLink360_guitar_gh2t.xex")
+from fixtures import DEPLOYED as GOOD, OTHER
 
 
 class FakeFTP:
@@ -86,7 +84,7 @@ class FakeFTP:
 PPLOADER = b"[Plugins]\r\nPlugin1 = Hdd:\\PeerPressure\\AnyLink360.xex\r\nPlugin2 = \r\n"
 
 
-@unittest.skipUnless(os.path.exists(GOOD) and os.path.exists(OTHER), "set XBDSM_FIXTURES")
+@unittest.skipUnless(os.path.exists(GOOD) and os.path.exists(OTHER), "no AnyLink release file: see tests/fixtures.py")
 class TestGuards(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -157,6 +155,19 @@ class TestGuards(unittest.TestCase):
         self.assertIn("previous copy kept", lines[0])
         self.s.save_known_good("t")
         self.s.start_session("t")                               # not blocked
+
+    def test_known_good_refreshes_usb_stick(self):
+        stick = os.path.join(self.tmp.name, "usb")
+        os.makedirs(stick)
+        self.s.cfg.recovery_usb = stick
+        self.assertIsNone(self.s.usb_status())                 # no known-good yet
+        self.s.save_known_good("t")
+        with open(os.path.join(stick, "pploader.ini"), "rb") as fh:
+            self.assertEqual(fh.read(), PPLOADER)
+        self.assertEqual(self.s.usb_status(), "current")
+        with open(os.path.join(stick, "pploader.ini"), "wb") as fh:
+            fh.write(b"[Plugins]\r\nPlugin1 = Hdd:\\x.xex\r\n")
+        self.assertEqual(self.s.usb_status(), "outdated")
 
     def test_deploy_needs_session(self):
         with self.assertRaises(Refused):

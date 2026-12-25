@@ -7,6 +7,25 @@ from .patches.anylink_inject import (BLOCK, MAGIC, OFF_BTN, OFF_BUDGET, OFF_HITS
                                      OFF_PACKET, OFF_RSTICK, OFF_USER, VPD_MAGIC)
 from .xbdm import Xbdm, XbdmError
 
+TEXT_TAIL = (0x91DF0000, 0x10000)       # where AnyLink's .text ends: the caves live there
+
+
+def find_block(x: Xbdm) -> Optional[int]:
+    """the running test build's input block, read from its cave's first instructions
+    (lis r11 / addi r11 = block; lwz r12; lis r10,'IN' ; ori r10,'J1'), so a build whose
+    block moved still works. None if no anylink-inject build is running."""
+    lo, n = TEXT_TAIL
+    try:
+        w = struct.unpack(f">{n // 4}I", x.read_memory(lo, n))
+    except XbdmError:
+        return None
+    for i in range(3, len(w) - 1):
+        if w[i] == 0x3D40494E and w[i + 1] == 0x614A4A31 and w[i - 3] >> 16 == 0x3D60 \
+                and w[i - 2] >> 16 == 0x396B:
+            hi, low = w[i - 3] & 0xFFFF, w[i - 2] & 0xFFFF
+            return ((hi << 16) + (low - 0x10000 if low & 0x8000 else low)) & 0xFFFFFFFF
+    return None
+
 BUTTONS = {
     "up": 0x0001, "down": 0x0002, "left": 0x0004, "right": 0x0008,
     "start": 0x0010, "back": 0x0020, "ls": 0x0040, "rs": 0x0080,
@@ -39,25 +58,31 @@ class Pad:
         self.magic = VPD_MAGIC if virtual else MAGIC
         self.packet = 1
         self.state = (0, 0, 0, 0, 0, 0, 0)    # buttons, lt, rt, lx, ly, rx, ry
+        self._block = None
+
+    @property
+    def block(self) -> int:
+        if self._block is None:
+            self._block = find_block(self.x) or BLOCK
+        return self._block
 
     def installed(self) -> bool:
-        """is the anylink-inject build running? (its cave starts with lis r11 for the block)"""
-        try:
-            word = struct.unpack(">I", self.x.read_memory(0x91DE02C0, 4))[0]
-        except XbdmError:
-            return False
-        return word == 0x4801F540     # b 0x91DFF800 from 0x91DE02C0
+        """is the anylink-inject build running? (its cave is found in AnyLink's code)"""
+        b = find_block(self.x)
+        if b:
+            self._block = b
+        return b is not None
 
     def hits(self) -> int:
-        return struct.unpack(">I", self.x.read_memory(BLOCK + OFF_HITS, 4))[0]
+        return struct.unpack(">I", self.x.read_memory(self.block + OFF_HITS, 4))[0]
 
     def _write(self):
         b, lt, rt, lx, ly, rx, ry = self.state
         self.packet += 1
         body = struct.pack(">IIIHBBhhhh", self.user, BUDGET, self.packet, b, lt, rt, lx, ly, rx, ry)
         # write everything after the magic first, then arm: a poll never sees half a state
-        self.x.write_memory(BLOCK + OFF_USER, body)
-        self.x.write_memory(BLOCK, struct.pack(">I", self.magic))
+        self.x.write_memory(self.block + OFF_USER, body)
+        self.x.write_memory(self.block, struct.pack(">I", self.magic))
 
     def set(self, buttons: int = 0, lt: int = 0, rt: int = 0, lx: int = 0, ly: int = 0,
             rx: int = 0, ry: int = 0):
@@ -88,7 +113,7 @@ class Pad:
 
     def off(self):
         """stop injecting (virtual pad: unplug it); the real controllers are untouched"""
-        self.x.write_memory(BLOCK, struct.pack(">I", 0))
+        self.x.write_memory(self.block, struct.pack(">I", 0))
 
 
 # ---- monitor: what the real controller sends (MON1 mode of the inject build) ----
@@ -117,15 +142,16 @@ class Reading:
 class Monitor:
     def __init__(self, x: Xbdm):
         self.x = x
+        self.block = find_block(x) or BLOCK
 
     def start(self):
-        self.x.write_memory(BLOCK, struct.pack(">I", MON_MAGIC))
+        self.x.write_memory(self.block, struct.pack(">I", MON_MAGIC))
 
     def stop(self):
-        self.x.write_memory(BLOCK, struct.pack(">I", 0))
+        self.x.write_memory(self.block, struct.pack(">I", 0))
 
     def read(self) -> Reading:
-        return Reading(self.x.read_memory(BLOCK, 64))
+        return Reading(self.x.read_memory(self.block, 64))
 
 
 def _fret(name):

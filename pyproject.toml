@@ -1,11 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "xbdsm"
 version = "0.1.0"
-description = "Modding and testing toolkit for a PeerPressure Xbox 360"
+description = "Xbox Build, Debug & Safe Modding: test and mod a softmodded Xbox 360 over the LAN"
+readme = "README.md"
 requires-python = ">=3.9"
+dependencies = []                    # the core is standard library only
 
 [project.optional-dependencies]
-disasm = ["capstone"]
+disasm = ["capstone>=5"]
+art = ["pillow>=10", "numpy>=1.24"]
+all = ["capstone>=5", "pillow>=10", "numpy>=1.24"]
 
 [project.scripts]
 xbdsm = "xbdsm.cli:main"
+
+[tool.setuptools]
+packages = ["xbdsm", "xbdsm.patches"]
