@@ -89,6 +89,20 @@ A failure restores the known-good setup and reboots; `--end` does that on a pass
 it a passing build stays on for play-testing). Each run's logs, screenshots and report.json
 go to `~/.xbdsm/runs/`.
 
+## Smoke test: every game
+
+```powershell
+python -m xbdsm smoke                       # all installed games; or: smoke "Guitar Hero 5"
+```
+
+With whatever is deployed (the normal setup, or a test build after `test`): opens a session
+and reboots if the debug monitor isn't loaded, then for each game launches it, checks it
+started and AnyLink saw it, measures the frame rate, takes two screenshots, checks the log and
+quits to Aurora. Then it restores the normal setup and reboots (`--stay` keeps the session).
+The numbers come from whatever screen the game is on after launch (often an intro video).
+Known gaps: Halo 3 draws in a format the screenshot decoder doesn't handle, and AnyLink's swap
+hook records no frames for it.
+
 ## Controller input (test builds only)
 
 `anylink-inject` (apply after `anylink-guitar`) lets the tool press buttons:
@@ -112,6 +126,10 @@ python -m xbdsm remote press --virtual "green,wait:3000,green,down,down"
 ```
 The input block switches itself off unless refreshed, so a dead script can't hold a button.
 Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
+
+The guitar patch's settings (`patch --list`): `tilt_on` / `tilt_off` (tilt thresholds), and
+`whammy_min` / `whammy_max`, which stretch the guitar's whammy byte range over the full stick
+for guitars whose whammy doesn't reach 255 (the Riffmaster's tops out near 210).
 
 `python -m xbdsm guitar-check` (same test build) watches the real guitar's readings without
 changing them and prompts for each control: frets one at a time, strum, whammy, tilt, Start,

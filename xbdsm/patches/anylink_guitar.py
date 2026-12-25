@@ -3,11 +3,12 @@ Stratocaster) and report them as an Xbox 360 Guitar Hero guitar (XInput subtype 
 
 Mapping (tested in Guitar Hero II and III):
   buttons      report bytes 0-1 as is: frets on A/B/X/Y/LB, solo flag on LS, strum on d-pad
-  whammy       right stick X = byte 3 * 257 - 32768
+  whammy       right stick X = byte 3 * 257 - 32768; whammy_min/whammy_max stretch a smaller
+               byte range over the full stick (clamped), for guitars that don't reach 255
   tilt         right stick Y, a switch: on at byte 2 >= TILT_ON, off below TILT_OFF
   triggers     0 (a pickup value on LT made Guitar Hero II ignore the whammy)
 """
-from ..asm import (Asm, MFLR_R0, MTLR_R0, OR, addi, andi_, branch, cmplw, cmplwi, lbz, lhz, li,
+from ..asm import (Asm, MFLR_R0, MTLR_R0, OR, addi, andi_, branch, cmplw, cmplwi, cmpwi, lbz, lhz, li,
                    lwz, mr, mulli, rlwinm, slwi, sth, stb, stw, stwu)
 from ..xex import Xex
 from .anylink_sites import V530, sites
@@ -29,10 +30,10 @@ CAVE = 0x91DFF700           # v5.3.0: zero padding after .text (ends 0x91DFF6C0)
 HOOK_ID, HOOK_IN = V530["id_hook"], V530["in_hook"]
 SUBTYPE_PATCH = rlwinm(9, 9, 0, 0, 30)     # & ~1 instead: 7 -> 6, + 1 = 7 (GuitarAlternate)
 
-DEFAULTS = {"tilt_on": 0x30, "tilt_off": 0x18, "diag": False}
+DEFAULTS = {"tilt_on": 0x30, "tilt_off": 0x18, "diag": False, "whammy_min": 0, "whammy_max": 0xFF}
 
 
-def build_cave(tilt_on=0x30, tilt_off=0x18, diag=False, at=None):
+def build_cave(tilt_on=0x30, tilt_off=0x18, diag=False, at=None, whammy_min=0, whammy_max=0xFF):
     at = at or dict(V530, guitar_cave=CAVE)
     a = Asm(at["guitar_cave"])
     # identify tail: r11 = gc->gamepad (from the class list), r23 = gc
@@ -59,7 +60,19 @@ def build_cave(tilt_on=0x30, tilt_off=0x18, diag=False, at=None):
     a.emit(lbz(9, 0, 11), lbz(8, 1, 11), slwi(8, 8, 8), OR(9, 8, 9), sth(9, 0x1F0, 3))
     a.emit(li(9, 0), sth(9, 0x1F4, 3))           # LT
     a.emit(li(9, 0), sth(9, 0x1F6, 3), sth(9, 0x1F8, 3), sth(9, 0x1FA, 3))   # RT, left stick
-    a.emit(lbz(9, 3, 11), mulli(9, 9, 257), addi(9, 9, -32768), sth(9, 0x1FC, 3))  # whammy
+    if (whammy_min, whammy_max) == (0, 0xFF):
+        a.emit(lbz(9, 3, 11), mulli(9, 9, 257), addi(9, 9, -32768), sth(9, 0x1FC, 3))  # whammy
+    else:                                        # (byte - min) * k - 32768, clamped
+        a.emit(lbz(9, 3, 11), addi(9, 9, -whammy_min), cmpwi(0, 9, 0))
+        a.bge(0, "wh_pos")
+        a.emit(li(9, 0))
+        a.label("wh_pos")
+        a.emit(mulli(9, 9, 65535 // (whammy_max - whammy_min)), addi(9, 9, -32768),
+               cmpwi(0, 9, 0x7FFF))
+        a.ble(0, "wh_ok")
+        a.emit(li(9, 0x7FFF))
+        a.label("wh_ok")
+        a.emit(sth(9, 0x1FC, 3))
     # tilt with hysteresis: the previous RY says whether tilt is on
     a.emit(lbz(9, 2, 11), lhz(10, 0x1FE, 3), cmplwi(0, 10, 0))
     a.emit(li(10, tilt_on))
@@ -103,7 +116,7 @@ def build_cave(tilt_on=0x30, tilt_off=0x18, diag=False, at=None):
     return a.link(), a.labels
 
 
-def apply(x: Xex, tilt_on=0x30, tilt_off=0x18, diag=False) -> dict:
+def apply(x: Xex, tilt_on=0x30, tilt_off=0x18, diag=False, whammy_min=0, whammy_max=0xFF) -> dict:
     try:
         at = sites(x, POINTS)
     except ValueError as e:
@@ -114,7 +127,9 @@ def apply(x: Xex, tilt_on=0x30, tilt_off=0x18, diag=False) -> dict:
             raise ValueError(f"{at[n]:08X} ({n}) is {got:08X}, expected {w:08X}: already patched?")
     if not 0 < tilt_off <= tilt_on <= 0xFF:
         raise ValueError("need 0 < tilt_off <= tilt_on <= 255")
-    code, labels = build_cave(tilt_on, tilt_off, diag, at)
+    if not 0 <= whammy_min < whammy_max <= 0xFF or whammy_max - whammy_min < 0x40:
+        raise ValueError("need 0 <= whammy_min < whammy_max <= 255, at least 64 apart")
+    code, labels = build_cave(tilt_on, tilt_off, diag, at, whammy_min, whammy_max)
     cave = at["guitar_cave"]
     if cave + len(code) > at["cave_end"] or x.read(cave, len(code)) != bytes(len(code)):
         raise ValueError("code cave is not free")
@@ -127,4 +142,5 @@ def apply(x: Xex, tilt_on=0x30, tilt_off=0x18, diag=False) -> dict:
         x.set_word(at[n], SUBTYPE_PATCH)
     moved = {n: f"{at[n]:08X}" for n in POINTS if at[n] != V530[n]}
     return {"cave": f"{cave:08X}", "cave_bytes": len(code), "moved_from_v5.3.0": moved or "none",
-            "tilt_on": tilt_on, "tilt_off": tilt_off, "diag": diag}
+            "tilt_on": tilt_on, "tilt_off": tilt_off, "diag": diag,
+            "whammy": f"{whammy_min}..{whammy_max}"}

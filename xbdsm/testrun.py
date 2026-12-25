@@ -30,6 +30,7 @@ class Step:
     name: str
     ok: bool
     detail: str = ""
+    game: str = ""
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Run:
     build: str
     folder: str
     steps: List[Step] = field(default_factory=list)
+    facts: dict = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -50,7 +52,7 @@ class Run:
     def save(self):
         with open(os.path.join(self.folder, "report.json"), "w", encoding="utf-8") as fh:
             json.dump({"build": self.build, "result": "PASS" if self.ok else "FAIL",
-                       "steps": [s.__dict__ for s in self.steps]}, fh, indent=2)
+                       "steps": [s.__dict__ for s in self.steps], **self.facts}, fh, indent=2)
 
 
 def is_boot_header(line: str) -> bool:
@@ -242,9 +244,10 @@ class Tester:
                 log("the build stays on the console for play-testing; "
                     "`xbdsm session end --reboot` puts the normal setup back")
 
-    def _game(self, x: Xbdm, run: Run, game: str, play_seconds: int):
+    def _game(self, x: Xbdm, run: Run, game: str, play_seconds: int, tag: str = "game",
+              fps: bool = False):
         log = self.log
-        g = games_mod.find(self.con, game)
+        g = game if isinstance(game, games_mod.Game) else games_mod.find(self.con, game)
         tid = g.title_id
         log(f"  launching {g.name or g.folder}...")
         games_mod.launch(self.con, g)
@@ -267,12 +270,24 @@ class Tester:
         if tid:
             seen = re.search(rf"\[TITLE\]\s*0x{tid}\b", "\n".join(since_last_boot(text)), re.I)
             run.add("AnyLink saw the game start", bool(seen), f"title {tid}", log)
-        shots = [self.shot(x, run, "game_start")]
-        time.sleep(play_seconds)
-        shots.append(self.shot(x, run, "game_later"))
+        shots = [self.shot(x, run, f"{tag}_start")]
+        if fps:
+            from . import perf
+            try:
+                r = perf.frame_times(x, min(play_seconds, 10))
+                ok = "error" not in r
+                run.add("frame rate", True, f"{r['fps']} fps, frame p99 {r['frame_ms_p99']} ms "
+                        "(intros and videos run slower)" if ok else "not measured: " + r["error"], log)
+                run.facts.setdefault("fps", {})[g.name or g.folder] = r
+            except Exception as e:
+                run.add("frame rate", True, f"not measured ({e})", log)
+            time.sleep(max(play_seconds - 10, 0))
+        else:
+            time.sleep(play_seconds)
+        shots.append(self.shot(x, run, f"{tag}_later"))
         run.add("screenshots", True, ", ".join(os.path.basename(s) for s in shots), log)
         text = self.read_log_xbdm(x)
-        with open(os.path.join(run.folder, "game.log"), "w", encoding="utf-8") as fh:
+        with open(os.path.join(run.folder, f"{tag}.log"), "w", encoding="utf-8") as fh:
             fh.write("\n".join(since_last_boot(text)))
         errs = [l for l in since_last_boot(text) if ERROR_LINE.search(l)]
         run.add("no errors while the game ran", not errs, "; ".join(errs[:3]), log)
@@ -281,6 +296,60 @@ class Tester:
         x.to_dashboard()
         self.wait_ftp()
         run.add("back in Aurora", True, log=log)
+
+    def smoke(self, names: Optional[List[str]] = None, play_seconds: int = 20,
+              end_after: bool = True) -> Run:
+        """every installed game (or the named ones) with whatever is deployed: launch, started?,
+        AnyLink saw it, screenshots, frame rate, log errors, back to Aurora"""
+        folder = os.path.join(self.cfg.state_dir, "runs", time.strftime("%Y%m%d-%H%M%S") + "-smoke")
+        os.makedirs(folder)
+        run = Run("smoke", folder)
+        log = self.log
+        try:
+            gl = games_mod.installed(self.con)
+            if names:
+                gl = [games_mod.find(self.con, n) for n in names]
+            log(f"smoke test of {len(gl)} games -> {folder}")
+            x = self.xbdm()
+            if x is None:
+                if not self.safety.session():
+                    self.safety.start_session("smoke test")
+                    run.add("session opened", True, log=log)
+                before = boot_state(self.read_log())
+                log("  rebooting to load the debug monitor...")
+                self.con.reboot()
+                self.wait_new_boot(before)
+                self.con.close()
+                x = self.xbdm()
+                if not run.add("debug monitor", x is not None, log=log):
+                    return run
+            with x:
+                for i, g in enumerate(gl):
+                    log(f"[{g.name or g.folder}]")
+                    tag = re.sub(r"[^A-Za-z0-9]+", "_", g.name or g.folder).strip("_")
+                    n0 = len(run.steps)
+                    try:
+                        self._game(x, run, g, play_seconds, tag=tag, fps=True)
+                    except Exception as e:
+                        run.add("game run", False, f"{type(e).__name__}: {e}", log)
+                    for st in run.steps[n0:]:
+                        st.game = g.name or g.folder
+                    if x.running_title() is not None:      # left in a game: get back to Aurora
+                        x.to_dashboard()
+                        self.wait_ftp()
+            return run
+        except Exception as e:
+            run.add("smoke test", False, f"{type(e).__name__}: {e}", log)
+            return run
+        finally:
+            run.save()
+            failed = sorted({st.game or "setup" for st in run.steps if not st.ok})
+            log(f"{'PASS' if run.ok else 'FAIL'}" + (f" ({', '.join(failed)})" if failed else "")
+                + f"  ({folder})")
+            self.con.close()
+            if end_after and self.safety.session():
+                log("restoring the known-good setup and rebooting...")
+                self._back_to_normal()
 
     def _back_to_normal(self):
         try:

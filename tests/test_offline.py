@@ -201,6 +201,16 @@ class TestXex(unittest.TestCase):
         anylink_inject.apply(x)
         self.assertEqual(x.word(V530["xinput_hook"] + n) >> 26, 18)
 
+    def test_whammy_range(self):
+        from xbdsm.patches import anylink_guitar
+        x = Xex.load(ORIG)
+        info = anylink_guitar.apply(x, whammy_max=210)
+        self.assertEqual(info["whammy"], "0..210")
+        self.assertLess(info["cave_bytes"], 0x100)          # leaves room for anylink-inject
+        for bad in ({"whammy_max": 0x20}, {"whammy_min": 200, "whammy_max": 100}):
+            with self.assertRaises(ValueError):
+                anylink_guitar.apply(Xex.load(ORIG), **bad)
+
     def test_patch_refuses_changed_code(self):
         from xbdsm.patches import anylink_guitar
         x = Xex.load(ORIG)

@@ -414,6 +414,12 @@ def cmd_launch(a, con, s):
     print("sent. FTP is off while the game runs; `xbdsm remote quit` goes back to Aurora.")
 
 
+def cmd_smoke(a, con, s):
+    from .testrun import Tester
+    run = Tester(con).smoke(a.games or None, a.seconds, end_after=not a.stay)
+    return 0 if run.ok else 1
+
+
 def cmd_test(a, con, s):
     from .testrun import Tester
     r = Tester(con).run(a.build, game=a.game, play_seconds=a.seconds,
@@ -517,6 +523,11 @@ def main(argv=None):
     g.add_argument("game", nargs="?", help="folder, title id or part of the name")
     g.add_argument("--confirm", help="the game's name, to delete without a prompt")
 
+    t = sub.add_parser("smoke", help="launch every installed game (or the named ones): started, "
+                       "screenshots, frame rate, log errors; then the normal setup back")
+    t.add_argument("games", nargs="*", help="names (default: all installed)")
+    t.add_argument("--seconds", type=int, default=20, help="per game, after it starts")
+    t.add_argument("--stay", action="store_true", help="keep the session open afterwards")
     t = sub.add_parser("test", help="deploy a build, reboot, check it loaded, optionally run a game")
     t.add_argument("build")
     t.add_argument("--game", help="launch this game after boot (folder, title id or name)")
@@ -562,7 +573,7 @@ def main(argv=None):
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
-        "launch": cmd_launch, "test": cmd_test, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
     offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
     try:
