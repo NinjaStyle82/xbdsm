@@ -248,6 +248,16 @@ class Tester:
               fps: bool = False, refs: Optional[str] = None, save_refs: Optional[str] = None):
         log = self.log
         g = game if isinstance(game, games_mod.Game) else games_mod.find(self.con, game)
+        from .notify import Recorder
+        events = Recorder(self.con.cfg.host, os.path.join(run.folder, f"{tag}_events.log")).start()
+        try:
+            self._game_body(x, run, g, play_seconds, tag, fps, refs, save_refs)
+        finally:
+            crashes = events.stop()
+            run.add("no crash events (exception/rip/assert)", not crashes, "; ".join(crashes[:3]), log)
+
+    def _game_body(self, x, run, g, play_seconds, tag, fps, refs, save_refs):
+        log = self.log
         tid = g.title_id
         log(f"  launching {g.name or g.folder}...")
         games_mod.launch(self.con, g)

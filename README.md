@@ -103,6 +103,21 @@ python -m xbdsm remote poke 0x40ABC123 9 --type u32
 Scans the game's writable memory (default 0x40000000-0x90000000, `--range LO-HI`), keeps the
 candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
 
+## Console log (like adb logcat)
+
+```powershell
+python -m xbdsm remote log                      # until Ctrl+C; during a session
+python -m xbdsm remote log events.log --level verbose --seconds 60
+python -m xbdsm remote log --json               # one JSON object per event
+```
+
+Streams the debug monitor's events: debug output (`D`, from plugins, homebrew and debug builds;
+retail games have theirs compiled out), crashes (`E`: exceptions, rips, asserts, with the
+address as module+offset), title changes and module loads (`I`), and with `--level verbose`
+every thread start and end (`V`). It keeps going across reboots and game changes. The exit
+code is 1 if any crash event arrived. `test --game` and `smoke` record it for each game
+(`<game>_events.log` in the run folder) and fail a game that raised one.
+
 ## Hangs and crashes
 
 During `test --game` and `smoke`, the GPU fence is watched for the whole play time; a game

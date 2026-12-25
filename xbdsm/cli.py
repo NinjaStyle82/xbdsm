@@ -262,8 +262,35 @@ def cmd_plugins(a, con, s):
     print("pploader.ini updated and verified. Reboot the console to apply.")
 
 
+def cmd_log(a, con):
+    """remote log: stream console events until Ctrl+C or --seconds"""
+    from . import notify
+    lvl = {"verbose": 0, "debug": 1, "info": 2, "error": 3}[a.level]
+    out = open(a.arg, "a", encoding="utf-8") if a.arg else None
+    st = notify.Stream(con.cfg.host)
+    crashes = 0
+    try:
+        for ev in st.events(seconds=a.seconds):
+            line = notify.format_event(ev)
+            crashes += ev["kind"] in notify.SERIOUS
+            if out:
+                out.write((notify.to_json(ev) if a.json else line) + "\n")
+                out.flush()
+            if notify.level(line) >= lvl:
+                print(notify.to_json(ev) if a.json else line, flush=True)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        st.close()
+        if out:
+            out.close()
+    return 1 if crashes else 0
+
+
 def cmd_remote(a, con, s):
     from .xbdm import Xbdm
+    if a.action == "log":
+        return cmd_log(a, con)
     with Xbdm(con.cfg.host) as x:
         if a.action == "ping":
             print("debug monitor answers; console name:", x.name())
@@ -307,6 +334,7 @@ def cmd_remote(a, con, s):
             if not a.arg:
                 raise SystemExit(f"usage: xbdsm remote {a.action} FILE.json")
             if a.action == "record":
+                a.seconds = a.seconds or 30
                 print(f"recording player {a.user + 1} for {a.seconds:.0f} s; play now")
                 rec = rp.record(h, a.seconds, a.user, on_event=lambda e: print(
                     f"  {e['t']:7.2f}s  {rp.names(e['buttons']):20} LT {e['lt']:3} RT {e['rt']:3} "
@@ -663,12 +691,16 @@ def main(argv=None):
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "raw"])
+                                         "input-off", "fps", "log", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
                     help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")
-    rm.add_argument("--seconds", type=float, default=30, help="record: how long")
+    rm.add_argument("--seconds", type=float, default=None,
+                    help="record: how long (default 30); log: stop after this long")
+    rm.add_argument("--level", choices=["verbose", "debug", "info", "error"], default="debug",
+                    help="log: verbose adds thread starts and ends")
+    rm.add_argument("--json", action="store_true", help="log: one JSON object per event")
     rm.add_argument("--virtual", action="store_true",
                     help="press: plug in a virtual controller instead of riding on a real one")
     rm.add_argument("--keep", action="store_true", help="press --virtual: leave it plugged in")
