@@ -296,15 +296,25 @@ def cmd_remote(a, con, s):
                 else:
                     pad.off()
                 print(f"done; the game polled the injected pad {pad.hits() - before} times")
+        elif a.action == "fps":
+            from . import perf
+            secs = float(a.arg or 10)
+            for name, fn in (("GPU fence (works without AnyLink)", perf.fence_fps),
+                             ("AnyLink's swap hook (exact frame times)", perf.frame_times)):
+                print(name)
+                try:
+                    for k, v in fn(x, secs).items():
+                        print(f"  {k}: {v}")
+                except XbdmError as e:
+                    print(f"  unavailable: {e}")
         elif a.action == "raw":
             print(x.cmd(a.arg))
 
 
-def last_boot_line(con) -> str:
-    """AnyLink writes '=== AnyLink 360 Plugin boot [tick] ...' each time it loads"""
-    data = con.read(con.cfg.anylink_dir + "/" + LOG_NAME).decode("utf-8", "replace")
-    boots = [l for l in data.splitlines() if "Plugin boot [" in l]
-    return boots[-1] if boots else ""
+def last_boot_line(con) -> tuple:
+    """(last AnyLink boot header, log length); see testrun.new_boot"""
+    from .testrun import boot_state
+    return boot_state(con.read(con.cfg.anylink_dir + "/" + LOG_NAME).decode("utf-8", "replace"))
 
 
 def do_reboot(con, wait=True, timeout=300, log=print):
@@ -317,10 +327,11 @@ def do_reboot(con, wait=True, timeout=300, log=print):
     time.sleep(5)
     while True:
         try:
+            from .testrun import new_boot
             now = last_boot_line(con)
-            if now != before:
+            if new_boot(before, now):
                 log(f"back in Aurora after {time.time() - t0:.0f}s; AnyLink loaded: "
-                    + now.strip("= "))
+                    + now[0].strip("= "))
                 return
         except (ConsoleUnavailable, ftplib.Error, OSError):
             pass
@@ -519,7 +530,7 @@ def main(argv=None):
     pg.add_argument("action", choices=["list", "add", "remove"])
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
-    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "press", "input-off", "raw"])
+    rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "screenshot", "press", "input-off", "fps", "raw"])
     rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--virtual", action="store_true",

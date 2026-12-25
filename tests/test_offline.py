@@ -138,7 +138,17 @@ class TestXex(unittest.TestCase):
         sites = [va for va, _ in changed_ranges(read(DEPLOYED), read(ORIG))]
         self.assertEqual(sites, [0x91D60C98, 0x91D60D40, 0x91DDF916, 0x91DDF9C6, 0x91DFF700])
 
-    def test_art_writes(self):
+    def test_boot_detection_survives_log_rotation(self):
+        from xbdsm.testrun import boot_state, new_boot
+        old = "x\n=== AnyLink 360 Plugin boot [13205] v5.3.0 ===\nlots\n" * 50
+        fresh = "\n=== AnyLink 360 Plugin iniciado (Standalone Retail) v5.3.0 ===\n[INFO] a\n"
+        self.assertTrue(new_boot(boot_state(old), boot_state(fresh)))        # rotated at boot
+        again = old + "=== AnyLink 360 Plugin boot [11000] v5.3.0 ===\n"
+        self.assertTrue(new_boot(boot_state(old), boot_state(again)))        # appended
+        self.assertFalse(new_boot(boot_state(old), boot_state(old + "[INFO] more\n")))
+        same = fresh + "[INFO] b\n" + fresh                                  # same header again
+        self.assertTrue(new_boot(boot_state(fresh + "[INFO] b\n"), boot_state(same)))
+
         from xbdsm.safety import check_write, Refused
         cfg = Config(host="x")
         gd = "/Hdd1/PeerPressure/Dashboard/Data/GameData/"

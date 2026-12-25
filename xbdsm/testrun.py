@@ -53,13 +53,31 @@ class Run:
                        "steps": [s.__dict__ for s in self.steps]}, fh, indent=2)
 
 
+def is_boot_header(line: str) -> bool:
+    """'=== AnyLink 360 Plugin boot [tick] ...' each load, or 'Plugin iniciado ...' at the top
+    of a fresh log (AnyLink moves a big log to .old at boot and starts a new one)"""
+    return line.startswith("=== AnyLink 360 Plugin")
+
+
 def boot_lines(log_text: str) -> List[str]:
-    return [l for l in log_text.splitlines() if "Plugin boot [" in l]
+    return [l for l in log_text.splitlines() if is_boot_header(l)]
+
+
+def boot_state(log_text: str) -> tuple:
+    """(last boot header, how many, log length): compare two with new_boot. Headers can repeat
+    word for word ('iniciado' has no tick), so the count and the length decide."""
+    b = boot_lines(log_text)
+    return (b[-1] if b else "", len(b), len(log_text))
+
+
+def new_boot(before: tuple, now: tuple) -> bool:
+    """more boot headers than before, or a shorter log (moved to .old at boot) with one"""
+    return now[1] > 0 and (now[1] > before[1] or now[2] < before[2])
 
 
 def since_last_boot(log_text: str) -> List[str]:
     lines = log_text.splitlines()
-    idx = max((i for i, l in enumerate(lines) if "Plugin boot [" in l), default=0)
+    idx = max((i for i, l in enumerate(lines) if is_boot_header(l)), default=0)
     return lines[idx:]
 
 
@@ -115,9 +133,9 @@ class Tester:
         time.sleep(5)
         while time.time() - t0 < timeout:
             try:
-                b = boot_lines(self.read_log())
-                if b and b[-1] != before:
-                    return b[-1]
+                now = boot_state(self.read_log())
+                if new_boot(before, now):
+                    return now[0]
             except Exception:
                 pass
             finally:
@@ -174,7 +192,7 @@ class Tester:
             old = self.con.read(target) if self.con.size(target) is not None else None
             ranges = changed_ranges(new, old)
 
-            before = (boot_lines(self.read_log()) or [""])[-1]
+            before = boot_state(self.read_log())
             r = self.deployer.deploy(build, target, note="test run", log=lambda *a: None)
             run.add("deployed and verified on disk", True, f"CRC {r['crc']}", log)
 
@@ -270,7 +288,7 @@ class Tester:
             if diffs:
                 self.log("  NOT fully restored: " + "; ".join(diffs))
                 return
-            before = (boot_lines(self.read_log()) or [""])[-1]
+            before = boot_state(self.read_log())
             self.con.reboot()
             self.wait_new_boot(before)
             self.log("  normal setup restored and loaded. Ready to play.")

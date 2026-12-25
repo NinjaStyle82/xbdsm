@@ -139,6 +139,25 @@ class TestGuards(unittest.TestCase):
         self.assertFalse(self.s.debug_loaded())
         self.assertNotIn("/Hdd1/PeerPressure/xbdm.xex", man["files"])
 
+    def test_locked_save_does_not_block_session(self):
+        from xbdsm import saves
+        p = "/Hdd1/Content/E0000AAAABBBBCCC/415607F7/00000001/save"
+        saves.backup(self.con, log=lambda *a: None)              # a first copy exists
+        real = self.fake.sendcmd
+
+        def locked(c):                                          # like a signed-in profile
+            if p in c or c.endswith(" save"):
+                raise ftplib.error_perm("550 Could not open file.  Error:  5")
+            return real(c)
+        self.fake.sendcmd = locked
+        lines = []
+        man = saves.backup(self.con, log=lines.append)
+        self.assertEqual(man["locked"], [p])
+        self.assertTrue(man["files"][p]["locked"])              # previous copy kept
+        self.assertIn("previous copy kept", lines[0])
+        self.s.save_known_good("t")
+        self.s.start_session("t")                               # not blocked
+
     def test_deploy_needs_session(self):
         with self.assertRaises(Refused):
             Deployer(self.con, self.s).deploy(OTHER, log=lambda *a: None)

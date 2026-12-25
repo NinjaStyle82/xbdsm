@@ -113,6 +113,16 @@ Frets: green a, red b, yellow y, blue x, orange lb; strum is up/down.
 changing them and prompts for each control: frets one at a time, strum, whammy, tilt, Start,
 Select. Controls count in any order; it reports which never arrived.
 
+## Frame rate
+
+```powershell
+python -m xbdsm remote fps 15          # during a session, while a game runs
+```
+
+Two counters: the GPU's swap fence (works for any game, with or without AnyLink) and AnyLink's
+VdSwap hook (exact frame-to-frame times: median, p90, p99, max). Use it to compare builds or
+settings on the same scene; a song's scenes vary, so alternate A/B rounds.
+
 ## Box art
 
 ```powershell
