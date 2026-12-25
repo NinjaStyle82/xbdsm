@@ -136,3 +136,24 @@ gdb-multiarch -q -ex "set pagination off" -ex "python import ghidragdb" \
 ```
 
 For static analysis, `support/analyzeHeadless` imports a XEX without the GUI.
+
+### Ghidra for AI agents (MCP)
+
+[GhidraMCP](https://github.com/bethington/ghidra-mcp) 7.2.0 (built for Ghidra 12.2 exactly) lets an
+agent such as Claude Code decompile, search, rename, retype and comment in the open Ghidra
+program, which is how functions get labeled.
+
+1. Unzip `GhidraMCP-7.2.0.zip` from its release into `Ghidra/Extensions/` (or File > Install
+   Extensions), restart Ghidra, and tick GhidraMCPPlugin in the project window (File > Configure >
+   Utility) and in the code browser when it offers the new plugin.
+   `curl http://127.0.0.1:8089/check_connection` should answer `"status":"ok"`.
+2. Install the bridge in its own environment and register it:
+
+```powershell
+python -m venv $HOME\tools\ghidra-mcp-bridge
+& $HOME\tools\ghidra-mcp-bridge\Scripts\python.exe -m pip install ghidra_mcp_bridge-7.2.0-py3-none-any.whl
+claude mcp add --scope user ghidra-mcp -- $HOME\tools\ghidra-mcp-bridge\Scripts\bridge-mcp-ghidra.exe
+```
+
+The bridge connects to whichever Ghidra is running with a program open; a new Claude Code
+session picks up the tools.
