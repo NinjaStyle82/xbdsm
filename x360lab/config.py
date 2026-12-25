@@ -32,6 +32,8 @@ class Config:
     content_dir: str = "/Hdd1/Content/0000000000000000"
     aurora_db: str = "/Hdd1/PeerPressure/Dashboard/Data/Databases/content.db"
     pploader_ini: str = "/Hdd1/pploader.ini"
+    # loaded only during sessions; never part of the normal (known-good) setup. "" = none
+    debug_plugin: str = "/Hdd1/PeerPressure/xbdm.xex"
     local_state: str = "~/.x360lab"
 
     @property

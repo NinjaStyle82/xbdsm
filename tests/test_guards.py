@@ -109,6 +109,36 @@ class TestGuards(unittest.TestCase):
         self.con._ftp = None
         self.tmp.cleanup()
 
+    def test_session_start_backs_up_saves(self):
+        from x360lab import saves
+        self.s.save_known_good("t")
+        self.s.start_session("t")
+        names = saves.backups(self.con)
+        self.assertEqual(len(names), 1)
+        man = saves.load_manifest(self.con, names[0])
+        p = "/Hdd1/Content/E0000AAAABBBBCCC/415607F7/00000001/save"
+        self.assertIn(p, man["files"])
+        with open(os.path.join(saves.root(self.con), names[0], *man["files"][p]["local"].split("/")), "rb") as fh:
+            self.assertEqual(fh.read(), b"save")
+        self.assertEqual(self.fake.writes, [])          # read-only
+        self.assertEqual(saves.changes(self.con), [])
+        saves.backup(self.con, log=lambda *a: None)     # nothing changed: no second copy
+        self.assertEqual(len(saves.backups(self.con)), 1)
+
+    def test_debug_monitor_only_in_sessions(self):
+        self.fake.files["/Hdd1/PeerPressure/xbdm.xex"] = b"xbdm"
+        self.s.save_known_good("t")
+        self.assertFalse(self.s.debug_loaded())
+        st = self.s.start_session("t")
+        self.assertTrue(st["debug_added"])
+        self.assertTrue(self.s.debug_loaded())
+        self.s.end_session(log=lambda *a: None)            # known-good back: no debug monitor
+        self.assertFalse(self.s.debug_loaded())
+        self.s.start_session("t")
+        man = self.s.keep_session("kept")                  # kept setup never includes it
+        self.assertFalse(self.s.debug_loaded())
+        self.assertNotIn("/Hdd1/PeerPressure/xbdm.xex", man["files"])
+
     def test_deploy_needs_session(self):
         with self.assertRaises(Refused):
             Deployer(self.con, self.s).deploy(OTHER, log=lambda *a: None)

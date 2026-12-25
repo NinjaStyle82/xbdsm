@@ -102,6 +102,7 @@ class Safety:
         self.dir = os.path.join(self.cfg.state_dir, "known-good")
         self.manifest_path = os.path.join(self.dir, "manifest.json")
         self.session_path = os.path.join(self.cfg.state_dir, "session.json")
+        self.back_up_saves = True
 
     # ---- what counts as the console's normal state ----
     def tracked_paths(self, pploader_text: str) -> List[str]:
@@ -190,6 +191,46 @@ class Safety:
         with open(os.path.join(self.dir, info["local"]), "rb") as fh:
             return fh.read()
 
+    # ---- pploader.ini ----
+    def ini_value(self, path: str) -> str:
+        """/Hdd1/x/y.xex -> Hdd:\\x\\y.xex"""
+        m = re.match(r"(?i)^/Hdd1/(.+)$", norm(path))
+        if not m:
+            raise Refused(f"{path}: plugins must be on the hard drive (/Hdd1/...)")
+        return "Hdd:\\" + m.group(1).replace("/", "\\")
+
+    def plugins(self) -> Dict[str, str]:
+        return parse_pploader(self.con.read(self.cfg.pploader_ini).decode("latin-1"))
+
+    def edit_plugins(self, add: Optional[str] = None, remove: Optional[str] = None) -> str:
+        """add or remove one plugin in pploader.ini (session only); returns the new text"""
+        self.require_session("changing pploader.ini")
+        slots = self.plugins()
+        if add:
+            val = self.ini_value(add)
+            if any(v.lower() == val.lower() for v in slots.values()):
+                raise Refused(f"{val} is already loaded")
+            if self.con.size(add) is None:
+                raise Refused(f"{add} isn't on the console")
+            free = [k for k in sorted(slots, key=lambda k: int(k[6:])) if not slots[k]]
+            if not free:
+                raise Refused("no free plugin slot")
+            slots[free[0]] = val
+        if remove:
+            val = self.ini_value(remove)
+            hit = [k for k, v in slots.items() if v.lower() == val.lower()]
+            if not hit:
+                raise Refused(f"{val} isn't in pploader.ini")
+            slots[hit[0]] = ""
+        keys = sorted(slots, key=lambda k: int(k[6:]))
+        new = "[Plugins]\r\n" + "\r\n".join(f"{k} = {slots[k]}" for k in keys)
+        self.con.upload(new.encode("latin-1"), self.cfg.pploader_ini, verify=True)
+        return new
+
+    def debug_loaded(self) -> bool:
+        d = self.cfg.debug_plugin
+        return bool(d) and any(v.lower() == self.ini_value(d).lower() for v in self.plugins().values())
+
     # ---- sessions ----
     def session(self) -> Optional[dict]:
         if not os.path.exists(self.session_path):
@@ -213,9 +254,18 @@ class Safety:
             raise Refused("the console doesn't match known-good, so a session end couldn't promise "
                           "the same setup back:\n  " + "\n  ".join(diffs) +
                           "\nrun x360lab restore first, or pass --force")
-        s = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note}
+        if self.back_up_saves:
+            from . import saves
+            saves.backup(self.con, "session start: " + note)   # before anything can change
+        s = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note, "debug_added": False}
         with open(self.session_path, "w", encoding="utf-8") as fh:
             json.dump(s, fh)
+        d = self.cfg.debug_plugin
+        if d and self.con.size(d) is not None and not self.debug_loaded():
+            self.edit_plugins(add=d)                        # loads on the next reboot
+            s["debug_added"] = True
+            with open(self.session_path, "w", encoding="utf-8") as fh:
+                json.dump(s, fh)
         return s
 
     def _archive_name(self) -> str:
@@ -231,6 +281,8 @@ class Safety:
         The previous known-good is kept (known-good list / use)."""
         if not self.session():
             raise Refused("no session open")
+        if self.cfg.debug_plugin and self.debug_loaded():
+            self.edit_plugins(remove=self.cfg.debug_plugin)   # the normal setup never has it
         os.remove(self.session_path)
         try:
             return self.save_known_good(note)

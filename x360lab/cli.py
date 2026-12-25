@@ -99,6 +99,11 @@ def cmd_session(a, con, s):
     if a.action == "start":
         st = s.start_session(a.note or "", force=a.force)
         print(f"session started {st['started']}. Plugin changes allowed; `x360lab session end` restores.")
+        if st.get("debug_added"):
+            print(f"debug monitor added for this session ({con.cfg.debug_plugin}); it loads on the "
+                  "next reboot" + ("" if a.reboot else " (x360lab reboot, or pass --reboot)"))
+            if a.reboot:
+                do_reboot(con)
     elif a.action == "end":
         diffs = s.end_session()
         if diffs:
@@ -113,6 +118,19 @@ def cmd_session(a, con, s):
     else:
         sess = s.session()
         print(f"open since {sess['started']} ({sess['note']})" if sess else "no session open")
+
+
+def cmd_saves(a, con, s):
+    from . import saves
+    if a.action == "backup":
+        saves.backup(con, a.note or "manual")
+    elif a.action == "list":
+        for n in saves.backups(con):
+            m = saves.load_manifest(con, n)
+            print(f"{n}  {len(m['files']):>3} files  {m.get('note', '')}")
+    elif a.action == "diff":
+        d = saves.changes(con)
+        print("\n".join(d) if d else "saves match the latest backup")
 
 
 def cmd_restore(a, con, s):
@@ -222,42 +240,14 @@ def cmd_push(a, con, s):
     print(f"\n{a.path}: verified, CRC32 {crc:08X}")
 
 
-def _ini_value(con, path):
-    """console path /Hdd1/x/y.xex -> pploader value Hdd:\\x\\y.xex"""
-    m = re.match(r"(?i)^/Hdd1/(.+)$", console_arg(path))
-    if not m:
-        raise SystemExit("plugins must be on the hard drive (/Hdd1/...)")
-    return "Hdd:\\" + m.group(1).replace("/", "\\")
-
-
 def cmd_plugins(a, con, s):
-    from .safety import parse_pploader
-    ini_path = con.cfg.pploader_ini
-    text = con.read(ini_path).decode("latin-1")
-    slots = parse_pploader(text)
     if a.action == "list":
+        slots = s.plugins()
         for k in sorted(slots, key=lambda k: int(k[6:])):
             print(f"{k} = {slots[k]}")
         return
-    s.require_session("changing pploader.ini")
-    val = _ini_value(con, a.path)
-    if a.action == "add":
-        if any(v.lower() == val.lower() for v in slots.values()):
-            raise SystemExit(f"{val} is already loaded")
-        if con.size(console_arg(a.path)) is None:
-            raise SystemExit(f"{a.path} isn't on the console")
-        free = [k for k in sorted(slots, key=lambda k: int(k[6:])) if not slots[k]]
-        if not free:
-            raise SystemExit("no free plugin slot")
-        slots[free[0]] = val
-    else:
-        hit = [k for k, v in slots.items() if v.lower() == val.lower()]
-        if not hit:
-            raise SystemExit(f"{val} isn't in pploader.ini")
-        slots[hit[0]] = ""
-    keys = sorted(slots, key=lambda k: int(k[6:]))
-    new = "[Plugins]\r\n" + "\r\n".join(f"{k} = {slots[k]}" for k in keys)
-    con.upload(new.encode("latin-1"), ini_path, verify=True)
+    path = console_arg(a.path or "")
+    new = s.edit_plugins(add=path) if a.action == "add" else s.edit_plugins(remove=path)
     print(new.replace("\r", ""))
     print("pploader.ini updated and verified. Reboot the console to apply.")
 
@@ -462,7 +452,7 @@ def main(argv=None):
     se = sub.add_parser("session", help="start or end a modding session")
     se.add_argument("action", choices=["start", "end", "keep", "status"])
     se.add_argument("--note")
-    se.add_argument("--reboot", action="store_true", help="session end: reboot and wait afterwards")
+    se.add_argument("--reboot", action="store_true", help="session start/end: reboot and wait afterwards")
     se.add_argument("--force", action="store_true", help="start even if the console differs from known-good")
     sub.add_parser("restore", help="put the known-good setup back now")
     r = sub.add_parser("recovery-usb", help="write the known-good pploader.ini to a USB stick")
@@ -512,6 +502,9 @@ def main(argv=None):
     t.add_argument("--seconds", type=int, default=20, help="how long to let the game run")
     t.add_argument("--end", action="store_true", help="restore the normal setup even on PASS")
     t.add_argument("--keep-on-fail", action="store_true", help="leave a failing build on the console")
+    sv = sub.add_parser("saves", help="read-only backups of profiles and game saves")
+    sv.add_argument("action", choices=["backup", "list", "diff"])
+    sv.add_argument("--note")
     gc = sub.add_parser("guitar-check", help="walk through every guitar control and check what the console gets")
     gc.add_argument("--timeout", type=float, default=60, help="seconds to wait for each control")
     rbt = sub.add_parser("reboot", help="reboot the console and wait until it's back in Aurora")
@@ -548,7 +541,7 @@ def main(argv=None):
         "restore": cmd_restore, "recovery-usb": cmd_recovery_usb, "deploy": cmd_deploy,
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
-        "launch": cmd_launch, "test": cmd_test, "guitar-check": cmd_guitar_check, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "launch": cmd_launch, "test": cmd_test, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
     offline = a.cmd in ("check", "patch") or (a.cmd == "games" and a.action == "verify-local")
     try:

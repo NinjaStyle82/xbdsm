@@ -23,6 +23,8 @@ The console is also for playing, so modding never leaves it changed by accident:
 | Saves, profiles, Aurora, system files can't be touched | every upload, delete and rename goes through an allowlist (plugin .xex/.ini, pploader.ini, AnyLink's folder, game folders) |
 | No broken plugin reaches the console | `deploy` refuses an XEX whose page hashes or header digest are wrong (the loader would reject it) |
 | No wrong game deleted | `games delete` needs the game's name typed, checked against Aurora's database |
+| Saves backed up before any change | `session start` copies every profile and game save (hard drive and built-in memory) to `~/.x360lab/saves/`, read-only; `saves backup / list / diff` by hand |
+| No open debug port while playing | xbdm is loaded only during sessions: `session start` adds it (`--reboot` to load it now), `session keep` leaves it out of the known-good, `session end` removes it |
 | A way back if a plugin hangs boot | `recovery-usb E:\` writes the known-good pploader.ini to a USB stick; PPLoader reads USB before HDD |
 
 `status` says "Ready to play" when the console matches known-good.
@@ -47,10 +49,10 @@ Aurora's FTP server takes `SITE` commands, so these need nothing extra on the co
 - `deploy FILE --reboot`, `session end --reboot`: change, then reboot and confirm
 - `launch GAME`, `aurora restart | rescan | info | md5 PATH`
 
-With xbdm loaded (PPLoader ships one: `plugins add /Hdd1/PeerPressure/xbdm.xex` in a session),
+During a session (xbdm is added to pploader.ini by `session start`; `debug_plugin` in the config),
 `remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `quit` (game back to Aurora), `peek ADDR:LEN`,
 `screenshot [out.png]`, `raw CMD`. xbdm has no password: anyone on the LAN can use it, and the
-console must stay off Xbox Live while it's loaded.
+console must stay off Xbox Live while it's loaded. Outside sessions it isn't loaded.
 
 `session keep` makes the current setup the new known-good; `known-good list` and
 `known-good use NAME` switch back to an earlier one (then `restore` and `reboot`).

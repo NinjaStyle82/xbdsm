@@ -41,8 +41,8 @@ class Xbdm:
         try:
             self.sock = socket.create_connection((self.host, PORT), timeout=self.timeout)
         except OSError as e:
-            raise XbdmError(f"no debug monitor at {self.host}:{PORT} ({e}). Is xbdm loaded "
-                            "(pploader.ini) and the console booted?") from e
+            raise XbdmError(f"no debug monitor at {self.host}:{PORT} ({e}). It loads only during "
+                            "sessions: x360lab session start --reboot") from e
         code, text = self._status()
         if code != 201:
             raise XbdmError(f"unexpected greeting: {code} {text}")
