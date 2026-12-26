@@ -389,6 +389,13 @@ the engine's script-function table, 2 from strings, 3 confirmed live, 33 AI gues
 `415607F7.fidb` built from them (hashes and names only, beside the `.json`); GH World Tour (4156081A, 1562 names) and
 GH5 (41560840, 1930) from their own dumps, imports and engine table only.
 
+Checked with Ghidra's own Function ID analyzer (12.2, `415607F7.fidb` attached, Analysis > One
+Shot > Function ID on the analyzed GH5 program): it named 14 GH5 functions. The 9 that GH5's
+engine table also names are all right; the other 5 are AI-guess names (`ai_memset`,
+`ai_memcpy`, and `ai_FMOD_System_CreateSound` on three similar functions), so treat those as
+guesses there too. Few names carry across games because the engine was rebuilt between them;
+each game's own engine table names far more.
+
 From Python, for any module loaded on the console (the names follow the module if it loads
 somewhere else, and a different build, e.g. after a title update, gets no names rather than
 wrong ones):
