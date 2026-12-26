@@ -267,6 +267,39 @@ class Tester:
             self.wait_ftp()
             run.add("back in Aurora", True, log=log)
 
+    def skip_intro(self, x: Xbdm, presses: int = 6) -> int:
+        """press START through the RAM input hook until the screen holds still for 5 s (a title
+        screen or menu, not an intro movie or logo); at most `presses`. Returns presses made.
+        Never on sign-in or system screens: the hook only reaches the game."""
+        from . import screen
+        from .hook import Hook
+        from .inject import Pad
+        from .screenshot import from_xbdm
+        h = Hook(x, os.path.join(self.cfg.state_dir, "cache"))
+        pad = Pad(x, block=(h.installed() or h.install())["block"])
+
+        def grab():
+            return screen.read_png(from_xbdm(x.screenshot_raw()))
+
+        def still() -> bool:
+            a = grab()
+            for _ in range(2):
+                time.sleep(2.5)
+                if screen.difference(grab(), a) > screen.DEFAULT_WITHIN:
+                    return False
+            return True
+        n = 0
+        try:
+            while n < presses:
+                pad.sequence(["start"])
+                n += 1
+                time.sleep(3)
+                if still():
+                    break
+        finally:
+            pad.off()
+        return n
+
     def _game_body(self, x, run, g, play_seconds, tag, fps, refs, save_refs):
         log = self.log
         tid = g.title_id
@@ -292,6 +325,12 @@ class Tester:
             seen = re.search(rf"\[TITLE\]\s*0x{tid}\b", "\n".join(since_last_boot(text)), re.I)
             run.add("AnyLink saw the game start", bool(seen), f"title {tid}", log)
         shots = [self.shot(x, run, f"{tag}_start")]
+        if tag in getattr(self, "skip_tags", ()) or getattr(self, "skip_all", False):
+            try:
+                n = self.skip_intro(x)
+                run.add("intro skipped", True, f"START pressed {n} time{'s' if n != 1 else ''}", log)
+            except Exception as e:                      # noqa: BLE001
+                run.add("intro skipped", False, f"{type(e).__name__}: {e}", log)
         if fps:
             from . import perf
             t_m = time.time()
@@ -332,15 +371,31 @@ class Tester:
             time.sleep(play_seconds)
         shots.append(self.shot(x, run, f"{tag}_later"))
         if save_refs:
+            import json as _json
             import shutil
             os.makedirs(save_refs, exist_ok=True)
             shutil.copy(shots[-1], os.path.join(save_refs, tag + ".png"))
+            sk = os.path.join(save_refs, "skip_intro.json")
+            have = set()
+            if os.path.exists(sk):
+                with open(sk, encoding="utf-8") as fh:
+                    have = set(_json.load(fh))
+            have = (have | {tag}) if getattr(self, "skip_all", False) else (have - {tag})
+            with open(sk, "w", encoding="utf-8") as fh:
+                _json.dump(sorted(have), fh)
         ref_path = os.path.join(refs, tag + ".png") if refs else None
         if ref_path and os.path.exists(ref_path):
             from . import screen
             with open(ref_path, "rb") as fh:
                 ref = screen.read_png(fh.read())
-            ok, score, img = screen.wait_for(x, ref, timeout=15)
+            region = None                               # regions.json: compare only part of
+            rj = os.path.join(refs, "regions.json")     # a screen with a live background
+            if os.path.exists(rj):
+                import json as _json
+                with open(rj, encoding="utf-8") as fh:
+                    r = _json.load(fh).get(tag)
+                region = tuple(r) if r else None
+            ok, score, img = screen.wait_for(x, ref, region=region, timeout=15)
             if not ok:
                 with open(os.path.join(run.folder, f"{tag}_closest.png"), "wb") as fh:
                     fh.write(screen.write_png(img))
@@ -359,9 +414,18 @@ class Tester:
 
     def smoke(self, names: Optional[List[str]] = None, play_seconds: int = 20,
               end_after: bool = True, refs: Optional[str] = None,
-              save_refs: Optional[str] = None) -> Run:
+              save_refs: Optional[str] = None, skip_intro: bool = False) -> Run:
         """every installed game (or the named ones) with whatever is deployed: launch, started?,
-        AnyLink saw it, screenshots, frame rate, log errors, back to Aurora"""
+        AnyLink saw it, screenshots, frame rate, log errors, back to Aurora.
+        skip_intro: press START past intro movies to a still title screen. References saved
+        that way are remembered (skip_intro.json beside them), so a later --refs run skips the
+        same games' intros by itself."""
+        self.skip_all = skip_intro
+        self.skip_tags = set()
+        if refs and os.path.exists(os.path.join(refs, "skip_intro.json")):
+            import json as _json
+            with open(os.path.join(refs, "skip_intro.json"), encoding="utf-8") as fh:
+                self.skip_tags = set(_json.load(fh))
         folder = os.path.join(self.cfg.state_dir, "runs", time.strftime("%Y%m%d-%H%M%S") + "-smoke")
         os.makedirs(folder)
         run = Run("smoke", folder)

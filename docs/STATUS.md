@@ -53,10 +53,6 @@ Last updated: 2026-12-25.
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
   user ("not now").
-- **Stable reference screenshots**: `~/.xbdsm/refs` (saved 2026-12-25 by a full smoke)
-  holds good references for Halo 3 and Guitar Hero 5 (menus). Guitar Hero II, III and World
-  Tour were caught mid-intro, and Reach on a backdrop that may move: `smoke --refs` would flag
-  them by mistake. Retake those after a longer `--seconds`, or press through to a menu first.
 - **Extracted games have no title ID**: `games list` shows none for Halo 3 (an extracted
   folder named `Halo 3`), so it can be launched only by name. Reading it from the `.xex` header
   would fix that.
@@ -96,6 +92,10 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: `smoke --skip-intro`: START through the RAM hook until the screen holds still;
+  remembered per game in `skip_intro.json`; `regions.json` compares only part of a screen
+  (GH5's live concert background). References in `~/.xbdsm/refs` retaken; a `--refs` smoke
+  matched all six games (GH5 checked again after its region was added).
 - 2026-12-25: `remote files` without `--kernel` also takes its ring from system pool (512
   calls, allocated and cleared in Aurora before `--launch`; setup after load 0.4 s): with
   `--stack` the game's spare space held 8 calls. GH3 launch: 23 files, 7-frame stacks, none

@@ -913,7 +913,7 @@ def cmd_launch(a, con, s):
 def cmd_smoke(a, con, s):
     from .testrun import Tester
     run = Tester(con).smoke(a.games or None, a.seconds, end_after=not a.stay, refs=a.refs,
-                            save_refs=a.save_refs)
+                            save_refs=a.save_refs, skip_intro=a.skip_intro)
     return 0 if run.ok else 1
 
 
@@ -1120,6 +1120,9 @@ def main(argv=None):
     t.add_argument("--refs", help="folder of reference screens (<game>.png): each game's later "
                    "screenshot must match its reference")
     t.add_argument("--save-refs", help="save each game's later screenshot here as its reference")
+    t.add_argument("--skip-intro", action="store_true",
+                   help="press START (RAM hook) past intro movies to a still title screen; "
+                   "references saved this way skip the intro again in later --refs runs")
     t = sub.add_parser("test", help="deploy a build, reboot, check it loaded, optionally run a game")
     t.add_argument("build")
     t.add_argument("--game", help="launch this game after boot (folder, title id or name)")

@@ -153,6 +153,28 @@ also checks AnyLink saw the game and its log stayed clean. Screenshots handle 8-
 (Halo 3) frame buffers. `--save-refs DIR` records each game's reference screen; `--refs DIR`
 then checks every game reaches it.
 
+```powershell
+python -m xbdsm smoke --skip-intro --save-refs ~/.xbdsm/refs   # references on title screens
+python -m xbdsm smoke --refs ~/.xbdsm/refs                      # later: every game must match
+```
+
+Intro movies make poor references (a screenshot catches a different frame each time).
+`--skip-intro` presses START through the RAM input hook until the screen holds still for 5 s
+(at most 6 presses), which lands on a game's title screen or menu. Games saved that way are
+listed in `skip_intro.json` beside the references, and a later `--refs` run skips their intros
+by itself. The hook reaches only the game, never sign-in or system screens.
+
+A title screen with a live background (Guitar Hero 5 plays a concert behind its menu) never
+matches as a whole. `regions.json` beside the references limits the comparison to part of the
+screen, in the reference's pixels (x, y, width, height):
+
+```json
+{"Guitar_Hero_5": [360, 648, 560, 36]}
+```
+
+That strip is GH5's "PLAY NOW / MAIN MENU" bar: two of its title screens differ by under 10
+there, other games' screens by over 33 (a match is 15 or less).
+
 ### Remote control
 
 Aurora's FTP server takes `SITE` commands, so these need nothing extra on the console:
