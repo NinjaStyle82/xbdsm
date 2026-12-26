@@ -132,6 +132,18 @@ class TraceTest(unittest.TestCase):
         self.assertFalse(hasattr(t, "_thunks"))              # no scan needed
         self.assertEqual(t.find_thunks(0x81000000, name="Imp"), [])   # wrong target: scanned, none
 
+    def test_persistent_avoids_the_game(self):
+        """persistent (kernel) tracepoints must not live in memory a launch unloads"""
+        t = trace.Tracer(self.x, entries=8, persistent=True)
+        with self.assertRaises(trace.TraceError):              # only default.xex here: no room
+            t.attach(FUNC)
+        self.assertEqual(self.x.word(FUNC), MFLR)              # nothing patched
+        orig = self.x.modules
+        self.x.modules = lambda: [dict(m, name="xbdm.xex") for m in orig()]
+        t = trace.Tracer(self.x, entries=8, persistent=True)
+        t.attach(FUNC)                                         # the same memory as xbdm: fine
+        t.detach_all()
+
     def test_ring_reads_only_new_slots(self):
         tid = self.t.attach(FUNC, name="f")
         blk = self.t.block

@@ -20,7 +20,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
-| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, from the game's first seconds, like Process Monitor |
+| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
@@ -343,6 +343,34 @@ opens looks  reads      read writes             span read  file
     1     0     72    8.1 MB      0                        GAME:\data\movies\bik\atvi.bik.xen
     ...
 ```
+
+**From the first instruction: `--kernel`.** The hooks go on the kernel's own file functions
+instead of the game's calls to them, in memory that stays loaded when a game starts (the
+kernel's and xbdm's spare space), so they are set in Aurora and the game is launched after.
+Every caller shows up, so the launch itself becomes visible: the dashboard opening the package,
+xam mounting it and loading `default.xex`, the title update probes, the softmod's sideload
+files, the DLC and save folders being listed, then the game's very first files:
+
+```powershell
+python -m xbdsm remote files --kernel --opens-only --launch "Guitar Hero III" --seconds 30
+python -m xbdsm remote files --kernel --only default.xex --launch GH3   # the game's calls only
+```
+
+```text
+   0.3 ms  open   Hdd1:\Games\415607F7\00007000\BFCC8AF3D0425F04E5B6B7AA2C5FAD73  <- Aurora.xex+0x802D00
+ 787.1 ms  open   \Device\Package_94FB...\default.xex                     <- xam.xex+0xADD20
+1325.6 ms  open   \Device\Package_94FB...\$TitleUpdateEmbedded\415607f7\tu00000002_00000000  <- xam.xex+0x90550
+2189.7 ms  open   PeerPressure\SideLoading\415607f7.ini                     <- 0x801F1808
+2443.9 ms  open   GAME:\data\compressed\compress.toc.xen                    <- default.xex+0x4B0140
+2448.4 ms  open   GAME:\data\scripts\engine\engine_params.qb.xen             <- default.xex+0x4B0140
+2461.7 ms  open   GAME:\data\compressed\pak\qb.pak.xen                       <- default.xex+0x4B0140
+```
+
+Limits of `--kernel` for now: the spare space that survives a launch holds a ring of only 8
+calls, so bursts (the dashboard's database checks, a plugin writing its log) drop calls; the
+game's own opens came through in testing, but reads are better watched without `--kernel`.
+`NtClose` is left out unless `--closes` (everything closes handles all the time). The kernel's
+code is restored when the command ends; a reboot removes everything anyway.
 
 How: the path is copied by the tracepoint itself at the moment of the call (the game's string
 is gone a moment later; every pointer is checked before it's followed), and so is a read's

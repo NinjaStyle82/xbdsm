@@ -33,13 +33,14 @@ STACK = 6                       # return addresses a --stack routine copies (aft
 ENTRY_STACK = 128               # ENTRY + STACK words, rounded up
 STUB_MAX = 48 * 4
 STUB_MAX_STACK = STUB_MAX + 72 * 4
-CAPTURE = 128                   # a capture: u32 bytes copied, then up to 124 bytes
+CAPTURE = 116                   # a capture: u32 bytes copied, then up to 112 bytes (16 slots fit in 3.5 KB)
 CAPTURE_CODE = 40 * 4           # extra routine length for a capture
 MFLR_R12 = 0x7D8802A6
 BLR, BCTR = 0x4E800020, 0x4E800420
 LWSYNC = 0x7C2004AC
 
 SCN_EXEC, SCN_WRITE = 0x20000000, 0x80000000
+PERSISTENT = ("xbdm.xex", "xam.xex", "xboxkrnl.exe")   # stay loaded when a game starts or quits
 
 
 class TraceError(RuntimeError):
@@ -94,7 +95,7 @@ def build_stub(org: int, block: int, entries: int, tid: int, target: int, displa
     With capture (see check_capture) it copies data an argument points to, at the call, into
     the slot's capture area (r3-r5, cr0 and ctr: all volatile at a function's entry). Each
     pointer it follows must be 0x40000000 or above (user, image and physical memory; null and
-    small values are skipped), and at most 124 bytes are copied."""
+    small values are skipped), and at most CAPTURE - 4 (112) bytes are copied."""
     entry = entry_size(bool(stack), bool(capture) or capture_room)
     cap = ENTRY + (ENTRY_STACK - ENTRY if stack else 0)          # capture area offset
     a = Asm(org)
@@ -239,8 +240,12 @@ def zero_run(x: Xbdm, start: int, end: int, need: int, from_end: bool = False) -
 # ---- the tracer ----
 class Tracer:
     def __init__(self, x: Xbdm, entries: int = 32, symbols=None, stack: bool = False,
-                 capture: bool = False):
+                 capture: bool = False, persistent: bool = False):
+        """persistent: the ring and routines go only in modules that stay loaded when a game
+        starts or quits (xbdm, xam, the kernel), so tracepoints on kernel functions keep
+        working across a launch (set them in Aurora, then start the game)"""
         self.x = x
+        self.persistent = persistent
         self.stack_depth = STACK if stack else 0   # routines copy return addresses (--stack)
         self.capture = capture                     # slots have room for attach(capture=...)
         self.entry = entry_size(stack, capture)
@@ -362,8 +367,12 @@ class Tracer:
 
     def _alloc_block(self):
         """the ring: as many entries as fit (up to the requested number), the game first"""
-        cands = sorted(self._tails(SCN_WRITE), key=lambda t: (t[2].lower() != "default.xex",
-                                                                 t[2].lower() != "xbdm.xex"))
+        if self.persistent:
+            cands = sorted((t for t in self._tails(SCN_WRITE) if t[2].lower() in PERSISTENT),
+                           key=lambda t: PERSISTENT.index(t[2].lower()))
+        else:
+            cands = sorted(self._tails(SCN_WRITE), key=lambda t: (t[2].lower() != "default.xex",
+                                                                     t[2].lower() != "xbdm.xex"))
         n = self.entries
         while n >= 8:
             need = HDR + n * self.entry
@@ -387,7 +396,10 @@ class Tracer:
             return ""
         own = module_of(target)
         for start, end, mod in sorted(self._tails(SCN_EXEC), key=lambda t: t[2] != own):
-            if mod.lower() == "xboxkrnl.exe":
+            if self.persistent:
+                if mod.lower() not in PERSISTENT:
+                    continue
+            elif mod.lower() == "xboxkrnl.exe":
                 continue
             if abs(start - target) >= 0x1FFFFF0 or abs(end - target) >= 0x1FFFFF0:
                 continue
@@ -515,6 +527,11 @@ class Tracer:
                         "args": args, "f1": f1, "frames": frames, "data": data})
         self.seen = max(self.seen, head)
         return out
+
+    def refresh_modules(self):
+        """reread the module list (after a game starts or quits: where() names its code)"""
+        self.mods = self.x.modules()
+        self._exec_ranges = None
 
     def _exec(self, addr: int) -> bool:
         """is addr inside a loaded module's executable section?"""

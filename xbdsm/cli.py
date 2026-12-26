@@ -377,6 +377,65 @@ def x_running(x):
         return None
 
 
+def cmd_files_kernel(a, con, calls):
+    """remote files --kernel: hooks on the kernel's file functions, set in Aurora; with
+    --launch the game is started after, so everything from its first instruction is seen"""
+    import json as _json
+    from . import files, trace
+    from .symbols import all_symbols
+    from .xbdm import Xbdm, XbdmError
+    cache = os.path.join(con.cfg.state_dir, "cache")
+    path = g = None
+    if a.launch:
+        g = games_mod.find(con, a.launch)
+        path = games_mod.launch_path(con, g)
+    out = open(a.arg, "w", encoding="utf-8") if a.arg else None
+    x = Xbdm(con.cfg.host, timeout=20)
+    x.connect()
+    try:
+        if a.launch and x.running_title() is not None:
+            print("a game is running: `xbdsm remote quit` first")
+            return 1
+        syms = all_symbols(x, cache)
+        with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls, entries=64,
+                               kernel=True) as fm:
+            fm.start()
+            print(f"kernel hooks set: {', '.join(fm.attached)}; ring of {fm.t.entries} at "
+                  f"{fm.t.block:08X}", flush=True)
+            if path:
+                con.launch(path)
+                con.close()
+                print(f"launching {g.name or g.folder}...", flush=True)
+            t0 = None
+            try:
+                for ev in fm.events(seconds=a.seconds, interval=0.02):
+                    t0 = ev["t"] if t0 is None else t0
+                    if out:
+                        out.write(_json.dumps(ev) + "\n")
+                    if a.only and not ev["caller"].lower().startswith(a.only.lower()):
+                        continue
+                    if a.json:
+                        print(_json.dumps(ev), flush=True)
+                    elif not a.quiet and (ev["kind"] != "close" or a.closes):
+                        print(files.format_event(ev, t0), flush=True)
+            except KeyboardInterrupt:
+                pass
+            print()
+            for line in files.format_summary(fm.files):
+                print(line)
+            if fm.dropped:
+                print(f"{fm.dropped} calls not read in time (ring full)")
+    except trace.TraceError as e:
+        print(f"files: {e}")
+        return 1
+    finally:
+        if out:
+            out.close()
+        x.close()
+    print("kernel hooks removed")
+    return 0
+
+
 def cmd_files(a, con):
     """remote files: which files the game opens, reads, writes and looks for (Ctrl+C stops)"""
     import json as _json
@@ -387,6 +446,8 @@ def cmd_files(a, con):
     calls = [c for c in files.CALLS if a.writes or c != "NtWriteFile"]
     if a.opens_only:
         calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
+    if a.kernel:                                   # everyone closes handles: only if asked
+        return cmd_files_kernel(a, con, [c for c in calls if c != "NtClose" or a.closes])
     x = None
     if a.launch:                                   # start it and attach as soon as it loads
         from . import games as games_mod
@@ -1025,6 +1086,9 @@ def main(argv=None):
     rm.add_argument("--once", action="store_true", help="gdb: exit after one GDB session")
     rm.add_argument("--args", type=int, default=4, help="trace: arguments to show (r3..)")
     rm.add_argument("--writes", action="store_true", help="files: also watch writes")
+    rm.add_argument("--kernel", action="store_true",
+                    help="files: hook the kernel's file functions (every caller; with --launch, from the game's first instruction)")
+    rm.add_argument("--only", metavar="MODULE", help="files --kernel: show only calls from this module (default.xex: the game)")
     rm.add_argument("--launch", metavar="GAME", help="files: start this game and watch from the moment it loads")
     rm.add_argument("--opens-only", action="store_true", help="files: opens and lookups, no reads")
     rm.add_argument("--closes", action="store_true", help="files: also print closes")

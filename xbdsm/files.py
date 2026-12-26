@@ -50,12 +50,18 @@ def short(path: str) -> str:
 
 class FileMonitor:
     def __init__(self, x: Xbdm, symbols=None, cache_dir: Optional[str] = None,
-                 calls: Optional[List[str]] = None, entries: int = 128):
+                 calls: Optional[List[str]] = None, entries: int = 128, kernel: bool = False):
+        """kernel: hook the kernel's file functions themselves instead of the game's calls to
+        them. Every caller is seen (the game, xam, Aurora), and the hooks live in memory that
+        stays loaded, so they can be set in Aurora before the game starts: nothing is missed
+        from its first instruction"""
         self.x = x
         self.symbols = symbols
         self.cache_dir = cache_dir
+        self.kernel = kernel
         self.calls = calls or list(CALLS)
-        self.t = Tracer(x, entries=entries, symbols=symbols, capture=True)
+        self.t = Tracer(x, entries=entries, symbols=symbols, capture=True, persistent=kernel)
+        self._refreshed = 0.0
         self.handles: Dict[int, Dict] = {}        # handle -> file record (open now)
         self.guess: Dict[int, Dict] = {}          # handle an open seemed to write -> record
         self.pending: List[Dict] = []             # opens whose handle isn't known yet
@@ -77,6 +83,11 @@ class FileMonitor:
             if target is None:
                 continue
             n = 0
+            if self.kernel:
+                tid = self.t.attach(target, name=name, capture=cap)
+                self.kind_of[tid] = kind
+                self.attached[name] = 1
+                continue
             for th in self.t.find_thunks(target, name=name):
                 tid = self.t.attach(th, name=name, capture=cap)
                 self.kind_of[tid] = kind
@@ -172,8 +183,56 @@ class FileMonitor:
             return ev
         return ev
 
+    def _known(self, addr: int) -> bool:
+        for m in self.t.mods:
+            try:
+                b, n = int(m["base"], 0), int(m["size"], 0)
+            except (KeyError, ValueError):
+                continue
+            if b <= addr < b + n:
+                return True
+        return False
+
+    def _hits(self, seconds: Optional[float], interval: float) -> Iterator[Dict]:
+        """the tracer's hits; if the connection drops (a title starting can do that), wait 2 s
+        and reconnect, once per drop: never a quick reconnect loop while a game loads"""
+        end = None if seconds is None else time.time() + seconds
+        while True:
+            last = end is not None and time.time() >= end
+            try:
+                batch = self.t.poll()
+            except (XbdmError, OSError):
+                time.sleep(2)
+                try:
+                    self.x.close()
+                    self.x.connect()
+                except (XbdmError, OSError):
+                    pass
+                if last:
+                    return
+                continue
+            yield from batch
+            if last:
+                return
+            if not batch:                              # busy: read again at once; quiet: wait
+                time.sleep(interval)
+
+    def _refresh(self):
+        """a module loaded after setup (the game): reread modules, and the game's names"""
+        self._refreshed = time.time()
+        try:
+            self.t.refresh_modules()
+            if self.symbols is not None and getattr(self.symbols, "game", None) is None:
+                from .symbols import all_symbols
+                self.symbols = self.t.symbols = all_symbols(self.x, self.cache_dir)
+        except (XbdmError, OSError, ValueError):
+            pass
+
     def events(self, seconds: Optional[float] = None, interval: float = 0.005) -> Iterator[Dict]:
-        for hit in self.t.hits(seconds=seconds, interval=interval):
+        for hit in self._hits(seconds, interval):
+            if hit["lr"] and not self._known(hit["lr"]) and time.time() - self._refreshed > 2:
+                self._refresh()
+                hit["caller"] = self.t.where(hit["lr"] - 4)
             ev = self.event(hit)
             if ev:
                 yield ev
