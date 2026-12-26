@@ -562,6 +562,7 @@ class Tracer:
         """reread the module list (after a game starts or quits: where() names its code)"""
         self.mods = self.x.modules()
         self._exec_ranges = None
+        self.__dict__.pop("_ret_ok", None)
 
     def _exec(self, addr: int) -> bool:
         """is addr inside a loaded module's executable section?"""
@@ -581,12 +582,17 @@ class Tracer:
         routine copied at the moment of the call (Tracer(stack=True) only). A frame that
         isn't a return right after a call ends the list rather than show a wrong one."""
         out = [hit["lr"]] if hit.get("lr") else []
+        cache = self.__dict__.setdefault("_ret_ok", {})        # code doesn't change: ask once
         for ret in hit.get("frames", []):
-            try:
-                if ret & 3 or not self._exec(ret) or \
-                        not is_call(struct.unpack(">I", self.x.read_memory(ret - 4, 4))[0]):
-                    break
-            except XbdmError:
+            ok = cache.get(ret)
+            if ok is None:
+                try:
+                    ok = not (ret & 3) and self._exec(ret) and \
+                        is_call(struct.unpack(">I", self.x.read_memory(ret - 4, 4))[0])
+                except XbdmError:
+                    break                                       # not cached: may work next time
+                cache[ret] = ok
+            if not ok:
                 break
             out.append(ret)
         return out

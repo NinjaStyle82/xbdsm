@@ -100,10 +100,13 @@ def render(recs: List[Dict], title: str, sub: str = "", mask: bool = False, sour
             st = []
             for frames, n in f["stacks"].most_common(8):
                 items = "".join(f'<li><span class="i">#{k}</span>{_frame(fr)}</li>' for k, fr in enumerate(frames, 1))
+                head = ' <span class="sep">←</span> '.join(_frame(fr) for fr in frames[:3])
+                more = f' <span class="pill">+{len(frames) - 3} more</span>' if len(frames) > 3 else ""
                 st.append(f'<details class="tgroup"><summary><span class="verdict">{n} calls</span> '
-                          f'{_frame(frames[0]) if frames else ""}</summary><div class="tbody"><ul class="stack">'
+                          f'<span class="fnline">{head}{more}</span></summary><div class="tbody"><ul class="stack">'
                           f'<li><span class="i">#0</span>{_frame(name)}</li>{items}</ul></div></details>')
-            inner += '<h3 class="h3" style="margin-top:16px">Call stacks</h3>' + "".join(st)
+            inner += ('<h3 class="h3" style="margin-top:16px">Call stacks</h3><p class="note" style="margin:0 0 8px">'
+                      'Each row: the caller ← its caller ← …; open a row for the whole stack.</p>' + "".join(st))
         lede = (f"{f['n']} calls from {len(f['sites'])} "
                 f"{'place' if len(f['sites']) == 1 else 'places'}, first at {f['first']:.1f} ms")
         body += card(name, inner, lede, fid)
@@ -128,6 +131,7 @@ TRACE_CSS = """
 .tgroup summary{cursor:pointer;list-style:none;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tgroup summary::-webkit-details-marker{display:none}
 .tgroup[open] summary{border-bottom:1px solid var(--line)}.tbody{padding:8px 14px 10px}
+.fnline{min-width:0;word-break:break-all}.sep{color:var(--text-faint)}
 """
 
 

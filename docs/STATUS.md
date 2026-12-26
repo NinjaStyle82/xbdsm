@@ -35,8 +35,8 @@ Last updated: 2026-12-25.
 | File monitor, game level (opens, reads, writes, lookups) | `remote files` | live 2026-12-25 (GH3) |
 | File monitor, kernel level from launch, 512-call allocated ring, stacks | `remote files --kernel --stack` | live 2026-12-25 (GH3 launch: 395 calls, none dropped) |
 | File capture reports (HTML) | `report`, `remote files --html` | live captures, page checked in a browser 2026-12-25 |
-| Run and hang reports (HTML), written automatically by `test`, `smoke`, `remote report` | `report FOLDER` | pages made from saved runs and hang reports, checked in a browser 2026-12-25; the automatic writing not yet seen in a live run |
-| Trace reports | `remote trace --save FILE --html`, `report FILE` | offline only: page checked with made-up data; `--save` not yet run on the console |
+| Run and hang reports (HTML), written automatically by `test`, `smoke`, `remote report` | `report FOLDER` | live 2026-12-25: GH3 smoke run and a `remote report` in GH3 each left a `report.html` with its screenshots; pages checked in a browser |
+| Trace reports | `remote trace --save FILE --html`, `report FILE` | live 2026-12-25: XamInputGetState in GH3 with `--stack`, 1,865 calls in 8 s (59 dropped), page checked |
 | Profile masking in pages | `--mask-profiles` | offline |
 | Kernel memory allocation (borrows xbdm's thread) | `kalloc.allocate` (used by `--kernel`) | live 2026-12-25 |
 | GDB server (read-only), radare2, Ghidra debugger | `remote gdb` | live |
@@ -55,9 +55,6 @@ Last updated: 2026-12-25.
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
   user ("not now").
-- **Check the new reports live**: run `remote trace ... --save x.jsonl --html` on a game and
-  look at the page; check that `smoke`, `test` and `remote report` leave a `report.html` that
-  opens with its screenshots.
 - **Full smoke on all installed games with `--save-refs`** (reference screenshots for later
   runs). Only four games were run so far.
 - **Halo 3 "kept drawing" check**: smoke can't find the GPU fence in Halo 3, so that check is
@@ -101,6 +98,8 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: new reports checked live (trace, hang, smoke); trace stacks: return-address checks
+  cached, so `--stack` keeps up (dropped calls 1,472 → 59 in 8 s of controller polling).
 - 2026-12-25: `report` command: pages for test/smoke runs, hang reports and traces in the file
   report's look (shared `pages.py`), written automatically after runs and hang reports;
   `remote trace --save`; `--mask-profiles`. docs/STATUS.md. README section on capture reports. Report page redesign; every function named

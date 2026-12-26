@@ -75,9 +75,9 @@ def render(rep: Dict, folder: str, rel: str = ".", mask: bool = False, name: str
     title = ("Smoke test" if smoke else f"Test: {os.path.basename(build.replace(chr(92), '/')) or build}")
     verdict = (f'<p style="margin:0 0 18px"><span class="verdict"><span class="dot {"ok-dot" if ok else "bad-dot"}">'
                f'</span>{"PASS" if ok else "FAIL"}</span></p>')
-    t = [(len(a["games"]), "games")] if a["games"] else []
+    t = [(len(a["games"]), "game" if len(a["games"]) == 1 else "games")] if a["games"] else []
     body = verdict + tiles(t + [(len(rep.get("steps", [])), "checks"),
-                                (a["passed"], "var(--good)|passed"), (len(a["failed"]), "var(--critical)|failed")])
+                                (a["passed"], "var(--good)|passed"), (len(a["failed"]), "var(--critical)|failed" if a["failed"] else "failed")])
     if a["failed"]:
         body += card("What failed", _steps_html([dict(s, name=(f'{s["game"]}: ' if s.get("game") else "") + s["name"])
                                                   for s in a["failed"]]), id_="failed")
@@ -130,7 +130,7 @@ def render(rep: Dict, folder: str, rel: str = ".", mask: bool = False, name: str
     nav = [("failed", "What failed")] if a["failed"] else []
     nav += [("games", "Games")] if a["games"] else []
     nav += [("setup", "Setup" if a["games"] else "Steps")] if a["general"] else []
-    sub = (f"{len(a['games'])} games" if smoke else os.path.basename(build.replace("\\", "/"))) + (f" · {name}" if name else "")
+    sub = (f"{len(a['games'])} game{'' if len(a['games']) == 1 else 's'}" if smoke else os.path.basename(build.replace("\\", "/"))) + (f" · {name}" if name else "")
     out = page(title, "xbdsm · run report", sub, body, nav=nav,
                footer="Made by xbdsm from report.json; screenshots and logs are the files beside it.")
     return mask_profiles(out) if mask else out
