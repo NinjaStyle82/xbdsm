@@ -435,6 +435,8 @@ def kind_of(path: str) -> str:
     """what a report source is: 'files' or 'trace' (a JSON lines capture), 'run' (a test or smoke
     folder) or 'hang' (a hang report folder); raises ValueError otherwise"""
     if os.path.isdir(path):
+        if os.path.exists(os.path.join(path, "record.json")):
+            return "session"
         rj = os.path.join(path, "report.json")
         if not os.path.exists(rj):
             raise ValueError(f"{path}: no report.json in that folder")
@@ -466,7 +468,7 @@ def kind_of(path: str) -> str:
 def auto(path: str, out: Optional[str] = None, title: Optional[str] = None,
          mask: bool = False) -> str:
     """the right page for any report source (see kind_of); returns the page's path"""
-    if os.path.isfile(path) and os.path.basename(path) == "report.json":
+    if os.path.isfile(path) and os.path.basename(path) in ("report.json", "record.json"):
         path = os.path.dirname(os.path.abspath(path))
     kind = kind_of(path)
     if kind == "files":
@@ -474,6 +476,9 @@ def auto(path: str, out: Optional[str] = None, title: Optional[str] = None,
     if kind == "trace":
         from . import report_trace
         return report_trace.write_report(path, out, title, mask)
+    if kind == "session":
+        from . import report_session
+        return report_session.write_report(path, out, mask)
     if kind == "run":
         from . import report_run
         return report_run.write_report(path, out, mask)

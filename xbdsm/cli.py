@@ -100,6 +100,30 @@ def cmd_known_good(a, con, s):
         return 1 if diffs else 0
 
 
+def cmd_session_records(a):
+    """session list / show: the records in ~/.xbdsm/sessions (no console needed)"""
+    from . import records
+    state = load().state_dir
+    if a.action == "list":
+        recs = records.all_records(state)
+        if not recs:
+            print("no session records yet (they start with the next session)")
+        for r in recs:
+            rec = records.load(r)
+            bad = sum(1 for c in rec["commands"] if c.get("code") not in (0, None))
+            end = rec.get("end") or "still open"
+            print(f"{os.path.basename(r)}  {len(rec['commands']):>3} commands"
+                  f"{f', {bad} failed' if bad else ''}  {end}  {rec.get('note') or ''}")
+        return 0
+    folder = records.find(state, a.name)
+    if not folder:
+        print(f"no session record {a.name or ''}".rstrip())
+        return 1
+    from .report_session import write_report
+    print(f"session record: {folder}\npage: {write_report(folder)}")
+    return 0
+
+
 def cmd_session(a, con, s):
     if a.action == "keep":
         man = s.keep_session(a.note or "kept from session")
@@ -128,6 +152,8 @@ def cmd_session(a, con, s):
     else:
         sess = s.session()
         print(f"open since {sess['started']} ({sess['note']})" if sess else "no session open")
+        if sess and sess.get("record"):
+            print(f"record: {sess['record']} (index.html, updated after every command)")
 
 
 def cmd_saves(a, con, s):
@@ -569,7 +595,7 @@ def cmd_files(a, con):
     return 0
 
 
-def cmd_log(a, con):
+def cmd_remote_log(a, con):
     """remote log: stream console events until Ctrl+C or --seconds"""
     from . import notify
     lvl = {"verbose": 0, "debug": 1, "info": 2, "error": 3}[a.level]
@@ -597,7 +623,7 @@ def cmd_log(a, con):
 def cmd_remote(a, con, s):
     from .xbdm import Xbdm
     if a.action == "log":
-        return cmd_log(a, con)
+        return cmd_remote_log(a, con)
     if a.action == "trace":
         return cmd_trace(a, con)
     if a.action == "files":
@@ -1018,7 +1044,10 @@ def main(argv=None):
     k.add_argument("name", nargs="?", help="use: a name from known-good list")
     k.add_argument("--note")
     se = sub.add_parser("session", help="start or end a modding session")
-    se.add_argument("action", choices=["start", "end", "keep", "status"])
+    se.add_argument("action", choices=["start", "end", "keep", "status", "list", "show"],
+                    help="list: earlier sessions' records; show [NAME]: a record's page "
+                    "(default: the open or latest session)")
+    se.add_argument("name", nargs="?", help="show: a record folder name, or its start (20261225-20)")
     se.add_argument("--note")
     se.add_argument("--reboot", action="store_true", help="session start/end: reboot and wait afterwards")
     se.add_argument("--force", action="store_true", help="start even if the console differs from known-good")
@@ -1189,7 +1218,54 @@ def main(argv=None):
     }
     handlers["files-report"] = handlers["report"] = cmd_files_report
     offline = a.cmd in ("check", "patch", "symbols", "files-report", "report") or (a.cmd == "games" and a.action == "verify-local")
+    return _recorded(argv if argv is not None else sys.argv[1:], a, handlers, offline)
+
+
+def _recorded(argv, a, handlers, offline):
+    """run the command; while a session is open (before or after it), add it to the session's
+    record with what it printed (records.py)"""
+    from . import records
     try:
+        state = load().state_dir
+    except (SystemExit, OSError, ValueError):
+        state = None
+    before = records.current(state) if state else None
+    records.reset()
+    started = time.time()
+    out, err = records.Tee(sys.stdout), records.Tee(sys.stderr)
+    old = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = out, err
+    code, error = None, ""
+    try:
+        code = _run(a, handlers, offline)
+        return code
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 1
+        error = "" if isinstance(e.code, int) or e.code is None else str(e.code)
+        raise
+    except KeyboardInterrupt:
+        code, error = 130, "stopped (Ctrl+C)"
+        raise
+    except Exception as e:                         # noqa: BLE001  recorded, then raised as before
+        import traceback
+        code, error = 1, f"{type(e).__name__}: {e}"
+        err.parts.append(traceback.format_exc())   # the record keeps where it failed
+        raise
+    finally:
+        sys.stdout, sys.stderr = old
+        folder = before or records.touched() or (records.current(state) if state else None)
+        if folder and a.cmd != "report":
+            try:
+                text = out.text() + ("\n--- stderr ---\n" + err.text() if err.text() else "")
+                records.add_command(folder, state, list(argv), started, code, text, error)
+            except Exception as e:                 # noqa: BLE001  never fail a command over its record
+                print(f"(not added to the session record: {e})", file=sys.stderr)
+
+
+def _run(a, handlers, offline):
+    try:
+        if a.cmd == "session" and a.action in ("list", "show"):
+            return cmd_session_records(a)
         if offline:
             return handlers[a.cmd](a, None, None) or 0
         with Console(load()) as con:

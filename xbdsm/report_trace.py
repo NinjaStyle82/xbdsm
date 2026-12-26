@@ -127,11 +127,7 @@ def render(recs: List[Dict], title: str, sub: str = "", mask: bool = False, sour
 
 TRACE_CSS = """
 .h3{font-size:13px;margin:0 0 6px;color:var(--text-secondary);font-weight:600}
-.tgroup{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--surface-1)}
-.tgroup summary{cursor:pointer;list-style:none;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.tgroup summary::-webkit-details-marker{display:none}
-.tgroup[open] summary{border-bottom:1px solid var(--line)}.tbody{padding:8px 14px 10px}
-.fnline{min-width:0;word-break:break-all}.sep{color:var(--text-faint)}
+.sep{color:var(--text-faint)}
 """
 
 

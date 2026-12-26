@@ -292,6 +292,11 @@ class Safety:
             from . import saves
             saves.backup(self.con, "session start: " + note)   # before anything can change
         s = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "note": note, "debug_added": False}
+        try:                                       # the session's record (see records.py)
+            from . import records
+            s["record"] = records.begin(self.cfg.state_dir, note)
+        except OSError:
+            pass
         with open(self.session_path, "w", encoding="utf-8") as fh:
             json.dump(s, fh)
         d = self.cfg.debug_plugin
@@ -317,7 +322,9 @@ class Safety:
             raise Refused("no session open")
         if self.cfg.debug_plugin and self.debug_loaded():
             self.edit_plugins(remove=self.cfg.debug_plugin)   # the normal setup never has it
+        rec = (self.session() or {}).get("record")
         os.remove(self.session_path)
+        self._finish_record(rec, "kept as the new known-good")
         try:
             return self.save_known_good(note)
         except Exception:
@@ -354,5 +361,15 @@ class Safety:
     def end_session(self, log=print) -> List[str]:
         diffs = self.restore(log)
         if not diffs and os.path.exists(self.session_path):
+            rec = (self.session() or {}).get("record")
             os.remove(self.session_path)
+            self._finish_record(rec, "known-good restored")
         return diffs
+
+    @staticmethod
+    def _finish_record(rec, how):
+        try:
+            from . import records
+            records.finish(rec, how)
+        except OSError:
+            pass

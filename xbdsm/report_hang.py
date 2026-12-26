@@ -136,12 +136,7 @@ def render(rep: Dict, folder: str, mask: bool = False, raw_text: str = "", img: 
 
 
 HANG_CSS = """
-.tgroup{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--surface-1)}
-.tgroup summary{cursor:pointer;list-style:none;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.tgroup summary::-webkit-details-marker{display:none}
-.tgroup[open] summary{border-bottom:1px solid var(--line)}
-.tbody{padding:10px 14px 12px}.ids{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
-.fnline{min-width:0;word-break:break-all}
+.ids{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
 """
 
 

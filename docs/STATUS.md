@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 136 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 142 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -38,6 +38,7 @@ Last updated: 2026-12-25.
 | Run and hang reports (HTML), written automatically by `test`, `smoke`, `remote report` | `report FOLDER` | live 2026-12-25: GH3 smoke run and a `remote report` in GH3 each left a `report.html` with its screenshots; pages checked in a browser |
 | Trace reports | `remote trace --save FILE --html`, `report FILE` | live 2026-12-25: XamInputGetState in GH3 with `--stack`, 1,865 calls in 8 s (59 dropped), page checked |
 | Profile masking in pages | `--mask-profiles` | offline |
+| Session records: every command in a session with its output, files and builds; a page and `repeat.ps1` | `session list`, `session show` | live 2026-12-25: a six-command session (start, status, screenshot, log, remote report, end) recorded with its screenshots and the hang report linked; page checked |
 | Kernel memory allocation (borrows xbdm's thread) | `kalloc.allocate` (used by `--kernel`) | live 2026-12-25 |
 | GDB server (read-only), radare2, Ghidra debugger | `remote gdb` | live |
 | Symbol databases, Ghidra import, lookup API | `symbols ...`, `remote dump-module` | live |
@@ -48,9 +49,6 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-- **Session records**: one folder per session with everything that happened (commands run,
-  builds deployed, screenshots, event log, captures, reports), so a session can be reviewed or
-  repeated later. Requested; not started.
 - **Name game functions from captures**: a capture shows which unnamed functions open every
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
@@ -98,6 +96,9 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: session records (`records.py`, `report_session.py`). Fixed `xbdsm log`, broken since
+  `remote log` was added (a second `cmd_log` replaced the first); a test now catches duplicate
+  function names in cli.py.
 - 2026-12-25: new reports checked live (trace, hang, smoke); trace stacks: return-address checks
   cached, so `--stack` keeps up (dropped calls 1,472 → 59 in 8 s of controller polling).
 - 2026-12-25: `report` command: pages for test/smoke runs, hang reports and traces in the file

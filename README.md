@@ -15,7 +15,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 
 | | |
 |---|---|
-| **Mod safely** | A recorded known-good setup, changes only inside sessions, saves backed up first, a write allowlist that keeps saves and system files out of reach, and one command back to "Ready to play" |
+| **Mod safely** | A recorded known-good setup, changes only inside sessions, saves backed up first, a write allowlist that keeps saves and system files out of reach, and one command back to "Ready to play". Each session keeps a [record](#session-records) of every command, its output and the builds it deployed |
 | **Test builds hands-off** | `test build.xex --game X`: verify, deploy, reboot, check the plugin loaded and its patches are live in RAM, play, screenshot, check logs, roll back on failure. `smoke`: every installed game in one run |
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
@@ -104,6 +104,26 @@ python -m xbdsm log                    # the plugin's log
 python -m xbdsm rollback               # or deploy another build
 python -m xbdsm session end --reboot   # normal setup again
 ```
+
+### Session records
+
+Every session keeps a record in `~/.xbdsm/sessions/<start time>/`, including the sessions `smoke`
+and `test` open on their own. Each xbdsm command run while the session is open is added with
+what it printed, its exit code, how long it took and the files it made: run folders and hang
+reports are linked where they are, small files written elsewhere (captures, their pages,
+screenshots) are copied in. Builds that `deploy` or `test` put on the console get their SHA-256.
+
+```powershell
+python -m xbdsm session list                  # every record: commands, failures, how it ended
+python -m xbdsm session show                  # the open or latest record's page
+python -m xbdsm session show 20261225-20      # one by its start
+```
+
+The record's `index.html` is updated after every command: how the session ended, the builds,
+every command (failed ones opened, with their output and links to the pages they made) and a
+gallery of the screenshots. `repeat.ps1` lists the commands as a script to read or run again;
+session start and end are left as comments in it. Nothing in a record comes from the console
+beyond what the commands printed and saved.
 
 ### Testing a build
 

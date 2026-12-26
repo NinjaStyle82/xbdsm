@@ -86,6 +86,11 @@ td.zero{color:var(--text-faint)}
 footer{color:var(--text-faint);font-size:12px;margin-top:28px}
 
 /* shared by the run, hang and trace pages */
+.tgroup{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--surface-1)}
+.tgroup summary{cursor:pointer;list-style:none;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tgroup summary::-webkit-details-marker{display:none}
+.tgroup[open] summary{border-bottom:1px solid var(--line)}
+.tbody{padding:10px 14px 12px}.fnline{min-width:0;word-break:break-all}
 .viz-root a:not(nav a){color:var(--accent);text-decoration:none}.viz-root a:not(nav a):hover{text-decoration:underline}
 .viz-root{--good:#0aac23;--warning:#fbb315;--critical:#dc3c3d}
 .verdict{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:.04em;
