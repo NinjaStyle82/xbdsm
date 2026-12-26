@@ -20,6 +20,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
+| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, from the game's first seconds, like Process Monitor |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
@@ -48,6 +49,8 @@ python -m xbdsm remote log                          # live events, Ctrl+C to sto
 python -m xbdsm remote press --hook "a,wait:2000,start"
 python -m xbdsm remote screenshot now.png
 python -m xbdsm remote trace xam:401 --seconds 5    # every call the game makes to XamInputGetState
+python -m xbdsm remote quit                         # back to Aurora
+python -m xbdsm remote files --launch "Guitar Hero III" --seconds 30   # every file it loads
 python -m xbdsm remote gdb                          # then: gdb-multiarch -ex "target remote 127.0.0.1:2159"
 python -m xbdsm session end --reboot                # known-good back, "Ready to play"
 ```
@@ -311,6 +314,44 @@ reads the ring every 50 ms; calls overwritten before then are counted, not silen
 space is found from the module's section table (stopping where the next section starts) and
 test-written before use. Only function entries can be traced (checked), and Ctrl+C or the end
 of `--seconds` restores every instruction and clears the routines.
+
+### File monitor
+
+Which files a game opens, reads, writes and looks for, and which of its functions asked: for
+finding the file to replace in a mod, a missing DLC or patch file, or what loads during a
+stutter. Tracepoints on the game's calls to the kernel's file functions, so nothing stops.
+
+```powershell
+python -m xbdsm remote files --launch "Guitar Hero III" --seconds 30   # start it, watch from load
+python -m xbdsm remote files --seconds 60 files.jsonl                  # a running game; save events
+python -m xbdsm remote files --opens-only --writes                     # no reads; add writes
+```
+
+GH3 booting, from the real console (watching starts about 3 s after launch):
+
+```text
+     0.0 ms  open   GAME:\data\compressed\images\loadingscreens\boot_legal.img.xen  <- default.xex+0x4B0140
+    71.8 ms  open   GAME:\data\compressed\pak\cutscene_infos.pak.xen  <- default.xex+0x4B0140
+   121.6 ms  open   GAME:\data\compressed\zones\global.pak.xen  <- default.xex+0x4B0140
+   ...
+  2344.3 ms  open   GAME:\data\streams\streamall.fsb.xen  <- default.xex+0x4B0140
+  4679.4 ms  open   GAME:\data\compressed\pak\axel_1.pak.xen  <- default.xex+0x4B0140
+
+opens looks  reads      read writes             span read  file
+    1     0      2   18.2 MB      0                        GAME:\data\compressed\zones\global.pab.xen
+    1     0      1    8.9 MB      0                        GAME:\data\compressed\zones\global_sfx.pak.xen
+    1     0     72    8.1 MB      0                        GAME:\data\movies\bik\atvi.bik.xen
+    ...
+```
+
+How: the path is copied by the tracepoint itself at the moment of the call (the game's string
+is gone a moment later; every pointer is checked before it's followed), and so is a read's
+file offset when the game gives one (GH3 reads straight through, so it doesn't). A read names
+its file by handle; the handle an open wrote is read right after, or else the read is matched
+to the most recent open on the same thread, marked `~`. Only the game's own calls are seen (its
+import thunks), and anything it opens before watching starts (the first second or two) is missed.
+`--launch` waits for the game on one debug-monitor connection, every 2 s: new connections opened
+quickly while a game loads froze this console.
 
 ### GDB, radare2 and Ghidra
 

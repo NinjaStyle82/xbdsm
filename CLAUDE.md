@@ -34,6 +34,9 @@ sessions, so the first rule beats every other goal: **leave the console as you f
   it can't drive Aurora or system screens (sign-in, guide). Plain `remote press` needs the
   `anylink-inject` test build. Check results with `remote screenshot` or `remote expect`, not by
   assuming. Never pick a profile on a sign-in screen: press B or `remote quit`.
+- While a game loads or quits, keep xbdm traffic light: one connection, polled every 2 s
+  (as `smoke` does). Opening connections quickly, or a listener reconnecting mid-quit, froze
+  the console (power cycle needed). Stop listeners (`remote log`, recorders) before quitting.
 - Never send xbdm `stop` or `break` on this console (softmod, retail kernel): they freeze it
   until a reboot. `remote gdb` is read-only for that reason; use `remote trace` (tracepoints at
   function entries, nothing stops) to see a function's arguments.
@@ -48,7 +51,7 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 - `xbdsm/cli.py` all commands; `safety.py` allowlist, known-good, sessions; `console.py` FTP;
   `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching; `patches/` the plugin patches;
   `inject.py` input; `hook.py` RAM input hook, `replay.py`; `screen.py` screen checks;
-  `memsearch.py`; `diag.py` hang reports; `notify.py` event stream (`remote log`); `gdbstub.py` GDB server; `trace.py` tracepoints; `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
+  `memsearch.py`; `diag.py` hang reports; `notify.py` event stream (`remote log`); `gdbstub.py` GDB server; `trace.py` tracepoints; `files.py` file monitor; `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
 - Patches find their patch points by code pattern (`sigs.py`, `patches/anylink_sites.py`;
   v5.3.0 addresses checked first). If a pattern matches 0 or 2+ places in a new AnyLink, that
   code changed: look at it, update the patch and regenerate the patterns; never force it.

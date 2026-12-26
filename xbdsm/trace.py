@@ -21,7 +21,7 @@ import struct
 import time
 from typing import Dict, Iterator, List, Optional, Tuple
 
-from .asm import Asm, D, addi, addis, cmplwi, li, lis, lwz, mr, ori, stw
+from .asm import Asm, D, addi, addis, cmplwi, lhz, li, lis, lwz, mr, ori, stw
 from .diag import is_call, where
 from .hook import HookError, relocate
 from .xbdm import Xbdm, XbdmError
@@ -33,6 +33,8 @@ STACK = 6                       # return addresses a --stack routine copies (aft
 ENTRY_STACK = 128               # ENTRY + STACK words, rounded up
 STUB_MAX = 48 * 4
 STUB_MAX_STACK = STUB_MAX + 72 * 4
+CAPTURE = 128                   # a capture: u32 bytes copied, then up to 124 bytes
+CAPTURE_CODE = 40 * 4           # extra routine length for a capture
 MFLR_R12 = 0x7D8802A6
 BLR, BCTR = 0x4E800020, 0x4E800420
 LWSYNC = 0x7C2004AC
@@ -58,15 +60,43 @@ def ha(v): return ((v >> 16) + (1 if v & 0x8000 else 0)) & 0xFFFF
 
 def subf(rt, ra, rb): return (31 << 26) | (rt << 21) | (ra << 16) | (rb << 11) | (40 << 1)
 def andi_(ra, rs, uimm): return (28 << 26) | (rs << 21) | (ra << 16) | (uimm & 0xFFFF)
+def lbzu(rt, d, ra): return D(35, rt, ra, d)
+def stbu(rs, d, ra): return D(39, rs, ra, d)
+def mtctr(rs): return (31 << 26) | (rs << 21) | (9 << 16) | (467 << 1)
+def srwi(ra, rs, n): return (21 << 26) | (rs << 21) | (ra << 16) | ((32 - n) << 11) | (n << 6) | (31 << 1)
+
+
+def entry_size(stack: bool, capture: bool) -> int:
+    return ENTRY + (ENTRY_STACK - ENTRY if stack else 0) + (CAPTURE if capture else 0)
+
+
+def check_capture(spec) -> Tuple:
+    """("ansi", reg, off): reg (r3-r10) points to a struct whose word at +off points to an
+    ANSI_STRING {u16 length, u16 max, char *buffer} (off None: reg points to the ANSI_STRING
+    itself), as NtCreateFile's OBJECT_ATTRIBUTES does at +4; the string is copied.
+    ("mem", reg, n): the n bytes reg points to are copied (NtReadFile's byte offset)."""
+    kind, reg, x = spec
+    if kind not in ("ansi", "mem") or not 3 <= reg <= 10:
+        raise TraceError(f"bad capture {spec!r}")
+    if kind == "mem" and not 0 < x <= CAPTURE - 4:
+        raise TraceError(f"capture of {x} bytes (at most {CAPTURE - 4})")
+    if kind == "ansi" and x is not None and not 0 <= x < 0x8000:
+        raise TraceError(f"bad struct offset {x}")
+    return kind, reg, x
 
 
 def build_stub(org: int, block: int, entries: int, tid: int, target: int, displaced: int,
-               stack: int = 0) -> bytes:
+               stack: int = 0, capture=None, capture_room: bool = False) -> bytes:
     """the routine a tracepoint branches to. With stack=N it also copies up to N return
     addresses from the back chain at the moment of the call (r3-r5 and cr0 are used, the
     first two restored; cr0 is volatile across calls). It only follows a chain that moves up
-    the stack by less than 64 KB per frame and stays 8-byte aligned, and stops at a zero."""
-    entry = ENTRY_STACK if stack else ENTRY
+    the stack by less than 64 KB per frame and stays 8-byte aligned, and stops at a zero.
+    With capture (see check_capture) it copies data an argument points to, at the call, into
+    the slot's capture area (r3-r5, cr0 and ctr: all volatile at a function's entry). Each
+    pointer it follows must be 0x40000000 or above (user, image and physical memory; null and
+    small values are skipped), and at most 124 bytes are copied."""
+    entry = entry_size(bool(stack), bool(capture) or capture_room)
+    cap = ENTRY + (ENTRY_STACK - ENTRY if stack else 0)          # capture area offset
     a = Asm(org)
     a.emit(lis(11, block >> 16), ori(11, 11, block & 0xFFFF))       # r11 = &head
     a.label("claim")
@@ -99,13 +129,45 @@ def build_stub(org: int, block: int, entries: int, tid: int, target: int, displa
             a.emit(mr(3, 4), lwz(4, -8, 3),                         # its saved lr
                    stw(4, ENTRY + 4 * i, 11))
         a.label("done")
+    if capture or capture_room:
+        a.emit(li(4, 0), stw(4, cap, 11))                           # nothing captured yet
+    if capture:
+        kind, reg, x = check_capture(capture)
+
+        def valid(r):                                               # r >= 0x40000000, or skip
+            a.emit(srwi(4, r, 30), cmplwi(0, 4, 0))
+            a.beq(0, "cdone")
+
+        a.emit(lwz(3, 24 + 8 * (reg - 3) + 4, 11))                  # the argument (low word)
+        valid(3)
+        if kind == "ansi":
+            if x is not None:
+                a.emit(lwz(3, x, 3))                                # -> ANSI_STRING
+                valid(3)
+            a.emit(lhz(5, 0, 3), lwz(3, 4, 3))                      # r5 = length, r3 = buffer
+            valid(3)
+            a.emit(cmplwi(0, 5, CAPTURE - 4))
+            a.ble(0, "clen")
+            a.emit(li(5, CAPTURE - 4))
+            a.label("clen")
+            a.emit(cmplwi(0, 5, 0))
+            a.beq(0, "cdone")
+        else:
+            a.emit(li(5, x))
+        a.emit(stw(5, cap, 11), mtctr(5),
+               addi(5, 11, cap + 3), addi(3, 3, -1))
+        a.label("copy")
+        a.emit(lbzu(4, 1, 3), stbu(4, 1, 5))
+        a.bc(16, 0, "copy")                                         # bdnz
+        a.label("cdone")
+    if stack or capture:
         a.emit(ld(4, 32, 11), ld(5, 40, 11))
     a.emit(LWSYNC, stw(12, 0, 11),                                  # publish
            ld(3, 24, 11))
     relocate(displaced, target, a)
     a.b(target + 4)
     code = a.link()
-    if len(code) > (STUB_MAX_STACK if stack else STUB_MAX):
+    if len(code) > (STUB_MAX_STACK if stack else STUB_MAX) + (CAPTURE_CODE if capture else 0):
         raise TraceError("routine too long")
     return code
 
@@ -176,11 +238,14 @@ def zero_run(x: Xbdm, start: int, end: int, need: int, from_end: bool = False) -
 
 # ---- the tracer ----
 class Tracer:
-    def __init__(self, x: Xbdm, entries: int = 32, symbols=None, stack: bool = False):
+    def __init__(self, x: Xbdm, entries: int = 32, symbols=None, stack: bool = False,
+                 capture: bool = False):
         self.x = x
         self.stack_depth = STACK if stack else 0   # routines copy return addresses (--stack)
-        self.entry = ENTRY_STACK if stack else ENTRY
-        self.stub_max = STUB_MAX_STACK if stack else STUB_MAX
+        self.capture = capture                     # slots have room for attach(capture=...)
+        self.entry = entry_size(stack, capture)
+        self.cap_off = ENTRY + (ENTRY_STACK - ENTRY if stack else 0)
+        self.stub_max = (STUB_MAX_STACK if stack else STUB_MAX) + (CAPTURE_CODE if capture else 0)
         self.symbols = symbols                     # xbdsm.symbols.Symbols for the game, or None
         self.entries = entries
         self.block: Optional[int] = None
@@ -218,29 +283,65 @@ class Tracer:
                 return n
         return where(addr, self.mods)
 
-    def find_thunks(self, target: int, module: str = "default.xex") -> List[int]:
-        """a module's import thunks that jump to target (lis r11; ori r11; mtctr r11; bctr)"""
-        pats = [struct.pack(">IIII", 0x3D600000 | (target >> 16), 0x616B0000 | (target & 0xFFFF),
-                            0x7D6903A6, BCTR),                                   # lis; ori
-                struct.pack(">IIII", 0x3D600000 | ha(target), 0x396B0000 | (target & 0xFFFF),
-                            0x7D6903A6, BCTR)]                                   # lis; addi
-        out = []
+    @staticmethod
+    def thunk_target(d: bytes) -> Optional[int]:
+        """where an import thunk (lis r11; ori/addi r11; mtctr r11; bctr) jumps, or None"""
+        if len(d) < 16:
+            return None
+        w0, w1, w2, w3 = struct.unpack(">IIII", d[:16])
+        if w0 & 0xFFFF0000 != 0x3D600000 or w2 != 0x7D6903A6 or w3 != BCTR:
+            return None
+        hi = (w0 & 0xFFFF) << 16
+        if w1 & 0xFFFF0000 == 0x616B0000:                                 # ori
+            return hi | (w1 & 0xFFFF)
+        if w1 & 0xFFFF0000 == 0x396B0000:                                 # addi
+            lo = w1 & 0xFFFF
+            return (hi + (lo - 0x10000 if lo & 0x8000 else lo)) & 0xFFFFFFFF
+        return None
+
+    def _thunk_map(self, module: str) -> Dict[int, List[int]]:
+        """every import thunk in a module's code, by target: one pass over its code"""
+        cache = self.__dict__.setdefault("_thunks", {})
+        if module.lower() in cache:
+            return cache[module.lower()]
+        found: Dict[int, List[int]] = {}
+        mtctr_bctr = struct.pack(">II", 0x7D6903A6, BCTR)
         for m in self.mods:
             if m.get("name", "").lower() != module.lower():
                 continue
             for name, va, size, flags in sections(self.x, int(m["base"], 0)):
                 if not flags & SCN_EXEC:
                     continue
-                for off in range(0, size, 0x10000):
-                    n = min(0x10000 + 12, size - off)
+                for off in range(0, size, 0x40000):
+                    n = min(0x40000 + 12, size - off)
                     d = self.x.read_memory(va + off, n)
-                    for pat in pats:
-                        i = d.find(pat)
-                        while i >= 0:
-                            if i % 4 == 0 and va + off + i not in out:
-                                out.append(va + off + i)
-                            i = d.find(pat, i + 4)
-        return out
+                    i = d.find(mtctr_bctr)
+                    while i >= 0:
+                        at = i - 8
+                        if at >= 0 and at % 4 == 0:
+                            tgt = self.thunk_target(d[at:at + 16])
+                            addr = va + off + at
+                            if tgt is not None and addr not in found.get(tgt, []):
+                                found.setdefault(tgt, []).append(addr)
+                        i = d.find(mtctr_bctr, i + 4)
+        cache[module.lower()] = found
+        return found
+
+    def find_thunks(self, target: int, module: str = "default.xex",
+                    name: Optional[str] = None) -> List[int]:
+        """a module's import thunks that jump to target. With the export's name and a symbol
+        file listing the game's import thunk for it, that one is checked and used (no scan)"""
+        game = getattr(self.symbols, "game", self.symbols)
+        if name and game is not None and module.lower() == "default.xex":
+            e = game.entry(name) if hasattr(game, "entry") else None
+            at = game.address_of(name) if e and e.get("source") == "import" else None
+            if at is not None:
+                try:
+                    if self.thunk_target(self.x.read_memory(at, 16)) == target:
+                        return [at]
+                except XbdmError:
+                    pass
+        return list(self._thunk_map(module).get(target, []))
 
     # installing
     def _writable(self, at: int, n: int) -> bool:
@@ -251,9 +352,17 @@ class Tracer:
         except XbdmError:
             return False
 
+    def _tails(self, flag: int):
+        """tails() once per tracer: module layouts don't change while it runs (whether a cave
+        is still free is read fresh each time by zero_run)"""
+        cache = self.__dict__.setdefault("_tail_cache", {})
+        if flag not in cache:
+            cache[flag] = tails(self.x, flag)
+        return cache[flag]
+
     def _alloc_block(self):
         """the ring: as many entries as fit (up to the requested number), the game first"""
-        cands = sorted(tails(self.x, SCN_WRITE), key=lambda t: (t[2].lower() != "default.xex",
+        cands = sorted(self._tails(SCN_WRITE), key=lambda t: (t[2].lower() != "default.xex",
                                                                  t[2].lower() != "xbdm.xex"))
         n = self.entries
         while n >= 8:
@@ -277,7 +386,7 @@ class Tracer:
                     return m.get("name", "")
             return ""
         own = module_of(target)
-        for start, end, mod in sorted(tails(self.x, SCN_EXEC), key=lambda t: t[2] != own):
+        for start, end, mod in sorted(self._tails(SCN_EXEC), key=lambda t: t[2] != own):
             if mod.lower() == "xboxkrnl.exe":
                 continue
             if abs(start - target) >= 0x1FFFFF0 or abs(end - target) >= 0x1FFFFF0:
@@ -287,7 +396,13 @@ class Tracer:
                 return at
         raise TraceError(f"no free code space within 32 MB of {target:08X}")
 
-    def attach(self, addr: int, name: Optional[str] = None) -> int:
+    def attach(self, addr: int, name: Optional[str] = None, capture=None) -> int:
+        """trace the function at addr; capture: copy data an argument points to at each call
+        (see check_capture; needs Tracer(capture=True))"""
+        if capture is not None:
+            if not self.capture:
+                raise TraceError("capture needs Tracer(capture=True)")
+            capture = check_capture(capture)
         if addr % 4:
             raise TraceError(f"{addr:08X} isn't word-aligned")
         prev, word = struct.unpack(">II", self.x.read_memory(addr - 4, 8))
@@ -305,7 +420,8 @@ class Tracer:
         tid = len(self.points) + 1
         stub = self._alloc_stub(addr)
         try:
-            code = build_stub(stub, self.block, self.entries, tid, addr, word, stack=self.stack_depth)
+            code = build_stub(stub, self.block, self.entries, tid, addr, word, stack=self.stack_depth,
+                              capture=capture, capture_room=self.capture)
         except HookError as e:
             raise TraceError(str(e))
         self.x.write_memory(stub, code)
@@ -341,9 +457,30 @@ class Tracer:
         self.detach_all()
 
     # reading
+    def _read_ring(self, head: int) -> bytes:
+        """the ring as poll needs it: only the slots from the next unread one to head are read
+        (one or two reads); the rest stays zero, which poll never looks at"""
+        size = HDR + self.entries * self.entry
+        first = max(self.seen + 1, head - self.entries + 1)
+        if head < first:
+            return bytes(size)
+        raw = bytearray(size)
+        a, b = (first - 1) % self.entries, (head - 1) % self.entries
+        if head - first + 1 >= self.entries:
+            spans = [(0, self.entries - 1)]
+        elif a <= b:
+            spans = [(a, b)]
+        else:                                                  # wraps past the last slot
+            spans = [(a, self.entries - 1), (0, b)]
+        for lo, hi in spans:
+            o = HDR + lo * self.entry
+            n = (hi - lo + 1) * self.entry
+            raw[o:o + n] = self.x.read_memory(self.block + o, n)
+        return bytes(raw)
+
     def poll(self) -> List[Dict]:
-        raw = self.x.read_memory(self.block, HDR + self.entries * self.entry)
-        head = struct.unpack(">I", raw[:4])[0]
+        (head,) = struct.unpack(">I", self.x.read_memory(self.block, 4))
+        raw = self._read_ring(head)
         out = []
         first = max(self.seen + 1, head - self.entries + 1)
         self.dropped += max(0, first - (self.seen + 1))
@@ -365,12 +502,17 @@ class Tracer:
                 if not w:
                     break
                 frames.append(w)
+            data = None
+            if self.capture:
+                (n,) = struct.unpack(">I", e[self.cap_off:self.cap_off + 4])
+                if 0 < n <= CAPTURE - 4:
+                    data = e[self.cap_off + 4:self.cap_off + 4 + n]
             p = self.points.get(tid, {})
             if p:
                 p["hits"] += 1
             out.append({"seq": seq, "id": tid, "name": p.get("name", f"#{tid}"), "tb": tb,
                         "lr": lr, "caller": self.where(lr - 4) if lr else "?", "sp": r1,
-                        "args": args, "f1": f1, "frames": frames})
+                        "args": args, "f1": f1, "frames": frames, "data": data})
         self.seen = max(self.seen, head)
         return out
 

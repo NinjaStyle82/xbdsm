@@ -276,8 +276,16 @@ def _trace_exports(x, t, con, module, what):
         if ordinal is None:
             raise ValueError(f"{module} has no export named {what}")
     name = (export_name(module, ordinal) or (f"{module.split('.')[0]}#{ordinal}",))[0]
-    target = export_address(x, module, ordinal, os.path.join(con.cfg.state_dir, "cache"))
-    thunks = t.find_thunks(target)
+    cache = os.path.join(con.cfg.state_dir, "cache")
+    try:
+        target = export_address(x, module, ordinal, cache)
+    except Exception:                       # e.g. the kernel file can't be read over xbdm
+        from .symbols import system_symbols
+        k = system_symbols(x, module, cache)
+        target = k.address_of(name) if k else None
+        if target is None:
+            raise ValueError(f"can't find {name} in {module}")
+    thunks = t.find_thunks(target, name=name)
     for th in thunks:
         t.attach(th, name=name)
     return thunks
@@ -355,6 +363,111 @@ def cmd_trace(a, con):
     return 0
 
 
+def x_running(x):
+    """the running game module, or None; on a dropped connection, reconnect once and say None"""
+    from .xbdm import XbdmError
+    try:
+        return x.running_title()
+    except (XbdmError, OSError):
+        x.close()
+        try:
+            x.connect()
+        except (XbdmError, OSError):
+            pass
+        return None
+
+
+def cmd_files(a, con):
+    """remote files: which files the game opens, reads, writes and looks for (Ctrl+C stops)"""
+    import json as _json
+    from . import files, trace
+    from .symbols import all_symbols
+    from .xbdm import Xbdm, XbdmError
+    cache = os.path.join(con.cfg.state_dir, "cache")
+    calls = [c for c in files.CALLS if a.writes or c != "NtWriteFile"]
+    if a.opens_only:
+        calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
+    x = None
+    if a.launch:                                   # start it and attach as soon as it loads
+        from . import games as games_mod
+        g = games_mod.find(con, a.launch)
+        path = games_mod.launch_path(con, g)
+        # one connection, checked every 2 s like smoke does: opening new xbdm connections
+        # quickly while a title loads froze this console (2026-12-25)
+        x = Xbdm(con.cfg.host, timeout=20)
+        x.connect()
+        try:
+            if x.running_title() is not None:
+                print("a game is running: `xbdsm remote quit` first")
+                x.close()
+                return 1
+            con.launch(path)
+            con.close()
+            t_launch = time.time()
+            while x_running(x) is None:
+                if time.time() - t_launch > 90:
+                    print("the game didn't start in 90 s")
+                    x.close()
+                    return 1
+                time.sleep(2)
+        except BaseException:
+            x.close()
+            raise
+        print(f"{g.name or g.folder} loaded after {time.time() - t_launch:.1f} s", flush=True)
+    out = open(a.arg, "w", encoding="utf-8") if a.arg else None
+    t_setup = time.time()
+    if x is None:
+        x = Xbdm(con.cfg.host)
+        x.connect()
+    with x:                                        # the launch's connection, kept: no new one now
+        if x.running_title() is None:
+            print("no game running (start one first, or use --launch GAME)")
+            return 1
+        syms = None
+        for attempt in range(8):                   # right after a launch the header may not
+            try:                                   # be readable yet: a few tries, same connection
+                syms = all_symbols(x, cache)
+            except (XbdmError, OSError, ValueError) as e:
+                print(f"symbols: not loaded ({e})")
+                break
+            if syms.game is not None or not a.launch:
+                break
+            time.sleep(0.5)
+        if syms is not None and syms.game is not None:
+            print(f"symbols: {syms.title_id} ({len(syms)} names)", flush=True)
+        try:
+            with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls) as fm:
+                got = fm.start()
+                print("watching " + ", ".join(f"{k} ({v})" for k, v in got.items() if v)
+                      + f" after {time.time() - t_setup:.1f} s setup; ring of {fm.t.entries}; "
+                      "Ctrl+C to stop", flush=True)
+                t0 = None
+                try:
+                    for ev in fm.events(seconds=a.seconds):
+                        t0 = ev["t"] if t0 is None else t0
+                        if out:
+                            out.write(_json.dumps({k: v for k, v in ev.items()}) + "\n")
+                        if a.json:
+                            print(_json.dumps(ev), flush=True)
+                        elif not a.quiet and (ev["kind"] != "close" or a.closes):
+                            print(files.format_event(ev, t0), flush=True)
+                except KeyboardInterrupt:
+                    pass
+                print()
+                for line in files.format_summary(fm.files):
+                    print(line)
+                if fm.dropped:
+                    print(f"{fm.dropped} calls not read in time (ring full)")
+        except trace.TraceError as e:
+            print(f"files: {e}")
+            return 1
+        finally:
+            if out:
+                out.close()
+    print("tracepoints removed")
+    return 0
+
+
 def cmd_log(a, con):
     """remote log: stream console events until Ctrl+C or --seconds"""
     from . import notify
@@ -386,6 +499,8 @@ def cmd_remote(a, con, s):
         return cmd_log(a, con)
     if a.action == "trace":
         return cmd_trace(a, con)
+    if a.action == "files":
+        return cmd_files(a, con)
     if a.action == "gdb":
         from . import gdbstub
         if a.bind not in ("127.0.0.1", "localhost"):
@@ -894,8 +1009,8 @@ def main(argv=None):
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "log", "gdb", "trace", "dump-module", "report", "raw"])
-    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); report: folder; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
+                                         "input-off", "fps", "log", "gdb", "trace", "files", "dump-module", "report", "raw"])
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); report: folder; files: save events (JSON lines) here; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
                     help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")
@@ -909,6 +1024,11 @@ def main(argv=None):
     rm.add_argument("--port", type=int, default=None, help="gdb: TCP port (default 2159)")
     rm.add_argument("--once", action="store_true", help="gdb: exit after one GDB session")
     rm.add_argument("--args", type=int, default=4, help="trace: arguments to show (r3..)")
+    rm.add_argument("--writes", action="store_true", help="files: also watch writes")
+    rm.add_argument("--launch", metavar="GAME", help="files: start this game and watch from the moment it loads")
+    rm.add_argument("--opens-only", action="store_true", help="files: opens and lookups, no reads")
+    rm.add_argument("--closes", action="store_true", help="files: also print closes")
+    rm.add_argument("--quiet", action="store_true", help="files: only the summary at the end")
     rm.add_argument("--stack", action="store_true",
                     help="trace: show the call stack (once per call site), named from the symbol file; "
                          "the routine copies up to 6 return addresses at the call")

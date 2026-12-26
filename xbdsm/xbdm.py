@@ -58,7 +58,8 @@ class Xbdm:
             self.sock = None
 
     def __enter__(self):
-        self.connect()
+        if self.sock is None:
+            self.connect()
         return self
 
     def __exit__(self, *a):

@@ -118,9 +118,46 @@ class TraceTest(unittest.TestCase):
     def test_thunks(self):
         self.assertEqual(self.t.find_thunks(THUNK_TARGET), [FUNC + 0x300])
         self.x.put(FUNC + 0x320, struct.pack(">IIII", 0x3D608170, 0x396B94E8, 0x7D6903A6, trace.BCTR))
+        self.t._thunks.clear()                               # one scan per tracer: new code needs a new one
         self.assertEqual(self.t.find_thunks(0x816F94E8), [FUNC + 0x320])    # lis; addi (ha)
         self.t.attach(FUNC + 0x300)                          # lis r11 at a thunk: allowed
         self.t.detach_all()
+
+    def test_thunk_from_symbol_file(self):
+        class Syms:
+            def entry(self, n): return {"source": "import"} if n == "Imp" else None
+            def address_of(self, n): return FUNC + 0x300 if n == "Imp" else None
+        t = trace.Tracer(self.x, entries=8, symbols=Syms())
+        self.assertEqual(t.find_thunks(THUNK_TARGET, name="Imp"), [FUNC + 0x300])
+        self.assertFalse(hasattr(t, "_thunks"))              # no scan needed
+        self.assertEqual(t.find_thunks(0x81000000, name="Imp"), [])   # wrong target: scanned, none
+
+    def test_ring_reads_only_new_slots(self):
+        tid = self.t.attach(FUNC, name="f")
+        blk = self.t.block
+        reads = []
+        orig = self.x.read_memory
+        self.x.read_memory = lambda a, n: (reads.append((a, n)), orig(a, n))[1]
+
+        def write(seq):
+            o = blk + trace.HDR + ((seq - 1) % 8) * trace.ENTRY
+            self.x.put(o, struct.pack(">IIIII", seq, tid, 1000 + seq, FUNC + 0x40, 0x7006E000))
+            self.x.put(blk, struct.pack(">I", seq))
+
+        for seq in (1, 2, 3):
+            write(seq)
+            reads.clear()
+            self.assertEqual([h["seq"] for h in self.t.poll()], [seq])
+            self.assertEqual([n for _a, n in reads], [4, trace.ENTRY])   # head, then one slot
+        for seq in range(4, 11):                              # 9 and 10 wrap to slots 0 and 1
+            write(seq)
+        reads.clear()
+        self.assertEqual([h["seq"] for h in self.t.poll()], list(range(4, 11)))
+        self.assertEqual([n for _a, n in reads], [4, 5 * trace.ENTRY, 2 * trace.ENTRY])
+        for seq in range(11, 31):                             # more than the ring holds
+            write(seq)
+        self.assertEqual([h["seq"] for h in self.t.poll()], list(range(23, 31)))
+        self.assertEqual(self.t.dropped, 12)
 
     def test_ring_reading(self):
         tid = self.t.attach(FUNC, name="f")
@@ -202,7 +239,7 @@ class MiniPPC:
     """just enough of a PowerPC to run a tracepoint routine on FakeXbdm memory"""
 
     def __init__(self, mem, regs, lr=0):
-        self.m, self.r, self.lr, self.cr0 = mem, dict(regs), lr, 0
+        self.m, self.r, self.lr, self.cr0, self.ctr = mem, dict(regs), lr, 0, 0
         for i in range(32):
             self.r.setdefault(i, 0)
 
@@ -232,6 +269,15 @@ class MiniPPC:
             elif op == 7: r[rt] = (r[ra] * S(imm)) & 0xFFFFFFFFFFFFFFFF
             elif op == 10: self.cmp(r[ra] & 0xFFFFFFFF, imm)
             elif op == 32: r[rt] = self.rd(base + S(imm), 4)
+            elif op == 40: r[rt] = self.rd(base + S(imm), 2)                    # lhz
+            elif op == 35: r[ra] = (r[ra] + S(imm)) & 0xFFFFFFFF; r[rt] = self.rd(r[ra], 1)   # lbzu
+            elif op == 39: r[ra] = (r[ra] + S(imm)) & 0xFFFFFFFF; self.wr(r[ra], r[rt], 1)    # stbu
+            elif op == 21:                                                      # rlwinm (srwi)
+                sh, mb, me = rb, (w >> 6) & 31, (w >> 1) & 31
+                v = r[rt] & 0xFFFFFFFF
+                rot = ((v << sh) | (v >> (32 - sh))) & 0xFFFFFFFF if sh else v
+                mask = sum(1 << (31 - i) for i in range(mb, me + 1))
+                r[ra] = rot & mask
             elif op == 36: self.wr(base + S(imm), r[rt], 4)
             elif op == 58: r[rt] = self.rd(base + S(imm & 0xFFFC), 8)
             elif op == 62: self.wr(base + S(imm & 0xFFFC), r[rt], 8)
@@ -239,6 +285,10 @@ class MiniPPC:
             elif op == 18:
                 d = w & 0x3FFFFFC
                 npc = (pc + (d - 0x4000000 if d & 0x2000000 else d)) & 0xFFFFFFFF
+            elif op == 16 and rt == 16:                                         # bdnz
+                self.ctr = (self.ctr - 1) & 0xFFFFFFFF
+                if self.ctr:
+                    npc = pc + S(w & 0xFFFC)
             elif op == 16:
                 bo, bi = rt, ra
                 bit = (self.cr0 >> (3 - bi)) & 1
@@ -252,6 +302,7 @@ class MiniPPC:
                 elif xo & 0x1FF == 40: r[rt] = (r[rb] - r[ra]) & 0xFFFFFFFFFFFFFFFF  # subf
                 elif xo == 339 and ((w >> 16) & 31) == 8: r[rt] = self.lr       # mflr
                 elif xo == 371: r[rt] = 12345                                   # mftb
+                elif xo == 467: self.ctr = r[rt] & 0xFFFFFFFF                   # mtctr
                 elif xo == 598: pass                                            # lwsync
                 else: raise AssertionError(f"unhandled {w:08X} at {pc:08X}")
             else:
@@ -295,6 +346,81 @@ class StackRoutineTest(unittest.TestCase):
                 chain = [(sp, sp + 0x100, 0x82050000), (sp + 0x100, bad, None)]
                 h = self.call(chain, sp)
                 self.assertEqual(h["frames"], [0x82050000])
+
+
+class CaptureRoutineTest(unittest.TestCase):
+    """capturing data at the call: a path through OBJECT_ATTRIBUTES -> ANSI_STRING, a byte
+    offset, and pointers it must not follow (null, small values)"""
+
+    OA, NAME, BUF, OFF = 0x70001000, 0x70001100, 0x70001200, 0x70001300
+
+    def run_call(self, capture, regs, stack=False):
+        x = FakeXbdm()
+        t = trace.Tracer(x, entries=8, stack=stack, capture=True)
+        t.attach(FUNC, name="f", capture=capture)
+        if stack:
+            x.put(0x70000100, struct.pack(">I", 0))
+        base = {1: 0x70000100, 3: 0x1111, 4: 0x2222, 5: 0x3333, 6: 0x4444, 10: 0xAAAA, 12: 0}
+        base.update(regs)
+        self.x = x
+        self.put = x.put
+        return t, x, base
+
+    def go(self, t, x, regs):
+        cpu = MiniPPC(x, regs, lr=FUNC + 0x900)
+        cpu.run(FUNC, FUNC + 4, limit=5000)
+        for r in (3, 4, 5, 6, 10):
+            self.assertEqual(cpu.r[r], regs[r], f"r{r} changed")
+        self.assertEqual(cpu.r[12], FUNC + 0x900)
+        return t.poll()[-1]
+
+    def path_setup(self, x, path):
+        x.put(self.OA, struct.pack(">III", 0, self.NAME, 0x40))
+        x.put(self.NAME, struct.pack(">HHI", len(path), len(path) + 1, self.BUF))
+        x.put(self.BUF, path)
+
+    def test_path(self):
+        t, x, regs = self.run_call(("ansi", 5, 4), {5: self.OA})
+        self.path_setup(x, b"game:\\data\\qb.pak.xen")
+        h = self.go(t, x, regs)
+        self.assertEqual(h["data"], b"game:\\data\\qb.pak.xen")
+        self.assertEqual(h["args"][2], self.OA)
+
+    def test_long_path_cut(self):
+        t, x, regs = self.run_call(("ansi", 5, 4), {5: self.OA})
+        self.path_setup(x, b"A" * 200)
+        self.assertEqual(self.go(t, x, regs)["data"], b"A" * (trace.CAPTURE - 4))
+
+    def test_offset(self):
+        t, x, regs = self.run_call(("mem", 10, 8), {10: self.OFF})
+        x.put(self.OFF, struct.pack(">Q", 0x1234567))
+        self.assertEqual(struct.unpack(">Q", self.go(t, x, regs)["data"])[0], 0x1234567)
+
+    def test_bad_pointers_skipped(self):
+        cases = [({5: 0}, None), ({5: 0x1000}, None),                  # null / small: no read
+                 ({5: self.OA}, "name")]                               # ObjectName null
+        for regs_, what in cases:
+            with self.subTest(r5=hex(regs_[5])):
+                t, x, regs = self.run_call(("ansi", 5, 4), regs_)
+                if what:
+                    x.put(self.OA, struct.pack(">III", 0, 0, 0))
+                self.assertIsNone(self.go(t, x, regs)["data"])
+
+    def test_old_data_cleared(self):
+        t, x, regs = self.run_call(("ansi", 5, 4), {5: self.OA})
+        self.path_setup(x, b"first")
+        self.go(t, x, regs)
+        x.put(self.OA, struct.pack(">III", 0, 0, 0))
+        for _ in range(7):                                             # wrap to the same slot
+            self.go(t, x, regs)
+        self.assertIsNone(self.go(t, x, regs)["data"])
+
+    def test_needs_room(self):
+        t = trace.Tracer(FakeXbdm(), entries=8)
+        with self.assertRaises(trace.TraceError):
+            t.attach(FUNC, capture=("ansi", 5, 4))
+        with self.assertRaises(trace.TraceError):
+            trace.check_capture(("mem", 5, 500))
 
 
 class StubDisasmTest(unittest.TestCase):
