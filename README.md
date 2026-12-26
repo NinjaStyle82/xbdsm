@@ -20,7 +20,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
-| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files; `--stack --html` makes a page with a timeline and call tree |
+| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files. `--stack --html` (or `files-report`) makes a [report page](#capture-reports) with a timeline, call tree and file table |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
@@ -50,7 +50,7 @@ python -m xbdsm remote press --hook "a,wait:2000,start"
 python -m xbdsm remote screenshot now.png
 python -m xbdsm remote trace xam:401 --seconds 5    # every call the game makes to XamInputGetState
 python -m xbdsm remote quit                         # back to Aurora
-python -m xbdsm remote files --launch "Guitar Hero III" --seconds 30   # every file it loads
+python -m xbdsm remote files --launch "Guitar Hero III" --seconds 30 --html files.jsonl  # every file it loads, as a page
 python -m xbdsm remote gdb                          # then: gdb-multiarch -ex "target remote 127.0.0.1:2159"
 python -m xbdsm session end --reboot                # known-good back, "Ready to play"
 ```
@@ -377,25 +377,9 @@ ring holds 512 calls: a 30 s GH3 launch, 384 calls, none dropped (8 slots droppe
 `--no-alloc` uses only the spare space. `NtClose` is left out unless `--closes` (everything
 closes handles all the time). The kernel's code is restored when the command ends.
 
-**For people: `--stack` and `files-report`.** `--stack` copies each call's last six return
-addresses as it happens, named (game, kernel and xam functions). `--html`, or `files-report`
-on any saved capture (no console needed), turns it into one page: a timeline with a row per
-module and an activity strip (drag to zoom, or jump to the busiest part; hover a dot for the
-file and its callers), the functions that call the file API themselves, a call tree built from
-the stacks, a sortable file table (opens, lookups, reads, bytes, who asked) and the event list.
-
-Frames are named from the game's symbol file and the kernel's and xam's exports; every other
-function is found from its module's function table (`.pdata`, read from RAM, cached) and named
-the way Ghidra names it, `FUN_824affe0`, so callers inside one function group together and can
-be looked up in Ghidra. In a GH3 launch that left 13 of 2,142 frames as bare offsets.
 `--kernel` watches opens and lookups only: with the kernel's read function hooked too, a launch
 stopped before xam opened `default.xex` (and launches failed until a reboot); watch reads
-without `--kernel`.
-
-```powershell
-python -m xbdsm remote files --kernel --stack --opens-only --launch GH3 --seconds 30 --html gh3.jsonl
-python -m xbdsm files-report gh3.jsonl                                  # any saved capture -> gh3.html
-```
+without `--kernel`. To see the captured calls as a page, see [Capture reports](#capture-reports).
 
 How: the path is copied by the tracepoint itself at the moment of the call (the game's string
 is gone a moment later; every pointer is checked before it's followed), and so is a read's
@@ -405,6 +389,74 @@ to the most recent open on the same thread, marked `~`. Only the game's own call
 import thunks), and anything it opens before watching starts (the first second or two) is missed.
 `--launch` waits for the game on one debug-monitor connection, every 2 s: new connections opened
 quickly while a game loads froze this console.
+
+### Capture reports
+
+A capture saved by `remote files` (the JSON lines file given as its last argument) can be turned
+into one HTML page for people to read: what loaded when, which code asked for it, and every
+file. The page is a single file with no network access needed: open it in any browser, attach it
+to a bug report or keep it beside the capture.
+
+```powershell
+# capture with call stacks and write the page beside it (gh3.jsonl -> gh3.html)
+python -m xbdsm remote files --kernel --stack --launch GH3 --seconds 30 --html gh3.jsonl
+python -m xbdsm remote files --seconds 60 --html menu.jsonl             # a running game, with reads
+
+# any saved capture, later, no console needed
+python -m xbdsm files-report gh3.jsonl
+python -m xbdsm files-report gh3.jsonl -o reports/gh3-launch.html --title "GH3 launch, TU2"
+```
+
+![A capture report: summary, timeline and the functions that touch files](docs/images/files-report.png)
+
+*A 30 s Guitar Hero III launch captured with `--kernel --stack`: 395 calls from 6 modules.*
+
+What is on the page, top to bottom:
+
+| Part | What it shows | Good for |
+|---|---|---|
+| **Summary** | Time captured, calls, distinct files, opens, lookups, reads (and writes), modules | A first look: did the game load what it should? |
+| **Timeline** | One row per module, in the order they first made a call; in each row opens, lookups and reads/writes sit on their own line. The strip on top counts calls per moment. Drag across to zoom, **Busiest part** jumps to the shortest stretch holding 90% of the calls, **All** zooms back out. Hover a dot for the file, the time and the call stack | Seeing the launch order (dashboard, xam, kernel, plugins, game) and what loads during a stutter |
+| **Who touches files** | Every function that calls the file API itself, busiest first: calls, the mix of opens/lookups/reads, how many files, when it first called, one example file. Sortable | Finding a game's own file layer, the function to trace or hook next |
+| **Call tree** | Built from the copied stacks: the outermost frame first, down to the file. Calls from one function are one row; a run of functions with one caller each is merged into one row (`A › B › C`); a module tag marks where the code crosses into another module. Bars and numbers count calls | Following a load from the code that wanted it down to the path |
+| **Files** | Every path, in the order first touched: opens, lookups, reads, bytes read, which modules and functions asked. Filter box, click a column to sort | Finding the file to replace in a mod, a missing DLC or update file (lookups with no open), the big reads |
+| **Events** | Every call in order, filterable | The raw record, for anything the other parts don't answer |
+
+**Reading the names.** Each stack frame is named as well as xbdsm can:
+
+- `CFunc_LoadPak+0x1C`, `XamContentOpenPackageFile+0x38`: a real name, from the game's symbol
+  file (see [Symbol databases](#symbol-databases-for-ghidra)) or the kernel's and xam's exports.
+  Shown in bold.
+- `FUN_824affe0`: a function with no name yet, found from its module's function table
+  (`.pdata`, read from the console's memory once per build and cached) and named the way Ghidra
+  names it, so it can be looked up there and renamed. Its calls still group together.
+- `default.xex+0x4B0140`: an address inside a module with no function table entry.
+- `no module`: code outside every loaded module (on this setup, the softmod's own code).
+
+In a GH3 launch 13 of 2,142 frames were left as bare addresses. A better symbol file for a game
+turns its `FUN_` rows into real names in every later report.
+
+**Without `--stack`** the page still works: the timeline, files and events are the same, and the
+call tree groups by the calling function only. `--stack` has been tested with `--kernel`, where
+the ring is 128 KB of allocated memory; in the default mode the ring lives in the game's spare
+space, so stacks there leave room for fewer calls.
+
+**The capture file**, for your own scripts: one JSON object per call, in order.
+
+| Field | Meaning |
+|---|---|
+| `t` | The console's time base (50 MHz) at the call; only differences matter |
+| `kind` | `open`, `stat` (lookup), `read`, `write` or `close` |
+| `call` | The kernel function, e.g. `NtCreateFile` |
+| `path` | The file, as the caller wrote it (reads and writes: matched from the handle) |
+| `length`, `offset`, `handle`, `matched` | Reads and writes: bytes, file offset when given, handle, and `~` when matched by thread rather than by handle |
+| `caller`, `module` | The calling code, named, and the module it is in |
+| `lr`, `sp` | The raw return address and stack pointer |
+| `stack`, `stack_names`, `stack_modules` | With `--stack`: the last six return addresses, named, and their modules |
+
+**Limits.** Stacks hold the last six frames, so the call tree's top level is the outermost of
+those six, not the start of the thread. Paths are cut at 112 bytes. Captures can contain profile
+folders (`Content\E0000...`): mask them before sharing a page outside your own machine.
 
 ### GDB, radare2 and Ghidra
 
