@@ -41,6 +41,16 @@ LWSYNC = 0x7C2004AC
 
 SCN_EXEC, SCN_WRITE = 0x20000000, 0x80000000
 PERSISTENT = ("xbdm.xex", "xam.xex", "xboxkrnl.exe")   # stay loaded when a game starts or quits
+# kernel functions a tracepoint must not sit on: memory management, interrupts, scheduling and
+# locks run where the routine can't (fault handling, raised IRQL, inside xbdm's own memory
+# access). A tracepoint on MmIsAddressValid froze the console (2026-12-25).
+KERNEL_UNSAFE = ("Mm", "Ki", "Kf", "Ke", "Hal", "Hv", "Vd", "Ex", "Ob", "Io", "Rtl", "Dbg")
+
+
+def kernel_traceable(name: str) -> bool:
+    """may a tracepoint go on the kernel's own copy of this function? (the game's calls to it,
+    through its import thunks, are another matter: those run in the game's threads)"""
+    return not name.startswith(KERNEL_UNSAFE)
 
 
 class TraceError(RuntimeError):
@@ -94,8 +104,9 @@ def build_stub(org: int, block: int, entries: int, tid: int, target: int, displa
     the stack by less than 64 KB per frame and stays 8-byte aligned, and stops at a zero.
     With capture (see check_capture) it copies data an argument points to, at the call, into
     the slot's capture area (r3-r5, cr0 and ctr: all volatile at a function's entry). Each
-    pointer it follows must be 0x40000000 or above (user, image and physical memory; null and
-    small values are skipped), and at most CAPTURE - 4 (112) bytes are copied."""
+    pointer it follows must be 0x10000 or above (null and small values are skipped; anything
+    else the function itself reads a moment later), and at most CAPTURE - 4 (112) bytes are
+    copied."""
     entry = entry_size(bool(stack), bool(capture) or capture_room)
     cap = ENTRY + (ENTRY_STACK - ENTRY if stack else 0)          # capture area offset
     a = Asm(org)
@@ -135,8 +146,8 @@ def build_stub(org: int, block: int, entries: int, tid: int, target: int, displa
     if capture:
         kind, reg, x = check_capture(capture)
 
-        def valid(r):                                               # r >= 0x40000000, or skip
-            a.emit(srwi(4, r, 30), cmplwi(0, 4, 0))
+        def valid(r):                                               # r >= 0x10000, or skip
+            a.emit(srwi(4, r, 16), cmplwi(0, 4, 0))
             a.beq(0, "cdone")
 
         a.emit(lwz(3, 24 + 8 * (reg - 3) + 4, 11))                  # the argument (low word)
@@ -240,12 +251,14 @@ def zero_run(x: Xbdm, start: int, end: int, need: int, from_end: bool = False) -
 # ---- the tracer ----
 class Tracer:
     def __init__(self, x: Xbdm, entries: int = 32, symbols=None, stack: bool = False,
-                 capture: bool = False, persistent: bool = False):
+                 capture: bool = False, persistent: bool = False,
+                 block: Optional[Tuple[int, int]] = None):
         """persistent: the ring and routines go only in modules that stay loaded when a game
         starts or quits (xbdm, xam, the kernel), so tracepoints on kernel functions keep
         working across a launch (set them in Aurora, then start the game)"""
         self.x = x
         self.persistent = persistent
+        self.given_block = block                   # (address, size) to use for the ring
         self.stack_depth = STACK if stack else 0   # routines copy return addresses (--stack)
         self.capture = capture                     # slots have room for attach(capture=...)
         self.entry = entry_size(stack, capture)
@@ -367,6 +380,17 @@ class Tracer:
 
     def _alloc_block(self):
         """the ring: as many entries as fit (up to the requested number), the game first"""
+        if self.given_block:                       # e.g. from kalloc.allocate
+            at, size = self.given_block
+            n = self.entries
+            while n >= 8 and HDR + n * self.entry > size:
+                n //= 2
+            if n < 8:
+                raise TraceError(f"the given block ({size} bytes) can't hold 8 entries")
+            self.block, self.entries = at, n
+            self.x.write_memory(at, bytes(HDR + n * self.entry))     # pool memory isn't zeroed
+            self.x.write_memory(at, struct.pack(">IIII", 0, MAGIC, n, self.entry))
+            return
         if self.persistent:
             cands = sorted((t for t in self._tails(SCN_WRITE) if t[2].lower() in PERSISTENT),
                            key=lambda t: PERSISTENT.index(t[2].lower()))
@@ -459,7 +483,8 @@ class Tracer:
                 pass
         if self.block is not None:
             time.sleep(0.1)
-            self.x.write_memory(self.block, bytes(HDR + self.entries * self.entry))
+            n = HDR if self.given_block else HDR + self.entries * self.entry   # ours: header only
+            self.x.write_memory(self.block, bytes(n))
             self.block = None
 
     def __enter__(self):

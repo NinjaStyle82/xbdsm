@@ -397,8 +397,13 @@ def cmd_files_kernel(a, con, calls):
             print("a game is running: `xbdsm remote quit` first")
             return 1
         syms = all_symbols(x, cache)
-        with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls, entries=64,
-                               kernel=True) as fm:
+        block = None
+        if not a.no_alloc:                         # a big ring from the kernel's allocator
+            from . import kalloc
+            size = 0x20000
+            block = (kalloc.allocate(x, size, cache), size)
+        with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls, entries=512,
+                               kernel=True, block=block, stack=a.stack) as fm:
             fm.start()
             print(f"kernel hooks set: {', '.join(fm.attached)}; ring of {fm.t.entries} at "
                   f"{fm.t.block:08X}", flush=True)
@@ -436,6 +441,20 @@ def cmd_files_kernel(a, con, calls):
     return 0
 
 
+def cmd_files_report(a, con, s):
+    from . import report
+    out = report.write_report(a.capture, a.out, a.title)
+    print(f"report: {out}")
+    return 0
+
+
+def html_report(a):
+    """remote files --html: the page beside the capture"""
+    if getattr(a, "html", False) and a.arg and os.path.exists(a.arg):
+        from . import report
+        print(f"report: {report.write_report(a.arg)}")
+
+
 def cmd_files(a, con):
     """remote files: which files the game opens, reads, writes and looks for (Ctrl+C stops)"""
     import json as _json
@@ -447,7 +466,9 @@ def cmd_files(a, con):
     if a.opens_only:
         calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
     if a.kernel:                                   # everyone closes handles: only if asked
-        return cmd_files_kernel(a, con, [c for c in calls if c != "NtClose" or a.closes])
+        rc = cmd_files_kernel(a, con, [c for c in calls if c != "NtClose" or a.closes])
+        html_report(a)
+        return rc
     x = None
     if a.launch:                                   # start it and attach as soon as it loads
         from . import games as games_mod
@@ -497,7 +518,8 @@ def cmd_files(a, con):
         if syms is not None and syms.game is not None:
             print(f"symbols: {syms.title_id} ({len(syms)} names)", flush=True)
         try:
-            with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls) as fm:
+            with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls,
+                                   stack=a.stack) as fm:
                 got = fm.start()
                 print("watching " + ", ".join(f"{k} ({v})" for k, v in got.items() if v)
                       + f" after {time.time() - t_setup:.1f} s setup; ring of {fm.t.entries}; "
@@ -526,6 +548,7 @@ def cmd_files(a, con):
             if out:
                 out.close()
     print("tracepoints removed")
+    html_report(a)
     return 0
 
 
@@ -1067,6 +1090,11 @@ def main(argv=None):
     sy.add_argument("--out", help="build: symbol file (default the bundled database, "
                     "xbdsm/data/symbols/<TITLEID>.json; merged if it exists, labels already there win)")
     sy.add_argument("--game", help="build: the game's name, for the file")
+    fr = sub.add_parser("files-report", help="a `remote files` capture as an HTML page: "
+                        "timeline, call tree, files, events (no console needed)")
+    fr.add_argument("capture", help="the JSON lines file `remote files` saved")
+    fr.add_argument("-o", "--out", help="the page to write (default: beside the capture)")
+    fr.add_argument("--title")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
@@ -1088,6 +1116,10 @@ def main(argv=None):
     rm.add_argument("--writes", action="store_true", help="files: also watch writes")
     rm.add_argument("--kernel", action="store_true",
                     help="files: hook the kernel's file functions (every caller; with --launch, from the game's first instruction)")
+    rm.add_argument("--html", action="store_true",
+                    help="files: also write the capture as an HTML page beside it (files-report)")
+    rm.add_argument("--no-alloc", action="store_true",
+                    help="files --kernel: no allocated ring, only spare space (8 slots)")
     rm.add_argument("--only", metavar="MODULE", help="files --kernel: show only calls from this module (default.xex: the game)")
     rm.add_argument("--launch", metavar="GAME", help="files: start this game and watch from the moment it loads")
     rm.add_argument("--opens-only", action="store_true", help="files: opens and lookups, no reads")
@@ -1130,7 +1162,8 @@ def main(argv=None):
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
         "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
-    offline = a.cmd in ("check", "patch", "symbols") or (a.cmd == "games" and a.action == "verify-local")
+    handlers["files-report"] = cmd_files_report
+    offline = a.cmd in ("check", "patch", "symbols", "files-report") or (a.cmd == "games" and a.action == "verify-local")
     try:
         if offline:
             return handlers[a.cmd](a, None, None) or 0

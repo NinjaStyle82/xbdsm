@@ -18,6 +18,7 @@ def monitor():
     fm.x = FakeX()
     fm.handles, fm.guess, fm.pending, fm.files = {}, {}, [], {}
     fm.kind_of = {1: "open", 2: "read", 3: "close", 4: "stat", 5: "write"}
+    fm.t = type("T", (), {"stack_depth": 0})()
     return fm
 
 

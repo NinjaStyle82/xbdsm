@@ -50,7 +50,8 @@ def short(path: str) -> str:
 
 class FileMonitor:
     def __init__(self, x: Xbdm, symbols=None, cache_dir: Optional[str] = None,
-                 calls: Optional[List[str]] = None, entries: int = 128, kernel: bool = False):
+                 calls: Optional[List[str]] = None, entries: int = 128, kernel: bool = False,
+                 block=None, stack: bool = False):
         """kernel: hook the kernel's file functions themselves instead of the game's calls to
         them. Every caller is seen (the game, xam, Aurora), and the hooks live in memory that
         stays loaded, so they can be set in Aurora before the game starts: nothing is missed
@@ -60,7 +61,8 @@ class FileMonitor:
         self.cache_dir = cache_dir
         self.kernel = kernel
         self.calls = calls or list(CALLS)
-        self.t = Tracer(x, entries=entries, symbols=symbols, capture=True, persistent=kernel)
+        self.t = Tracer(x, entries=entries, symbols=symbols, capture=True, persistent=kernel,
+                        block=block, stack=stack)
         self._refreshed = 0.0
         self.handles: Dict[int, Dict] = {}        # handle -> file record (open now)
         self.guess: Dict[int, Dict] = {}          # handle an open seemed to write -> record
@@ -84,6 +86,9 @@ class FileMonitor:
                 continue
             n = 0
             if self.kernel:
+                from .trace import kernel_traceable
+                if not kernel_traceable(name):
+                    raise TraceError(f"{name}: not safe to trace inside the kernel")
                 tid = self.t.attach(target, name=name, capture=cap)
                 self.kind_of[tid] = kind
                 self.attached[name] = 1
@@ -141,6 +146,9 @@ class FileMonitor:
         a = [v & 0xFFFFFFFF for v in hit["args"]]
         ev = {"t": hit["tb"], "kind": kind, "call": hit["name"], "caller": hit["caller"],
               "lr": hit["lr"], "sp": hit["sp"]}
+        if self.t.stack_depth:                    # return addresses at the call, checked
+            ev["stack"] = [r - 4 for r in self.t.stack(hit)]
+            ev["stack_names"] = [self.t.where(r) for r in ev["stack"]]
         if kind in ("open", "stat"):
             raw = hit.get("data")
             path = raw.decode("latin-1") if raw else None

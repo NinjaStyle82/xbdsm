@@ -252,6 +252,7 @@ class MiniPPC:
 
     def __init__(self, mem, regs, lr=0):
         self.m, self.r, self.lr, self.cr0, self.ctr = mem, dict(regs), lr, 0, 0
+        self.calls = {}                    # address -> fn(cpu): bctrl to it runs fn (a callee)
         for i in range(32):
             self.r.setdefault(i, 0)
 
@@ -282,6 +283,11 @@ class MiniPPC:
             elif op == 10: self.cmp(r[ra] & 0xFFFFFFFF, imm)
             elif op == 32: r[rt] = self.rd(base + S(imm), 4)
             elif op == 40: r[rt] = self.rd(base + S(imm), 2)                    # lhz
+            elif op == 37: a_ = base + S(imm); self.wr(a_, r[rt], 4); r[ra] = a_ & 0xFFFFFFFF  # stwu
+            elif op == 11:                                                      # cmpwi
+                v = r[ra] & 0xFFFFFFFF
+                v = v - (1 << 32) if v & 0x80000000 else v
+                self.cmp(v, S(imm))
             elif op == 35: r[ra] = (r[ra] + S(imm)) & 0xFFFFFFFF; r[rt] = self.rd(r[ra], 1)   # lbzu
             elif op == 39: r[ra] = (r[ra] + S(imm)) & 0xFFFFFFFF; self.wr(r[ra], r[rt], 1)    # stbu
             elif op == 21:                                                      # rlwinm (srwi)
@@ -297,6 +303,13 @@ class MiniPPC:
             elif op == 18:
                 d = w & 0x3FFFFFC
                 npc = (pc + (d - 0x4000000 if d & 0x2000000 else d)) & 0xFFFFFFFF
+            elif op == 19 and ((w >> 1) & 0x3FF) == 528 and w & 1:             # bctrl: a call
+                fn = self.calls[self.ctr]
+                self.lr = pc + 4
+                fn(self)
+                for v in (0, 4, 5, 6, 7, 8, 9, 10, 11, 12):                     # volatile: trashed
+                    self.r[v] = 0xDEAD0000 + v
+                self.ctr = 0xDEADC7
             elif op == 16 and rt == 16:                                         # bdnz
                 self.ctr = (self.ctr - 1) & 0xFFFFFFFF
                 if self.ctr:
@@ -314,7 +327,9 @@ class MiniPPC:
                 elif xo & 0x1FF == 40: r[rt] = (r[rb] - r[ra]) & 0xFFFFFFFFFFFFFFFF  # subf
                 elif xo == 339 and ((w >> 16) & 31) == 8: r[rt] = self.lr       # mflr
                 elif xo == 371: r[rt] = 12345                                   # mftb
-                elif xo == 467: self.ctr = r[rt] & 0xFFFFFFFF                   # mtctr
+                elif xo == 467 and ra == 9: self.ctr = r[rt] & 0xFFFFFFFF       # mtctr
+                elif xo == 467 and ra == 8: self.lr = r[rt] & 0xFFFFFFFF        # mtlr
+                elif xo == 32: self.cmp(r[ra] & 0xFFFFFFFF, r[rb] & 0xFFFFFFFF)  # cmplw
                 elif xo == 598: pass                                            # lwsync
                 else: raise AssertionError(f"unhandled {w:08X} at {pc:08X}")
             else:

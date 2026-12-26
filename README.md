@@ -20,7 +20,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
-| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files |
+| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files; `--stack --html` makes a page with a timeline and call tree |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
@@ -366,11 +366,27 @@ python -m xbdsm remote files --kernel --only default.xex --launch GH3   # the ga
 2461.7 ms  open   GAME:\data\compressed\pak\qb.pak.xen                       <- default.xex+0x4B0140
 ```
 
-Limits of `--kernel` for now: the spare space that survives a launch holds a ring of only 8
-calls, so bursts (the dashboard's database checks, a plugin writing its log) drop calls; the
-game's own opens came through in testing, but reads are better watched without `--kernel`.
-`NtClose` is left out unless `--closes` (everything closes handles all the time). The kernel's
-code is restored when the command ends; a reboot removes everything anyway.
+**A ring that holds the whole launch.** The spare space that survives a launch is small (a ring
+of 8 calls), so `--kernel` first asks the kernel for 128 KB of its own memory: xbdm can only read
+and write memory, so for one call it borrows xbdm's own thread. A one-shot routine goes on
+`NtCreateFile` and acts only when xbdm is the caller; listing a folder over xbdm makes xbdm's
+thread come through it, call `ExAllocatePoolWithTag`, leave the address in a mailbox and carry on
+into `NtCreateFile` as if nothing happened. Then the routine is taken out. The memory survives
+games starting and quitting and is freed by the next reboot (sessions end with one). With it the
+ring holds 512 calls: a 30 s GH3 launch, 384 calls, none dropped (8 slots dropped about 250).
+`--no-alloc` uses only the spare space. `NtClose` is left out unless `--closes` (everything
+closes handles all the time). The kernel's code is restored when the command ends.
+
+**For people: `--stack` and `files-report`.** `--stack` copies each call's last six return
+addresses as it happens, named (game, kernel and xam functions). `--html`, or `files-report`
+on any saved capture (no console needed), turns it into one page: a timeline with a row per
+module (drag to zoom, hover a dot for the file and its callers), a call tree built from the
+stacks, a sortable file table (opens, lookups, reads, bytes, who asked) and the event list.
+
+```powershell
+python -m xbdsm remote files --kernel --stack --opens-only --launch GH3 --seconds 30 --html gh3.jsonl
+python -m xbdsm files-report gh3.jsonl                                  # any saved capture -> gh3.html
+```
 
 How: the path is copied by the tracepoint itself at the moment of the call (the game's string
 is gone a moment later; every pointer is checked before it's followed), and so is a read's
