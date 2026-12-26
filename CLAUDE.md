@@ -5,6 +5,10 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 
 ## Rules for agents
 
+- **Start with [docs/STATUS.md](docs/STATUS.md)**: what works (and what was checked on the
+  console), open goals, and the hazards that froze the console before. Don't rely on earlier
+  conversations. **Before you stop, update it**: finished goals to *Done*, new goals, new
+  hazards, dates of what you checked live, and the test count.
 - **Check first:** `python -m xbdsm status`. It must say "Ready to play" (known-good matches)
   before you start, and again when you stop.
 - **Change plugins only inside a session.** `session start` backs up saves and adds the debug

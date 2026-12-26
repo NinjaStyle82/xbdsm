@@ -34,6 +34,9 @@ copy xbdsm.example.json xbdsm.json    # the console's address and Aurora FTP log
 python -m xbdsm status                # "Ready to play"
 ```
 
+**[docs/STATUS.md](docs/STATUS.md)** is where the project stands: what works and was checked on
+the console, open goals, and hazards learned the hard way.
+
 **[docs/SETUP.md](docs/SETUP.md)** covers the whole setup it was tested on: console, softmod and
 dashboard versions, where files go, how to rebuild the exact guitar build of AnyLink from its
 release (with checksums), and the debugger tools. Local state (known-good copies, every deployed
