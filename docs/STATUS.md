@@ -27,7 +27,7 @@ Last updated: 2026-12-25.
 |---|---|---|
 | Safety: known-good, sessions, save backups, write allowlist, recovery USB | `status`, `session`, `restore`, `recovery-usb` | live, every session |
 | Build testing | `test`, `deploy`, `rollback`, `check`, `patch` | live |
-| Smoke test of every installed game (start, frame rate, screenshot, back to Aurora) | `smoke` | live 2026-12-25 on GH3, GH5, Halo 3, Reach |
+| Smoke test of every installed game (start, frame rate, screenshot, back to Aurora) | `smoke` | live 2026-12-25 on all six installed games; Halo 3's frame rate and "kept drawing" checks work since 2026-12-25 |
 | Event log, screenshots, screen matching, frame rate | `remote log/screenshot/expect/fps` | live |
 | Hang reports with named call stacks | `remote report`, inside `smoke`/`test` | live 2026-12-25 (GH3) |
 | Input over a RAM hook, record and replay | `remote press --hook`, `remote record/replay` | press live; record/replay offline only |
@@ -53,13 +53,13 @@ Last updated: 2026-12-25.
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
   user ("not now").
-- **Full smoke on all installed games with `--save-refs`** (reference screenshots for later
-  runs). Only four games were run so far.
-- **Halo 3 "kept drawing" check**: smoke can't find the GPU fence in Halo 3, so that check is
-  missing there.
-- **`--stack` in the default file monitor mode**: only tested with `--kernel`. In the default
-  mode the ring lives in the game's spare space, so stacks leave room for fewer calls; check
-  how many fit and whether the page still covers a launch.
+- **Stable reference screenshots**: `~/.xbdsm/refs` (saved 2026-12-25 by a full smoke)
+  holds good references for Halo 3 and Guitar Hero 5 (menus). Guitar Hero II, III and World
+  Tour were caught mid-intro, and Reach on a backdrop that may move: `smoke --refs` would flag
+  them by mistake. Retake those after a longer `--seconds`, or press through to a menu first.
+- **Extracted games have no title ID**: `games list` shows none for Halo 3 (an extracted
+  folder named `Halo 3`), so it can be launched only by name. Reading it from the `.xex` header
+  would fix that.
 - **Why hooking the kernel's `NtReadFile` stopped a launch** (see Hazards). Until understood,
   `--kernel` watches opens and lookups only.
 
@@ -96,6 +96,12 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: `remote files` without `--kernel` also takes its ring from system pool (512
+  calls, allocated and cleared in Aurora before `--launch`; setup after load 0.4 s): with
+  `--stack` the game's spare space held 8 calls. GH3 launch: 23 files, 7-frame stacks, none
+  dropped. Smoke retries the GPU fence while a game is on startup videos and always watches it
+  for 8 s: Halo 3 gets frame rate and "kept drawing". Full smoke of all six games passed with
+  `--save-refs`. `launch` and `find` also match a title ID from Aurora's database.
 - 2026-12-25: session records (`records.py`, `report_session.py`). Fixed `xbdsm log`, broken since
   `remote log` was added (a second `cmd_log` replaced the first); a test now catches duplicate
   function names in cli.py.

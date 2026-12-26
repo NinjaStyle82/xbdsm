@@ -86,6 +86,8 @@ def installed(con: Console) -> List[Game]:
 def find(con: Console, key: str) -> Game:
     games = installed(con)
     hits = [g for g in games if key.lower() in (g.folder.lower(), g.folder.rsplit("/", 1)[1].lower())]
+    if len(hits) != 1:                             # a title id, also for folders named otherwise
+        hits = [g for g in games if g.title_id and key.lower() == g.title_id.lower()]
     if len(hits) != 1:
         hits = [g for g in games if g.name and key.lower() == g.name.lower()]
     if len(hits) != 1:

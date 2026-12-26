@@ -298,6 +298,10 @@ class Tester:
             facts, detail = {}, "not measured"
             try:
                 r = perf.fence_fps(x, 8)                    # any game, any plugin setup
+                t_f = time.time()                           # still on startup videos or loading
+                while "error" in r and time.time() - t_f < 25:   # (Halo 3): the fence stands
+                    time.sleep(3)                           # still; try again, spaced out
+                    r = perf.fence_fps(x, 8)
                 if "error" not in r:
                     facts["fence"] = r
                     detail = f"{r['fps']} fps (worst half second {r['worst_half_second']})"
@@ -311,7 +315,8 @@ class Tester:
             run.facts.setdefault("fps", {})[g.name or g.folder] = facts
             left = max(play_seconds - (time.time() - t_m), 0)
             fence = facts.get("fence", {}).get("fence")
-            if fence and left > 0:
+            if fence:                                   # measuring may have used the play time:
+                left = max(left, 8)                     # the check still gets a few seconds
                 from . import perf
                 w = perf.watch(x, int(fence, 16), left)
                 if not run.add("game kept drawing", not w["frozen"],

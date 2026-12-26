@@ -350,6 +350,11 @@ python -m xbdsm remote files --seconds 60 files.jsonl                  # a runni
 python -m xbdsm remote files --opens-only --writes                     # no reads; add writes
 ```
 
+The calls are collected in a 512-call ring borrowed from the kernel's allocator (system pool,
+freed at the next reboot); with `--launch` it is set up in Aurora first, so watching starts
+within half a second of the game loading. `--no-alloc` uses the game's spare space instead (a
+few calls, fewer with `--stack`).
+
 GH3 booting, from the real console (watching starts about 3 s after launch):
 
 ```text

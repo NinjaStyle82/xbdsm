@@ -513,6 +513,7 @@ def cmd_files(a, con):
         html_report(a)
         return rc
     x = None
+    pre_block = None
     if a.launch:                                   # start it and attach as soon as it loads
         from . import games as games_mod
         g = games_mod.find(con, a.launch)
@@ -526,6 +527,14 @@ def cmd_files(a, con):
                 print("a game is running: `xbdsm remote quit` first")
                 x.close()
                 return 1
+            if not a.no_alloc:                     # in Aurora, before the launch: system pool
+                from . import kalloc               # survives it, and setup after load stays short
+                try:
+                    at = kalloc.allocate(x, 0x20000, cache)
+                    x.write_memory(at, bytes(0x20000))   # cleared now, not while the game loads
+                    pre_block = (at, 0x20000, True)
+                except (trace.TraceError, XbdmError) as e:
+                    print(f"no system pool ({e}); the ring goes in the game's spare space")
             con.launch(path)
             con.close()
             t_launch = time.time()
@@ -560,9 +569,16 @@ def cmd_files(a, con):
             time.sleep(0.5)
         if syms is not None and syms.game is not None:
             print(f"symbols: {syms.title_id} ({len(syms)} names)", flush=True)
+        block = pre_block
+        if block is None and not a.no_alloc and not a.launch:   # the ring in system pool, as --kernel does:
+            from . import kalloc                   # the game's spare space held only 8 calls
+            try:                                   # with stacks (GH3 launch, 2026-12-25)
+                block = (kalloc.allocate(x, 0x20000, cache), 0x20000)
+            except (trace.TraceError, XbdmError) as e:
+                print(f"no system pool ({e}); the ring goes in the game's spare space")
         try:
-            with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls,
-                                   stack=a.stack) as fm:
+            with files.FileMonitor(x, symbols=syms, cache_dir=cache, calls=calls, entries=512,
+                                   block=block, stack=a.stack) as fm:
                 got = fm.start()
                 print("watching " + ", ".join(f"{k} ({v})" for k, v in got.items() if v)
                       + f" after {time.time() - t_setup:.1f} s setup; ring of {fm.t.entries}; "
@@ -1173,7 +1189,7 @@ def main(argv=None):
     rm.add_argument("--html", action="store_true",
                     help="files: also write the capture as an HTML page beside it (files-report)")
     rm.add_argument("--no-alloc", action="store_true",
-                    help="files --kernel: no allocated ring, only spare space (8 slots)")
+                    help="remote files: no ring from system pool, only spare space (few slots)")
     rm.add_argument("--only", metavar="MODULE", help="files --kernel: show only calls from this module (default.xex: the game)")
     rm.add_argument("--launch", metavar="GAME", help="files: start this game and watch from the moment it loads")
     rm.add_argument("--opens-only", action="store_true", help="files: opens and lookups, no reads")

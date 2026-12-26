@@ -258,7 +258,7 @@ class Tracer:
         working across a launch (set them in Aurora, then start the game)"""
         self.x = x
         self.persistent = persistent
-        self.given_block = block                   # (address, size) to use for the ring
+        self.given_block = block                   # (address, size[, zeroed]) for the ring
         self.stack_depth = STACK if stack else 0   # routines copy return addresses (--stack)
         self.capture = capture                     # slots have room for attach(capture=...)
         self.entry = entry_size(stack, capture)
@@ -386,14 +386,16 @@ class Tracer:
     def _alloc_block(self):
         """the ring: as many entries as fit (up to the requested number), the game first"""
         if self.given_block:                       # e.g. from kalloc.allocate
-            at, size = self.given_block
+            at, size = self.given_block[:2]
+            zeroed = len(self.given_block) > 2 and self.given_block[2]   # cleared already
             n = self.entries
             while n >= 8 and HDR + n * self.entry > size:
                 n //= 2
             if n < 8:
                 raise TraceError(f"the given block ({size} bytes) can't hold 8 entries")
             self.block, self.entries = at, n
-            self.x.write_memory(at, bytes(HDR + n * self.entry))     # pool memory isn't zeroed
+            if not zeroed:
+                self.x.write_memory(at, bytes(HDR + n * self.entry))  # pool memory isn't zeroed
             self.x.write_memory(at, struct.pack(">IIII", 0, MAGIC, n, self.entry))
             return
         if self.persistent:
