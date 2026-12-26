@@ -253,8 +253,14 @@ class Tester:
         try:
             self._game_body(x, run, g, play_seconds, tag, fps, refs, save_refs)
         finally:
+            # stop listening before the game quits: the event stream drops when the title
+            # unloads and reconnecting (with module reads) while the console is mid-quit froze it
             crashes = events.stop()
             run.add("no crash events (exception/rip/assert)", not crashes, "; ".join(crashes[:3]), log)
+        if x.running_title() is not None:
+            x.to_dashboard()
+            self.wait_ftp()
+            run.add("back in Aurora", True, log=log)
 
     def _game_body(self, x, run, g, play_seconds, tag, fps, refs, save_refs):
         log = self.log
@@ -340,9 +346,6 @@ class Tester:
         if not run.add("game still running", alive, log=log):
             from .diag import snapshot
             log(f"  diagnostics saved: {snapshot(x, run.folder, (g.name or g.folder) + ' quit on its own', self._plugin_log(x))}")
-        x.to_dashboard()
-        self.wait_ftp()
-        run.add("back in Aurora", True, log=log)
 
     def smoke(self, names: Optional[List[str]] = None, play_seconds: int = 20,
               end_after: bool = True, refs: Optional[str] = None,
