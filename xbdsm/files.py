@@ -146,9 +146,12 @@ class FileMonitor:
         a = [v & 0xFFFFFFFF for v in hit["args"]]
         ev = {"t": hit["tb"], "kind": kind, "call": hit["name"], "caller": hit["caller"],
               "lr": hit["lr"], "sp": hit["sp"]}
+        if hit["lr"] and hasattr(self.t, "module_of"):
+            ev["module"] = self.t.module_of(hit["lr"] - 4)
         if self.t.stack_depth:                    # return addresses at the call, checked
             ev["stack"] = [r - 4 for r in self.t.stack(hit)]
             ev["stack_names"] = [self.t.where(r) for r in ev["stack"]]
+            ev["stack_modules"] = [self.t.module_of(r) for r in ev["stack"]]
         if kind in ("open", "stat"):
             raw = hit.get("data")
             path = raw.decode("latin-1") if raw else None

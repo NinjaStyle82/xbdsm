@@ -466,6 +466,9 @@ def cmd_files(a, con):
     if a.opens_only:
         calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
     if a.kernel:                                   # everyone closes handles: only if asked
+        # reads hooked in the kernel stopped a launch in testing (xam never opened
+        # default.xex): kernel mode watches opens and lookups; reads are watched without --kernel
+        calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
         rc = cmd_files_kernel(a, con, [c for c in calls if c != "NtClose" or a.closes])
         html_report(a)
         return rc

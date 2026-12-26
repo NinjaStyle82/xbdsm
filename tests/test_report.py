@@ -21,7 +21,7 @@ EVENTS = [
 class ReportTest(unittest.TestCase):
     def test_analyse(self):
         a = report.analyse(EVENTS)
-        self.assertEqual(a["lanes"], ["Aurora.xex", "xam.xex", "unknown", "default.xex"])
+        self.assertEqual(a["lanes"], ["Aurora.xex", "xam.xex", "no module", "default.xex"])
         self.assertAlmostEqual(a["span_ms"], 3.0)
         f = {r["path"]: r for r in a["files"]}["Hdd1:\\a.bin"]
         self.assertEqual((f["open"], f["read"], f["bytes"]), (1, 1, 4096))

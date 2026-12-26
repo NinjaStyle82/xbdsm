@@ -28,7 +28,7 @@ SCN_CODE, SCN_EXEC, SCN_READ, SCN_WRITE = 0x20, 0x20000000, 0x40000000, 0x800000
 CHUNK = 0x10000
 
 # where a name came from, most trusted first; an entry's `source` is one of these
-SOURCES = ("import", "export", "engine-table", "confirmed-live", "string-xref", "ai-guess")
+SOURCES = ("import", "export", "engine-table", "confirmed-live", "string-xref", "ai-guess", "pdata")
 CONFIDENCE = ("certain", "high", "medium", "low")
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
@@ -706,6 +706,39 @@ def system_symbols(x: Xbdm, module: str, cache_dir: Optional[str] = None) -> Opt
     return Symbols(db, path=path)
 
 
+def function_symbols(x: Xbdm, module: str, cache_dir: Optional[str] = None) -> Optional["Symbols"]:
+    """every function a loaded module's .pdata lists, unnamed ones as Ghidra names them
+    (FUN_824b00f8): frames then group by function instead of by return address, and match what
+    Ghidra shows. Read from RAM (the first page and .pdata only), cached per build"""
+    m = next((m for m in x.modules() if m.get("name", "").lower() == module.lower()), None)
+    if m is None:
+        return None
+    base, size = int(m["base"], 0), int(m["size"], 0)
+    ts = int(m["timestamp"], 0) if m.get("timestamp") else None
+    path = os.path.join(cache_dir, f"functions-{module}-{ts or 0:08X}-{base:08X}.json") if cache_dir else None
+    if path and os.path.exists(path):
+        return Symbols(load_symbols(path), path=path)
+    try:
+        info = pe_info(x.read_memory(base, 0x1000))
+    except (ValueError, XbdmError):
+        return None
+    if not info["pdata"]:
+        return None
+    rva, n = info["pdata"]
+    if not 0 < rva < size or n > 0x400000:
+        return None
+    funcs = [{"address": f"{f['start']:08X}", "name": f"FUN_{f['start']:08x}", "source": "pdata",
+              "confidence": "certain", "size": f["size"]}
+             for f in parse_pdata(read_image(x, base + rva, n))
+             if base <= f["start"] < base + size and f["size"]]
+    db = {"format": 1, "title_id": None, "game": module, "module": module, "base": f"{base:08X}",
+          "module_timestamp": f"{ts:08X}" if ts else None, "functions": funcs}
+    if path:
+        os.makedirs(cache_dir, exist_ok=True)
+        save_symbols(db, path)
+    return Symbols(db, path=path)
+
+
 class SymbolSet:
     """the game's names plus the system modules' (kernel, xam): name_at asks each; address_of
     and entry only the game's (names in system code aren't trace targets)"""
@@ -748,6 +781,11 @@ def all_symbols(x: Xbdm, cache_dir: Optional[str] = None) -> SymbolSet:
     for mod in SYSTEM_MODULES:
         try:
             system.append(system_symbols(x, mod, cache_dir))
+        except (XbdmError, OSError, ValueError):
+            pass
+    for m in x.modules():                         # last: FUN_ names where nothing better
+        try:
+            system.append(function_symbols(x, m.get("name", ""), cache_dir))
         except (XbdmError, OSError, ValueError):
             pass
     return SymbolSet(game, system)

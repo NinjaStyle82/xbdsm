@@ -463,3 +463,11 @@ class StubDisasmTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModuleOfTest(unittest.TestCase):
+    def test_module_of(self):
+        t = trace.Tracer.__new__(trace.Tracer)
+        t.mods = [{"name": "default.xex", "base": "0x82000000", "size": "0x100000"}]
+        self.assertEqual(t.module_of(0x82001234), "default.xex")
+        self.assertEqual(t.module_of(0x90000000), "?")

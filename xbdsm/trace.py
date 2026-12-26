@@ -301,6 +301,11 @@ class Tracer:
                 return n
         return where(addr, self.mods)
 
+    def module_of(self, addr: int) -> str:
+        """the module holding addr ('default.xex'), or '?'"""
+        w = where(addr, self.mods)
+        return w.split("+")[0] if "+0x" in w else "?"
+
     @staticmethod
     def thunk_target(d: bytes) -> Optional[int]:
         """where an import thunk (lis r11; ori/addi r11; mtctr r11; bctr) jumps, or None"""

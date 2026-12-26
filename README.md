@@ -380,8 +380,17 @@ closes handles all the time). The kernel's code is restored when the command end
 **For people: `--stack` and `files-report`.** `--stack` copies each call's last six return
 addresses as it happens, named (game, kernel and xam functions). `--html`, or `files-report`
 on any saved capture (no console needed), turns it into one page: a timeline with a row per
-module (drag to zoom, hover a dot for the file and its callers), a call tree built from the
-stacks, a sortable file table (opens, lookups, reads, bytes, who asked) and the event list.
+module and an activity strip (drag to zoom, or jump to the busiest part; hover a dot for the
+file and its callers), the functions that call the file API themselves, a call tree built from
+the stacks, a sortable file table (opens, lookups, reads, bytes, who asked) and the event list.
+
+Frames are named from the game's symbol file and the kernel's and xam's exports; every other
+function is found from its module's function table (`.pdata`, read from RAM, cached) and named
+the way Ghidra names it, `FUN_824affe0`, so callers inside one function group together and can
+be looked up in Ghidra. In a GH3 launch that left 13 of 2,142 frames as bare offsets.
+`--kernel` watches opens and lookups only: with the kernel's read function hooked too, a launch
+stopped before xam opened `default.xex` (and launches failed until a reboot); watch reads
+without `--kernel`.
 
 ```powershell
 python -m xbdsm remote files --kernel --stack --opens-only --launch GH3 --seconds 30 --html gh3.jsonl
