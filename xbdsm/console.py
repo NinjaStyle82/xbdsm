@@ -251,6 +251,31 @@ class Console:
             f.retrbinary("RETR " + n, callback, BLOCK, rest=rest)
         return self._retry(op, tries=1)
 
+    def read_head(self, path: str, size: int) -> bytes:
+        """the first `size` bytes of a file, without transferring the rest: the data connection
+        is closed early and the control connection is dropped afterwards, so the next command
+        starts clean (some servers answer an early close late or not at all)"""
+        d, n = split(path)
+
+        def op(f):
+            f.cwd(d)
+            f.voidcmd("TYPE I")
+            conn = f.transfercmd("RETR " + n)
+            buf = bytearray()
+            try:
+                while len(buf) < size:
+                    chunk = conn.recv(min(BLOCK, size - len(buf)))
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+            finally:
+                conn.close()
+            return bytes(buf)
+        try:
+            return self._retry(op, tries=1)
+        finally:
+            self.close()
+
     def read(self, path: str) -> bytes:
         b = bytearray()
         self.retr(path, b.extend)

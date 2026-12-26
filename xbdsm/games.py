@@ -77,10 +77,45 @@ def installed(con: Console) -> List[Game]:
             kind = _classify(con, path)
             if where == "Content" and kind not in ("GOD", "partial GOD (no header/data pair)"):
                 continue     # DLC/title updates/saves live in Content too; only list game installs
+            if tid is None and kind == "extracted":    # a folder named otherwise (Halo 3)
+                tid = extracted_title_id(con, path)
             name = names.get(tid) if tid else None
             name = name or names.get(e.name.lower())
             out.append(Game(path, tid, name, kind, where))
     return out
+
+
+def extracted_title_id(con: Console, folder: str) -> Optional[str]:
+    """the title ID from an extracted game's default.xex header: the first 64 KB read once,
+    then cached by path and file size (state_dir/cache/title-ids.json)"""
+    import json
+    from .xex import title_id_of
+    try:
+        xex = next((e for e in con.listdir(folder) if e.name.lower() == "default.xex"), None)
+    except Exception:
+        return None
+    if xex is None:
+        return None
+    path = folder.rstrip("/") + "/" + xex.name
+    key = f"{path}|{getattr(xex, 'size', '')}"
+    cache = os.path.join(con.cfg.state_dir, "cache", "title-ids.json")
+    known = {}
+    try:
+        with open(cache, encoding="utf-8") as fh:
+            known = json.load(fh)
+    except (OSError, ValueError):
+        pass
+    if key in known:
+        return known[key]
+    try:
+        tid = title_id_of(con.read_head(path, 0x10000))
+    except Exception:
+        return None
+    known[key] = tid
+    os.makedirs(os.path.dirname(cache), exist_ok=True)
+    with open(cache, "w", encoding="utf-8") as fh:
+        json.dump(known, fh, indent=1)
+    return tid
 
 
 def find(con: Console, key: str) -> Game:

@@ -182,7 +182,8 @@ Aurora's FTP server takes `SITE` commands, so these need nothing extra on the co
 - `reboot`: reboot and wait until the console is back (FTP went down and answers again); with
   AnyLink installed, also until its log shows a new boot
 - `deploy FILE --reboot`, `session end --reboot`: change, then reboot and confirm
-- `launch GAME`, `aurora restart | rescan | info | md5 PATH`
+- `launch GAME` (GAME is a name, a folder or a title ID; for an extracted game the ID is read
+  from its `default.xex` header once and cached), `aurora restart | rescan | info | md5 PATH`
 
 During a session, `remote` talks to the debug monitor on TCP 730: `ping`, `modules`, `quit`
 (game back to Aurora), `peek ADDR:LEN`, `poke ADDR VALUE [--type u32]` (RAM only),

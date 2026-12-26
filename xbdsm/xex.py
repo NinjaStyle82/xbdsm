@@ -16,7 +16,7 @@ Header digest = SHA1(file[digest_off + 24 : header_size] + file[0 : sec + 8]).
 import hashlib
 import struct
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 PAGE = 0x1000
 
@@ -174,3 +174,24 @@ class Xex:
         with open(path, "wb") as fh:
             fh.write(data)
         return data
+
+
+EXECUTION_INFO = 0x00040006
+
+
+def title_id_of(head: bytes) -> Optional[str]:
+    """the title ID in a XEX2 header's execution info (8 hex, upper); None if `head` (the start
+    of the file) isn't a XEX2 or doesn't reach that far"""
+    if len(head) < 0x18 or head[:4] != b"XEX2":
+        return None
+    count = struct.unpack_from(">I", head, 0x14)[0]
+    for i in range(min(count, 64)):
+        at = 0x18 + i * 8
+        if at + 8 > len(head):
+            return None
+        key, value = struct.unpack_from(">II", head, at)
+        if key == EXECUTION_INFO:
+            if value + 0x10 > len(head):
+                return None
+            return f"{struct.unpack_from('>I', head, value + 0x0C)[0]:08X}"
+    return None

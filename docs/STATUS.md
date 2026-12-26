@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 142 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 145 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -53,9 +53,6 @@ Last updated: 2026-12-25.
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
   user ("not now").
-- **Extracted games have no title ID**: `games list` shows none for Halo 3 (an extracted
-  folder named `Halo 3`), so it can be launched only by name. Reading it from the `.xex` header
-  would fix that.
 - **Why hooking the kernel's `NtReadFile` stopped a launch** (see Hazards). Until understood,
   `--kernel` watches opens and lookups only.
 
@@ -92,6 +89,9 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: extracted games get their title ID from the first 64 KB of `default.xex`
+  (`Console.read_head`, `xex.title_id_of`), cached in `cache/title-ids.json`: Halo 3 shows
+  4D5307E6 and `launch`/`smoke` accept it.
 - 2026-12-25: `smoke --skip-intro`: START through the RAM hook until the screen holds still;
   remembered per game in `skip_intro.json`; `regions.json` compares only part of a screen
   (GH5's live concert background). References in `~/.xbdsm/refs` retaken; a `--refs` smoke
