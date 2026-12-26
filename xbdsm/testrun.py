@@ -54,6 +54,11 @@ class Run:
         with open(os.path.join(self.folder, "report.json"), "w", encoding="utf-8") as fh:
             json.dump({"build": self.build, "result": "PASS" if self.ok else "FAIL",
                        "steps": [s.__dict__ for s in self.steps], **self.facts}, fh, indent=2)
+        try:                                       # the readable page beside it; never fails a run
+            from .report_run import write_report
+            write_report(self.folder)
+        except Exception as e:                     # noqa: BLE001
+            print(f"  (no report.html: {e})")
 
 
 def is_boot_header(line: str) -> bool:

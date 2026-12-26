@@ -118,6 +118,11 @@ def snapshot(x: Xbdm, folder: str, why: str, log_text: Optional[str] = None) -> 
         json.dump(report, fh, indent=2)
     with open(os.path.join(out, "report.txt"), "w", encoding="utf-8") as fh:
         fh.write(format_report(report))
+    try:                                           # the readable page; never fails the report
+        from .report_hang import write_report
+        write_report(out)
+    except Exception:                              # noqa: BLE001
+        pass
     return out
 
 

@@ -591,6 +591,21 @@ class Tracer:
             out.append(ret)
         return out
 
+    def record(self, hit: Dict, with_stack: bool = False) -> Dict:
+        """a hit as one JSON-ready record (what `remote trace --save` writes, one per line)"""
+        rec = {"t": hit["tb"], "name": hit["name"], "caller": hit["caller"], "lr": hit["lr"],
+               "sp": hit["sp"], "args": list(hit["args"]), "f1": hit["f1"]}
+        if hit.get("lr"):
+            rec["module"] = self.module_of(hit["lr"] - 4)
+        if with_stack:
+            rets = self.stack(hit)
+            rec["stack"] = [r - 4 for r in rets]
+            rec["stack_names"] = [self.where(r - 4) for r in rets]
+            rec["stack_modules"] = [self.module_of(r - 4) for r in rets]
+        if hit.get("data"):
+            rec["data"] = hit["data"].hex()
+        return rec
+
     def hits(self, seconds: Optional[float] = None, interval: float = 0.05) -> Iterator[Dict]:
         end = None if seconds is None else time.time() + seconds
         while end is None or time.time() < end:

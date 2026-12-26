@@ -339,8 +339,11 @@ def cmd_trace(a, con):
             print(f"ring at {t.block:08X}; Ctrl+C to stop (removes the tracepoints)")
             start_tb = None
             stacks_shown = set()
+            save = open(a.save, "w", encoding="utf-8") if a.save else None
             try:
                 for h in t.hits(seconds=a.seconds):
+                    if save:
+                        save.write(_json.dumps(t.record(h, with_stack=a.stack)) + "\n")
                     if a.json:
                         print(_json.dumps(h), flush=True)
                         continue
@@ -357,9 +360,15 @@ def cmd_trace(a, con):
                             print(f"{'':15}#{i:<2} {t.where(ret - 4):<40} {ret - 4:08X}", flush=True)
             except KeyboardInterrupt:
                 pass
+            finally:
+                if save:
+                    save.close()
             print("\n" + ", ".join(f"{p['name']}: {p['hits']} calls" for p in t.points.values())
                   + (f"; {t.dropped} not read in time (ring full)" if t.dropped else ""))
     print("tracepoints removed")
+    if a.save and a.html:
+        from . import report
+        print(f"report: {report.auto(a.save, mask=a.mask_profiles)}")
     return 0
 
 
@@ -442,8 +451,13 @@ def cmd_files_kernel(a, con, calls):
 
 
 def cmd_files_report(a, con, s):
+    """report / files-report: an HTML page from any saved capture, run or hang report"""
     from . import report
-    out = report.write_report(a.capture, a.out, a.title)
+    try:
+        out = report.auto(a.capture, a.out, a.title, mask=a.mask_profiles)
+    except (ValueError, OSError) as e:
+        print(f"report: {e}")
+        return 1
     print(f"report: {out}")
     return 0
 
@@ -452,7 +466,7 @@ def html_report(a):
     """remote files --html: the page beside the capture"""
     if getattr(a, "html", False) and a.arg and os.path.exists(a.arg):
         from . import report
-        print(f"report: {report.write_report(a.arg)}")
+        print(f"report: {report.write_report(a.arg, mask=getattr(a, 'mask_profiles', False))}")
 
 
 def cmd_files(a, con):
@@ -776,7 +790,7 @@ def cmd_remote(a, con, s):
             out = diag.snapshot(x, folder, "remote report")
             with open(os.path.join(out, "report.txt"), encoding="utf-8") as fh:
                 print(fh.read(), end="")
-            print(f"saved in {out}")
+            print(f"saved in {out} (report.html to read in a browser)")
         elif a.action == "raw":
             print(x.cmd(a.arg))
 
@@ -1093,11 +1107,15 @@ def main(argv=None):
     sy.add_argument("--out", help="build: symbol file (default the bundled database, "
                     "xbdsm/data/symbols/<TITLEID>.json; merged if it exists, labels already there win)")
     sy.add_argument("--game", help="build: the game's name, for the file")
-    fr = sub.add_parser("files-report", help="a `remote files` capture as an HTML page: "
-                        "timeline, call tree, files, events (no console needed)")
-    fr.add_argument("capture", help="the JSON lines file `remote files` saved")
-    fr.add_argument("-o", "--out", help="the page to write (default: beside the capture)")
-    fr.add_argument("--title")
+    for cmd in ("report", "files-report"):
+        fr = sub.add_parser(cmd, help="an HTML page from a saved capture (remote files, remote "
+                            "trace --save), a test or smoke run folder, or a hang report folder; "
+                            "no console needed" if cmd == "report" else "the same as report")
+        fr.add_argument("capture", metavar="PATH", help="a .jsonl capture, or a folder with report.json")
+        fr.add_argument("-o", "--out", help="the page to write (default: beside the source)")
+        fr.add_argument("--title")
+        fr.add_argument("--mask-profiles", action="store_true",
+                        help="hide profile IDs in Content\\<id> paths (before sharing a page)")
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
@@ -1119,6 +1137,10 @@ def main(argv=None):
     rm.add_argument("--writes", action="store_true", help="files: also watch writes")
     rm.add_argument("--kernel", action="store_true",
                     help="files: hook the kernel's file functions (every caller; with --launch, from the game's first instruction)")
+    rm.add_argument("--save", metavar="FILE",
+                    help="trace: also save every call as JSON lines (a report source)")
+    rm.add_argument("--mask-profiles", action="store_true",
+                    help="--html: hide profile IDs in Content\\<id> paths")
     rm.add_argument("--html", action="store_true",
                     help="files: also write the capture as an HTML page beside it (files-report)")
     rm.add_argument("--no-alloc", action="store_true",
@@ -1165,8 +1187,8 @@ def main(argv=None):
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
         "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
     }
-    handlers["files-report"] = cmd_files_report
-    offline = a.cmd in ("check", "patch", "symbols", "files-report") or (a.cmd == "games" and a.action == "verify-local")
+    handlers["files-report"] = handlers["report"] = cmd_files_report
+    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report") or (a.cmd == "games" and a.action == "verify-local")
     try:
         if offline:
             return handlers[a.cmd](a, None, None) or 0

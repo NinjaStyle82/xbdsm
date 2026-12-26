@@ -191,85 +191,7 @@ PAGE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-.viz-root{color-scheme:light;--surface-1:#ffffff;--surface-0:#f4f4f1;--surface-2:#f7f7f5;--line:#e7e7e3;
- --text-primary:#191919;--text-secondary:#666666;--text-faint:#8d8d8a;--accent:#257de0;
- --series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-8:#ec4647;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04)}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
- --surface-1:#1f1f1e;--surface-0:#161615;--surface-2:#262625;--line:#33332f;--text-primary:#efefef;
- --text-secondary:#a3a3a0;--text-faint:#777773;--accent:#338ced;--series-1:#338ced;--series-2:#e76624;
- --series-3:#00a888;--series-8:#eb6263;--shadow:none}}
-:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#1f1f1e;--surface-0:#161615;--surface-2:#262625;
- --line:#33332f;--text-primary:#efefef;--text-secondary:#a3a3a0;--text-faint:#777773;--accent:#338ced;
- --series-1:#338ced;--series-2:#e76624;--series-3:#00a888;--series-8:#eb6263;--shadow:none}
-*{box-sizing:border-box}body{margin:0}
-.viz-root{background:var(--surface-0);color:var(--text-primary);min-height:100vh;
- font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.mono,.fn,.path,td.addr{font-family:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;font-size:12.5px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 28px 64px}
-header{padding:36px 0 18px}
-.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary);font-weight:600}
-h1{font-size:28px;line-height:1.2;margin:6px 0 6px;letter-spacing:-.01em}
-.sub{color:var(--text-secondary);margin:0}
-nav{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--surface-0) 88%,transparent);
- backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 -28px 20px;padding:10px 28px;display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:var(--text-secondary);text-decoration:none;padding:4px 10px;border-radius:999px;font-size:13px}
-nav a:hover{background:var(--surface-2);color:var(--text-primary)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:4px 0 24px}
-.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
-.tile b{display:block;font-size:26px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.tile span{color:var(--text-secondary);font-size:12px}
-.tile .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:0 0 20px;box-shadow:var(--shadow)}
-.card h2{font-size:16px;margin:0 0 2px;letter-spacing:-.005em}
-.card .lede{color:var(--text-secondary);margin:0 0 14px;font-size:13px}
-.legend{display:flex;gap:14px;color:var(--text-secondary);font-size:12px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
-.legend i.sq{border-radius:2px}
-.zoom{display:flex;gap:4px}.zoom button{font:inherit;font-size:12px;color:var(--text-secondary);background:var(--surface-2);
- border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}.zoom button:hover{color:var(--text-primary)}.legend .hint{margin-left:auto;color:var(--text-faint)}
-#tl{width:100%;display:block;cursor:crosshair;user-select:none}
-#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);
- border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;max-width:560px;display:none;
- box-shadow:0 6px 24px rgba(0,0,0,.18);word-break:break-all;z-index:9}
-#tip .k{color:var(--text-secondary)}#tip .fn{font-size:11.5px}
-.controls{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-input[type=search]{font:inherit;padding:7px 11px;border-radius:8px;border:1px solid var(--line);
- background:var(--surface-2);color:var(--text-primary);width:min(420px,100%)}
-input[type=search]:focus{outline:2px solid var(--accent);outline-offset:-1px}
-.count{color:var(--text-faint);font-size:12px}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--text-secondary);font-weight:600;font-size:12px;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface-1);z-index:1}
-th:hover{color:var(--text-primary)}th.sorted::after{content:" ↓"}th.sorted.asc::after{content:" ↑"}
-tbody tr:hover td{background:var(--surface-2)}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td.zero{color:var(--text-faint)}
-.path{word-break:break-all}.dir{color:var(--text-faint)}
-.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
-.tree{padding:6px 4px}.tree ul{list-style:none;padding-left:22px;margin:0;border-left:1px solid var(--line);margin-left:8px}
-.tree>ul{padding-left:0;border-left:0;margin-left:0}
-.tree li{margin:0}.tree summary{cursor:pointer;list-style:none;padding:3px 6px;border-radius:6px;display:flex;align-items:center;gap:8px}
-.tree summary::-webkit-details-marker{display:none}
-.tree summary::before{content:"▸";color:var(--text-faint);width:10px;font-size:11px;transition:transform .12s}
-.tree details[open]>summary::before{transform:rotate(90deg)}
-.tree summary:hover{background:var(--surface-2)}
-.tree li.leaf{display:flex;gap:8px;align-items:baseline;padding:2px 6px 2px 24px}
-.tree .n{min-width:30px;text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums;font-size:12px}
-.bar{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;flex:none}
-.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.fn.named{font-weight:600}.fn.anon{color:var(--text-secondary)}
-.mod{font-size:11px;color:var(--text-faint);border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap}
-.chain{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0}
-.sep{color:var(--text-faint)}
-.kinds{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.kchip,.kind{font-size:11px;border-radius:999px;padding:0 7px;white-space:nowrap;color:var(--text-secondary);background:var(--surface-2)}
-.kchip::before,.kind::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--c)}
-.k-open{--c:var(--series-1)}.k-lookup{--c:var(--series-2)}.k-read{--c:var(--series-3)}.k-write{--c:var(--series-8)}.k-close{--c:var(--text-faint)}
-.grid2{display:grid;grid-template-columns:1fr;gap:20px}
-.mix{display:flex;height:8px;border-radius:4px;overflow:hidden;min-width:90px;gap:2px}
-.mix i{display:block;height:100%}
-.note{color:var(--text-faint);font-size:12px;margin-top:10px}
-footer{color:var(--text-faint);font-size:12px;margin-top:28px}
+__CSS__
 </style></head>
 <body><div class="viz-root"><div class="wrap">
 <header>
@@ -480,7 +402,8 @@ def render(events: List[Dict], title: str, note: str = "", source: str = "a capt
     data = {k: a[k] for k in ("events", "lanes", "files", "span_ms", "hot")}
     for r in data["events"]:
         r.pop("mods", None)
-    return (PAGE.replace("__TITLE__", html.escape(title))
+    from .pages import BASE_CSS
+    return (PAGE.replace("__CSS__", BASE_CSS).replace("__TITLE__", html.escape(title))
             .replace("__SUB__", html.escape(note))
             .replace("__SRC__", html.escape(source))
             .replace("__TILES__", tiles_html)
@@ -489,7 +412,8 @@ def render(events: List[Dict], title: str, note: str = "", source: str = "a capt
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
 
 
-def write_report(capture: str, out: Optional[str] = None, title: Optional[str] = None) -> str:
+def write_report(capture: str, out: Optional[str] = None, title: Optional[str] = None,
+                 mask: bool = False) -> str:
     events = load(capture)
     out = out or os.path.splitext(capture)[0] + ".html"
     title = title or f"File activity: {os.path.basename(capture)}"
@@ -499,5 +423,59 @@ def write_report(capture: str, out: Optional[str] = None, title: Optional[str] =
     note = (f"{len(events)} file calls over {a_span:.1f} s, captured with xbdsm remote files"
             + (" (with call stacks)" if any(e.get("stack_names") for e in events) else ""))
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(render(events, title, note, os.path.basename(capture)))
+        page = render(events, title, note, os.path.basename(capture))
+        if mask:
+            from .pages import mask_profiles
+            page = mask_profiles(page)
+        fh.write(page)
     return out
+
+
+def kind_of(path: str) -> str:
+    """what a report source is: 'files' or 'trace' (a JSON lines capture), 'run' (a test or smoke
+    folder) or 'hang' (a hang report folder); raises ValueError otherwise"""
+    if os.path.isdir(path):
+        rj = os.path.join(path, "report.json")
+        if not os.path.exists(rj):
+            raise ValueError(f"{path}: no report.json in that folder")
+        with open(rj, encoding="utf-8") as fh:
+            rep = json.load(fh)
+        if "threads" in rep:
+            return "hang"
+        if "steps" in rep:
+            return "run"
+        raise ValueError(f"{rj}: not a run or hang report")
+    with open(path, encoding="utf-8") as fh:
+        first = next((l for l in fh if l.strip()), "")
+    if not first:
+        raise ValueError(f"{path}: empty")
+    try:
+        rec = json.loads(first)
+    except ValueError:
+        rec = None
+    if not isinstance(rec, dict):
+        raise ValueError(f"{path}: not a capture (expected JSON lines from remote files or "
+                         "remote trace --save), a run folder or a hang report folder")
+    if "kind" in rec and "call" in rec:
+        return "files"
+    if "args" in rec and "name" in rec:
+        return "trace"
+    raise ValueError(f"{path}: not a remote files or remote trace capture")
+
+
+def auto(path: str, out: Optional[str] = None, title: Optional[str] = None,
+         mask: bool = False) -> str:
+    """the right page for any report source (see kind_of); returns the page's path"""
+    if os.path.isfile(path) and os.path.basename(path) == "report.json":
+        path = os.path.dirname(os.path.abspath(path))
+    kind = kind_of(path)
+    if kind == "files":
+        return write_report(path, out, title, mask)
+    if kind == "trace":
+        from . import report_trace
+        return report_trace.write_report(path, out, title, mask)
+    if kind == "run":
+        from . import report_run
+        return report_run.write_report(path, out, mask)
+    from . import report_hang
+    return report_hang.write_report(path, out, mask)

@@ -58,7 +58,7 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 - `xbdsm/cli.py` all commands; `safety.py` allowlist, known-good, sessions; `console.py` FTP;
   `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching; `patches/` the plugin patches;
   `inject.py` input; `hook.py` RAM input hook, `replay.py`; `screen.py` screen checks;
-  `memsearch.py`; `diag.py` hang reports; `notify.py` event stream (`remote log`); `gdbstub.py` GDB server; `trace.py` tracepoints; `files.py` file monitor, `report.py` its HTML page; `kalloc.py` kernel memory (borrows xbdm's thread); `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
+  `memsearch.py`; `diag.py` hang reports; `notify.py` event stream (`remote log`); `gdbstub.py` GDB server; `trace.py` tracepoints; `files.py` file monitor; `report.py` the `report` command and file capture page, `report_run.py` / `report_hang.py` / `report_trace.py` the other pages, `pages.py` their shared look (keep every page on it); `kalloc.py` kernel memory (borrows xbdm's thread); `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
 - Patches find their patch points by code pattern (`sigs.py`, `patches/anylink_sites.py`;
   v5.3.0 addresses checked first). If a pattern matches 0 or 2+ places in a new AnyLink, that
   code changed: look at it, update the patch and regenerate the patterns; never force it.

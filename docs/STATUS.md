@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 127 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 136 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -34,7 +34,10 @@ Last updated: 2026-12-25.
 | Tracepoints with names and exact stacks | `remote trace` | live 2026-12-25 (Reach, GH3) |
 | File monitor, game level (opens, reads, writes, lookups) | `remote files` | live 2026-12-25 (GH3) |
 | File monitor, kernel level from launch, 512-call allocated ring, stacks | `remote files --kernel --stack` | live 2026-12-25 (GH3 launch: 395 calls, none dropped) |
-| Capture reports (HTML) | `--html`, `files-report` | live captures, page checked in a browser 2026-12-25 |
+| File capture reports (HTML) | `report`, `remote files --html` | live captures, page checked in a browser 2026-12-25 |
+| Run and hang reports (HTML), written automatically by `test`, `smoke`, `remote report` | `report FOLDER` | pages made from saved runs and hang reports, checked in a browser 2026-12-25; the automatic writing not yet seen in a live run |
+| Trace reports | `remote trace --save FILE --html`, `report FILE` | offline only: page checked with made-up data; `--save` not yet run on the console |
+| Profile masking in pages | `--mask-profiles` | offline |
 | Kernel memory allocation (borrows xbdm's thread) | `kalloc.allocate` (used by `--kernel`) | live 2026-12-25 |
 | GDB server (read-only), radare2, Ghidra debugger | `remote gdb` | live |
 | Symbol databases, Ghidra import, lookup API | `symbols ...`, `remote dump-module` | live |
@@ -52,8 +55,9 @@ Last updated: 2026-12-25.
   file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
   as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
   user ("not now").
-- **Mask profile folders in reports** (`files-report --mask-profiles`): captures contain
-  `Content\<profile ID>` paths; today they have to be masked by hand before a page is shared.
+- **Check the new reports live**: run `remote trace ... --save x.jsonl --html` on a game and
+  look at the page; check that `smoke`, `test` and `remote report` leave a `report.html` that
+  opens with its screenshots.
 - **Full smoke on all installed games with `--save-refs`** (reference screenshots for later
   runs). Only four games were run so far.
 - **Halo 3 "kept drawing" check**: smoke can't find the GPU fence in Halo 3, so that check is
@@ -74,7 +78,8 @@ Last updated: 2026-12-25.
 
 - Deeper call stacks than six frames for capture reports.
 - A shared XDK Function ID database, so library functions are named in every game.
-- Reports for other captures (tracepoints, hang reports) in the same page style.
+- An index page listing every run, hang report and capture in `~/.xbdsm/runs`.
+- Comparing two runs (frame rate per game before and after a build).
 
 ### Related work outside this repo
 
@@ -96,7 +101,9 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
-- 2026-12-25: README section on capture reports. Report page redesign; every function named
+- 2026-12-25: `report` command: pages for test/smoke runs, hang reports and traces in the file
+  report's look (shared `pages.py`), written automatically after runs and hang reports;
+  `remote trace --save`; `--mask-profiles`. docs/STATUS.md. README section on capture reports. Report page redesign; every function named
   from its module's `.pdata` (`FUN_...`). 512-call kernel ring from the kernel's allocator,
   call stacks, HTML reports. Kernel-level file monitor. Game-level file monitor. smoke freeze
   fix. Kernel and xam names. Named hang reports and three more games' symbols. Tracepoint names

@@ -20,7 +20,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
-| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files. `--stack --html` (or `files-report`) makes a [report page](#capture-reports) with a timeline, call tree and file table |
+| **See every file a game touches** | `remote files --launch GAME`: each open, read, write and lookup with its path, size and the code that asked, like Process Monitor. `--kernel` hooks the kernel itself before launch: the whole launch chain and the game's first files. `--stack --html` (or `report`) makes a [report page](#capture-reports) with a timeline, call tree and file table |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
@@ -406,8 +406,8 @@ python -m xbdsm remote files --kernel --stack --launch GH3 --seconds 30 --html g
 python -m xbdsm remote files --seconds 60 --html menu.jsonl             # a running game, with reads
 
 # any saved capture, later, no console needed
-python -m xbdsm files-report gh3.jsonl
-python -m xbdsm files-report gh3.jsonl -o reports/gh3-launch.html --title "GH3 launch, TU2"
+python -m xbdsm report gh3.jsonl
+python -m xbdsm report gh3.jsonl -o reports/gh3-launch.html --title "GH3 launch, TU2" --mask-profiles
 ```
 
 ![A capture report: summary, timeline and the functions that touch files](docs/images/files-report.png)
@@ -459,7 +459,41 @@ space, so stacks there leave room for fewer calls.
 
 **Limits.** Stacks hold the last six frames, so the call tree's top level is the outermost of
 those six, not the start of the thread. Paths are cut at 112 bytes. Captures can contain profile
-folders (`Content\E0000...`): mask them before sharing a page outside your own machine.
+folders (`Content\E0000...`): `--mask-profiles` replaces the ID with `PROFILE` in the page (the
+capture file itself is left as it is).
+
+### Run, hang and trace reports
+
+`report` makes the same kind of page from everything else xbdsm saves. It works out what it was
+given; no console needed. All pages share one look (light and dark, following the system), are
+single files, and link to the screenshots and logs beside them.
+
+```powershell
+python -m xbdsm report ~/.xbdsm/runs/20261225-030206-smoke    # a smoke or test run folder
+python -m xbdsm report ~/.xbdsm/runs/20261225-180136-report/diag-180136   # a hang report
+python -m xbdsm report trace.jsonl                            # a saved trace
+python -m xbdsm report gh3.jsonl --mask-profiles              # a file capture, profile IDs hidden
+```
+
+| Source | Made by | The page shows |
+|---|---|---|
+| Run folder (`report.json` with steps) | `test`, `smoke`; written as `report.html` automatically at the end of each run | PASS or FAIL, what failed first, a table comparing the games (frame rate, worst half second, frame time median and p99, dropped frames), then one card per game with its checks, frame numbers, screenshots and logs |
+| Hang report folder (`report.json` with threads) | `remote report`, and `smoke`/`test` when a game stops responding; written automatically | The screen at the time, threads grouped by identical stack, with the ones that are not waiting first (in a hang, those are where to look) and, for waiting ones, which code is waiting; the modules; the text version |
+| Trace (`remote trace ... --save trace.jsonl`) | `remote trace` with `--save` (add `--html` for the page at once) | Per traced function: calls over time, where it is called from, each argument register's values (and whether it is always the same), the distinct call stacks; then every call |
+| File capture | `remote files` | See [Capture reports](#capture-reports) |
+
+![A smoke run report: verdict, totals and frame rates per game](docs/images/run-report.png)
+
+*A smoke run over six games, as `report` shows it.*
+
+A thread counts as waiting when a wait function is near the top of its stack, or, in older
+reports without kernel names, when it stopped at the same kernel address as two or more other
+threads (the kernel's thread switch). Runs saved before frame rates were split into GPU-fence
+and frame-time numbers show their single set of numbers.
+
+```powershell
+python -m xbdsm remote trace xam:401 --stack --seconds 10 --save input.jsonl --html
+```
 
 ### GDB, radare2 and Ghidra
 
