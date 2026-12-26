@@ -81,6 +81,12 @@ def entry_size(stack: bool, capture: bool) -> int:
     return ENTRY + (ENTRY_STACK - ENTRY if stack else 0) + (CAPTURE if capture else 0)
 
 
+def c_string(data: bytes) -> str:
+    """captured bytes as text: up to the first NUL, non-printable bytes as \\xNN"""
+    raw = data.split(b"\0", 1)[0]
+    return "".join(chr(b) if 32 <= b < 127 else f"\\x{b:02X}" for b in raw)
+
+
 def check_capture(spec) -> Tuple:
     """("ansi", reg, off): reg (r3-r10) points to a struct whose word at +off points to an
     ANSI_STRING {u16 length, u16 max, char *buffer} (off None: reg points to the ANSI_STRING
@@ -612,6 +618,7 @@ class Tracer:
             rec["stack_modules"] = [self.module_of(r - 4) for r in rets]
         if hit.get("data"):
             rec["data"] = hit["data"].hex()
+            rec["text"] = c_string(hit["data"])
         return rec
 
     def hits(self, seconds: Optional[float] = None, interval: float = 0.05) -> Iterator[Dict]:

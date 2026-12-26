@@ -14347,6 +14347,14 @@
       }
     },
     {
+      "address": "824ACE38",
+      "name": "FindFirstFileA",
+      "source": "confirmed-live",
+      "confidence": "high",
+      "note": "traced from launch in GH3 (remote trace --launch --string r3): one call, r3 = \"GAME:\\data\\streams\\streamall.fsb.xen\", r4 = a find-data buffer, from ai_File_Exists <- ai_SoundBank_LoadFsb <- CFunc_LoadFSB. Code: RtlInitAnsiString on the path, 824B1218 to open and search, -1 and the last error on failure, else 824B1140 fills the find data and the handle is returned: XAPI FindFirstFile (ANSI)",
+      "size": 140
+    },
+    {
       "address": "824AFFE0",
       "name": "CreateFileA",
       "source": "confirmed-live",
@@ -14361,6 +14369,14 @@
       "confidence": "high",
       "note": "remote files captures in GH3: the game's only direct NtReadFile caller (two sites, +0x84 and +0xFC, 912 calls), followed by NtWaitForSingleObjectEx for a pending read: XAPI ReadFile",
       "size": 388
+    },
+    {
+      "address": "824B1218",
+      "name": "FindFirstFile_OpenAndQuery",
+      "source": "confirmed-live",
+      "confidence": "medium",
+      "note": "FindFirstFileA's helper (its only caller, 824ACE38): splits the path at the last backslash into folder and pattern (*.* means all), opens the folder with NtOpenFile (access 0x100001, options 0x4021: directory, synchronous), then NtQueryDirectoryFile through the game's file-call table (slot +0x18) for the first match; returns the open handle or closes it. Seen live opening GAME:\\data\\streams\\ for streamall.fsb.xen. Internal: the name describes what it does, XAPI's own name for it isn't known",
+      "size": 376
     },
     {
       "address": "824B2F20",

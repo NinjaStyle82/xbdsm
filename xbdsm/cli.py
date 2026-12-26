@@ -327,16 +327,31 @@ def cmd_trace(a, con):
         print("usage: remote trace WHAT[,WHAT...]  (a symbol name, 0x82001234, default.xex+0x1234,\n"
               "       xam:XamInputGetState, xboxkrnl:NtCreateFile, or an export number: xam:401)")
         return 2
-    with Xbdm(con.cfg.host) as x:
+    sreg = None
+    if a.string:
+        m = re.fullmatch(r"r(\d+)", a.string.strip().lower())
+        if not m or not 3 <= int(m.group(1)) <= 10:
+            print("--string takes the register holding the string's address: r3 .. r10")
+            return 2
+        sreg = int(m.group(1))
+    x = _launch_and_wait(con, a.launch) if a.launch else Xbdm(con.cfg.host)
+    if x is None:
+        return 1
+    with x:
         syms = None
         if not a.no_symbols:
-            try:
-                syms = all_symbols(x, os.path.join(con.cfg.state_dir, "cache"))
-            except (XbdmError, OSError, ValueError) as e:
-                print(f"symbols: not loaded ({e})")
+            for attempt in range(8 if a.launch else 1):   # right after a launch the header may
+                try:                                       # not be readable yet
+                    syms = all_symbols(x, os.path.join(con.cfg.state_dir, "cache"))
+                except (XbdmError, OSError, ValueError) as e:
+                    print(f"symbols: not loaded ({e})")
+                    break
+                if syms.game is not None:
+                    break
+                time.sleep(0.5)
         if syms is not None and syms.game is not None:
             print(f"symbols: {syms.title_id} ({len(syms)} names, {os.path.basename(syms.path)})")
-        with trace.Tracer(x, symbols=syms, stack=a.stack) as t:
+        with trace.Tracer(x, symbols=syms, stack=a.stack, capture=sreg is not None) as t:
             for spec in a.arg.split(","):
                 spec = spec.strip()
                 try:
@@ -356,7 +371,8 @@ def cmd_trace(a, con):
                         if not _trace_exports(x, t, con, mod, spec):
                             print(f"{spec}: the running game doesn't import it")
                         continue
-                    t.attach(addr, name=spec)
+                    t.attach(addr, name=spec,
+                             capture=("mem", sreg, trace.CAPTURE - 4) if sreg is not None else None)
                 except (trace.TraceError, XbdmError, ValueError) as e:
                     print(f"{spec}: {e}")
                     return 1
@@ -376,7 +392,10 @@ def cmd_trace(a, con):
                     start_tb = h["tb"] if start_tb is None else start_tb
                     ms = ((h["tb"] - start_tb) & 0xFFFFFFFF) / 50000.0        # 50 MHz time base
                     args = " ".join(f"r{3 + i}={v:X}" for i, v in enumerate(h["args"][:a.args]))
-                    print(f"{ms:10.1f} ms  {h['name']:<16} {args}  from {h['caller']}", flush=True)
+                    text = ""
+                    if sreg is not None and h.get("data"):
+                        text = '  "' + trace.c_string(h["data"]) + '"'
+                    print(f"{ms:10.1f} ms  {h['name']:<16} {args}{text}  from {h['caller']}", flush=True)
                     if a.stack and (h["id"], h["lr"]) not in stacks_shown:   # once per call site
                         stacks_shown.add((h["id"], h["lr"]))
                         frames = t.stack(h)
@@ -396,6 +415,37 @@ def cmd_trace(a, con):
         from . import report
         print(f"report: {report.auto(a.save, mask=a.mask_profiles)}")
     return 0
+
+
+def _launch_and_wait(con, game):
+    """start a game and return an open xbdm connection once it runs (None if it didn't start):
+    one connection, checked every 2 s, as smoke does (quick new connections while a title loads
+    froze this console)"""
+    from . import games as games_mod
+    from .xbdm import Xbdm
+    g = games_mod.find(con, game)
+    path = games_mod.launch_path(con, g)
+    x = Xbdm(con.cfg.host, timeout=20)
+    x.connect()
+    try:
+        if x.running_title() is not None:
+            print("a game is running: `xbdsm remote quit` first")
+            x.close()
+            return None
+        con.launch(path)
+        con.close()
+        t0 = time.time()
+        while x_running(x) is None:
+            if time.time() - t0 > 90:
+                print("the game didn't start in 90 s")
+                x.close()
+                return None
+            time.sleep(2)
+    except BaseException:
+        x.close()
+        raise
+    print(f"{g.name or g.folder} loaded after {time.time() - t0:.1f} s", flush=True)
+    return x
 
 
 def x_running(x):
@@ -1247,7 +1297,9 @@ def main(argv=None):
     rm.add_argument("--no-alloc", action="store_true",
                     help="remote files: no ring from system pool, only spare space (few slots)")
     rm.add_argument("--only", metavar="MODULE", help="files --kernel: show only calls from this module (default.xex: the game)")
-    rm.add_argument("--launch", metavar="GAME", help="files: start this game and watch from the moment it loads")
+    rm.add_argument("--string", metavar="REG", help="trace: show the text this register points "
+                    "to at each call (r3 for a function taking a path first)")
+    rm.add_argument("--launch", metavar="GAME", help="files, trace: start this game and watch from the moment it loads")
     rm.add_argument("--opens-only", action="store_true", help="files: opens and lookups, no reads")
     rm.add_argument("--closes", action="store_true", help="files: also print closes")
     rm.add_argument("--quiet", action="store_true", help="files: only the summary at the end")

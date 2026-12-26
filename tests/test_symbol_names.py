@@ -59,5 +59,12 @@ class FromCapture(unittest.TestCase):
         self.assertEqual(set(by), {0x82001000, 0x82004000})
 
 
+class CString(unittest.TestCase):
+    def test_text_of_a_capture(self):
+        from xbdsm import trace
+        self.assertEqual(trace.c_string(b"GAME:\\data\\a.fsb\0junk"), "GAME:\\data\\a.fsb")
+        self.assertEqual(trace.c_string(b"a\x01b"), "a\\x01b")
+
+
 if __name__ == "__main__":
     unittest.main()

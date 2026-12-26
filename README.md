@@ -317,6 +317,7 @@ python -m xbdsm remote trace SioDevice_Update --stack --seconds 1  # by name, wi
 python -m xbdsm remote trace default.xex+0x8BB17C --seconds 10    # a function by module+offset
 python -m xbdsm remote trace xam:XamInputGetState,0x82123450 --args 6   # several at once
 python -m xbdsm remote trace xam:XamInputGetState --json > calls.jsonl
+python -m xbdsm remote trace 0x824ACE38 --launch "Guitar Hero III" --string r3   # from launch, with the path r3 points to
 ```
 
 Each call to a traced function logs its arguments (r3..r10 and f1), its caller and the time,
@@ -623,7 +624,9 @@ the game was watched), and skips other modules loaded at the same address (Auror
 adds a `confirmed-live` entry by default (`--source`, `--confidence`), takes the function's size
 from that table, and refuses to replace a name from a stronger source (`--force` to do it). GH3's
 file layer found this way: `CreateFileA`, `ReadFile` and `CloseHandle` (XAPI, linked into the
-game), so captures and hang reports name them. A file in a folder named by
+game), plus `FindFirstFileA` and its helper, so captures and hang reports name them.
+`FindFirstFileA` was confirmed with `remote trace --launch --string r3`: GH3 calls it once
+at launch, for `GAME:\data\streams\streamall.fsb.xen`, to check the sound bank is there. A file in a folder named by
 `$env:XBDSM_SYMBOLS` takes precedence over the bundled one, for your own labels.
 
 The dump's `.json` lists the PE sections with their permissions, the `.pdata` function table,
