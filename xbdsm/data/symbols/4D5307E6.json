@@ -1,0 +1,2338 @@
+{
+  "format": "xbdsm-symbols/1",
+  "title_id": "4D5307E6",
+  "game": "Halo 3",
+  "module": "default.xex",
+  "module_timestamp": "46CA84B5",
+  "base": "82000000",
+  "language": "PowerPC:BE:64:A2ALT-32addr",
+  "sources": {
+    "import": "import thunk; target resolved to an ordinal in the export table in RAM, named from Xenia's tables (xbdsm/data/x360_exports.json)",
+    "engine-table": "the engine's own script-function name table (name string beside the function pointer)",
+    "confirmed-live": "an AI or manual guess, then checked on the console with remote trace (arguments/callers matched)",
+    "string-xref": "named from the strings it uses (assert/log text naming itself)",
+    "ai-guess": "AI reading of the decompiled code, strings and callers; a guess (names start with ai_)"
+  },
+  "functions": [
+    {
+      "address": "8270D334",
+      "name": "InterlockedFlushSList",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 43 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D344",
+      "name": "XNotifyGetNext",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 651 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D354",
+      "name": "XamInputGetState",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 401 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D364",
+      "name": "XamInputSetState",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 402 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D374",
+      "name": "NtWaitForSingleObjectEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 253 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D384",
+      "name": "NtReleaseMutant",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 242 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D394",
+      "name": "RtlEnterCriticalSection",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 293 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3A4",
+      "name": "RtlLeaveCriticalSection",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 304 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3B4",
+      "name": "NtRemoveIoCompletion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 244 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3C4",
+      "name": "InterlockedPopEntrySList",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 44 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3D4",
+      "name": "NtReleaseSemaphore",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 243 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3E4",
+      "name": "XamGetSystemVersion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 642 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D3F4",
+      "name": "XamUserCheckPrivilege",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 530 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D404",
+      "name": "XamUserGetSigninState",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 528 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D414",
+      "name": "XMsgInProcessCall",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 500 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D424",
+      "name": "XexGetModuleHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 405 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D434",
+      "name": "XexGetModuleSection",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 406 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D444",
+      "name": "XamUserGetSigninInfo",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 551 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D454",
+      "name": "KeQuerySystemTime",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 132 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D464",
+      "name": "KeTlsGetValue",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 340 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D474",
+      "name": "RtlInitializeCriticalSectionAndSpinCount",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 303 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D484",
+      "name": "NtReadFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 240 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D494",
+      "name": "RtlNtStatusToDosError",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 309 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4A4",
+      "name": "RtlTryEnterCriticalSection",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 321 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4B4",
+      "name": "KeRaiseIrqlToDpcLevel",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 133 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4C4",
+      "name": "KeAcquireSpinLockAtRaisedIrql",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 77 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4D4",
+      "name": "KeReleaseSpinLockFromRaisedIrql",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 137 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4E4",
+      "name": "KfLowerIrql",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 179 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D4F4",
+      "name": "NtSetEvent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 246 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D504",
+      "name": "VdGetSystemCommandBuffer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 445 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D514",
+      "name": "VdSwap",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 603 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D524",
+      "name": "KeEnterCriticalRegion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 95 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D534",
+      "name": "VdRetrainEDRAM",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 617 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D544",
+      "name": "KeLeaveCriticalRegion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 125 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D554",
+      "name": "XamLoaderGetLaunchDataSize",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 423 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D564",
+      "name": "XamTaskShouldExit",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 435 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D574",
+      "name": "XamTaskCloseHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 433 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D584",
+      "name": "XamTaskSchedule",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 431 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D594",
+      "name": "XamInputGetCapabilities",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 400 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5A4",
+      "name": "XamShowMessageBoxUIEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 732 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5B4",
+      "name": "XGetLanguage",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 973 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5C4",
+      "name": "XGetAVPack",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 971 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5D4",
+      "name": "XamLoaderTerminateTitle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 425 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5E4",
+      "name": "StfsControlDevice",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 602 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D5F4",
+      "name": "StfsCreateDevice",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 601 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D604",
+      "name": "NtQueryVolumeInformationFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 239 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D614",
+      "name": "NtClose",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 207 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D624",
+      "name": "NtOpenFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 223 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D634",
+      "name": "RtlInitAnsiString",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 300 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D644",
+      "name": "__C_specific_handler",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 421 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D654",
+      "name": "RtlImageXexHeaderField",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 299 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D664",
+      "name": "XeKeysConsoleSignatureVerification",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 599 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D674",
+      "name": "XeCryptSha",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 402 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D684",
+      "name": "NtWriteFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 255 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D694",
+      "name": "XeKeysConsolePrivateKeySign",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 598 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6A4",
+      "name": "NtCreateFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 210 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6B4",
+      "name": "NtAllocateVirtualMemory",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 204 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6C4",
+      "name": "NtFlushBuffersFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 219 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6D4",
+      "name": "NtFreeVirtualMemory",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 220 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6E4",
+      "name": "IoDismountVolume",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 59 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D6F4",
+      "name": "ObCreateSymbolicLink",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 259 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D704",
+      "name": "ObDeleteSymbolicLink",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 260 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D714",
+      "name": "KeResetEvent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 143 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D724",
+      "name": "KeWaitForSingleObject",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 176 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D734",
+      "name": "KeSetEvent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 157 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D744",
+      "name": "XexCheckExecutablePrivilege",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 404 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D754",
+      "name": "ExRegisterTitleTerminateNotification",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 21 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D764",
+      "name": "ObDereferenceObject",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 261 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D774",
+      "name": "NtSetInformationFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 247 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D784",
+      "name": "FscSetCacheElementCount",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 33 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D794",
+      "name": "NtCreateEvent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 209 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7A4",
+      "name": "ExGetXConfigSetting",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 16 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7B4",
+      "name": "DbgPrint",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 3 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7C4",
+      "name": "ExCreateThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 13 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7D4",
+      "name": "NtDeviceIoControlFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 217 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7E4",
+      "name": "IoDismountVolumeByFileHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 60 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D7F4",
+      "name": "IoInvalidDeviceRequest",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 65 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D804",
+      "name": "ObReferenceObject",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 271 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D814",
+      "name": "RtlInitializeCriticalSection",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 302 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D824",
+      "name": "IoCreateDevice",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 55 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D834",
+      "name": "NtQueryInformationFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 232 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D844",
+      "name": "IoDeleteDevice",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 57 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D854",
+      "name": "ExAllocatePoolTypeWithTag",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 11 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D864",
+      "name": "ExFreePool",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 15 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D874",
+      "name": "RtlCompareStringN",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 285 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D884",
+      "name": "MmQueryAddressProtect",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 196 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D894",
+      "name": "RtlTimeFieldsToTime",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 319 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8A4",
+      "name": "RtlTimeToTimeFields",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 320 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8B4",
+      "name": "IoCompleteRequest",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 53 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8C4",
+      "name": "KfReleaseSpinLock",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 180 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8D4",
+      "name": "KfAcquireSpinLock",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 177 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8E4",
+      "name": "KeSetBasePriorityThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 153 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D8F4",
+      "name": "KeBugCheck",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 82 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D904",
+      "name": "RtlUpcaseUnicodeChar",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 329 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D914",
+      "name": "ObIsTitleObject",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 265 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D924",
+      "name": "IoCheckShareAccess",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 52 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D934",
+      "name": "IoSetShareAccess",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 71 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D944",
+      "name": "IoRemoveShareAccess",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 69 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D954",
+      "name": "NtQueryDirectoryFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 228 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D964",
+      "name": "NtReadFileScatter",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 241 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D974",
+      "name": "NtDuplicateObject",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 218 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D984",
+      "name": "ExAllocatePool",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 9 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D994",
+      "name": "MmAllocatePhysicalMemoryEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 186 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9A4",
+      "name": "MmQueryAllocationSize",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 197 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9B4",
+      "name": "MmSetAddressProtect",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 199 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9C4",
+      "name": "MmFreePhysicalMemory",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 189 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9D4",
+      "name": "ObOpenObjectByPointer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 270 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9E4",
+      "name": "ObReferenceObjectByHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 272 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270D9F4",
+      "name": "NtSuspendThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 252 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA04",
+      "name": "KeSetAffinityThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 151 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA14",
+      "name": "HalReturnToFirmware",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 40 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA24",
+      "name": "ExTerminateThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 25 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA34",
+      "name": "RtlFillMemoryUlong",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 294 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA44",
+      "name": "KeBugCheckEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 83 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA54",
+      "name": "KeGetCurrentProcessType",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 102 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA64",
+      "name": "RtlCompareMemoryUlong",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 283 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA74",
+      "name": "NtQueryVirtualMemory",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 238 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA84",
+      "name": "RtlRaiseException",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 310 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DA94",
+      "name": "XGetGameRegion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 972 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAA4",
+      "name": "XCustomGetCurrentGamercard",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 479 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAB4",
+      "name": "XCustomGetLastActionPressEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 476 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAC4",
+      "name": "XNotifyDelayUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 653 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAD4",
+      "name": "XNotifyPositionUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 652 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAE4",
+      "name": "XCustomSetDynamicActions",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 474 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DAF4",
+      "name": "XGetVideoMode",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 977 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB04",
+      "name": "XCustomRegisterDynamicActions",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 477 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB14",
+      "name": "XCustomUnregisterDynamicActions",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 478 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB24",
+      "name": "XamEnableInactivityProcessing",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 416 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB34",
+      "name": "XamResetInactivity",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 417 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB44",
+      "name": "XamContentCreateEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 601 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB54",
+      "name": "XamContentDelete",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 603 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB64",
+      "name": "XamContentClose",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 602 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB74",
+      "name": "XamContentFlush",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 615 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB84",
+      "name": "XamContentCreateEnumerator",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 604 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DB94",
+      "name": "XamContentGetDeviceData",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 606 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBA4",
+      "name": "XMsgStartIORequest",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 503 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBB4",
+      "name": "XamEnumerate",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 592 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBC4",
+      "name": "XamShowCustomMessageComposeUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 741 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBD4",
+      "name": "XamShowMarketplaceDownloadItemsUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 743 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBE4",
+      "name": "XamShowSigninUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 700 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DBF4",
+      "name": "XamShowFriendsUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 703 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC04",
+      "name": "XamShowKeyboardUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 705 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC14",
+      "name": "XamShowGamerCardUIForXUID",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 725 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC24",
+      "name": "XamShowPlayerReviewUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 710 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC34",
+      "name": "XamShowMarketplaceUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 711 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC44",
+      "name": "XamShowDeviceSelectorUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 715 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC54",
+      "name": "XamShowMessageComposeUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 716 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC64",
+      "name": "XamShowFriendRequestUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 718 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC74",
+      "name": "XamShowDirtyDiscErrorUI",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 729 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC84",
+      "name": "XamUserGetName",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 526 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DC94",
+      "name": "XamUserAreUsersFriends",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 531 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCA4",
+      "name": "XamUserCreateAchievementEnumerator",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 750 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCB4",
+      "name": "XamUserGetXUID",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 522 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCC4",
+      "name": "XamLoaderLaunchTitle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 420 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCD4",
+      "name": "XamNotifyCreateListener",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 650 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCE4",
+      "name": "XamGetExecutionId",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 640 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DCF4",
+      "name": "XeCryptBnQw_SwapDwQwLeBe",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 368 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD04",
+      "name": "XeCryptBnQwNeRsaPubCrypt",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 365 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD14",
+      "name": "XeCryptBnDwLePkcs1Verify",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 355 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD24",
+      "name": "XeCryptRandom",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 394 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD34",
+      "name": "XeCryptAesKey",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 345 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD44",
+      "name": "XeCryptAesCbc",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 347 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD54",
+      "name": "XeCryptBnDwLePkcs1Format",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 354 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD64",
+      "name": "XAudioGetSpeakerConfig",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 511 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD74",
+      "name": "KeTlsSetValue",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 341 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD84",
+      "name": "RtlUnwind",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 327 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DD94",
+      "name": "KeTlsAlloc",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 338 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDA4",
+      "name": "KeTlsFree",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 339 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDB4",
+      "name": "KeEnableFpuExceptions",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 93 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDC4",
+      "name": "RtlCaptureContext",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 281 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDD4",
+      "name": "MmQueryStatistics",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 198 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDE4",
+      "name": "NtYieldExecution",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 257 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DDF4",
+      "name": "XexGetProcedureAddress",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 407 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE04",
+      "name": "XexLoadImage",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 409 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE14",
+      "name": "XeCryptShaInit",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 399 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE24",
+      "name": "XeCryptShaUpdate",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 400 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE34",
+      "name": "XeCryptShaFinal",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 401 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE44",
+      "name": "NtQueryFullAttributesFile",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 231 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE54",
+      "name": "KeQueryPerformanceFrequency",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 131 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE64",
+      "name": "NtCreateMutant",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 212 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE74",
+      "name": "NtCreateSemaphore",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 213 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE84",
+      "name": "NtWaitForMultipleObjectsEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 254 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DE94",
+      "name": "NtClearEvent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 206 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DEA4",
+      "name": "NtCreateIoCompletion",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 211 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DEB4",
+      "name": "NtResumeThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 245 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DEC4",
+      "name": "MmCreateKernelStack",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 187 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DED4",
+      "name": "MmDeleteKernelStack",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 188 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DEE4",
+      "name": "_vsnprintf",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 333 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DEF4",
+      "name": "RtlFreeAnsiString",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 295 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF04",
+      "name": "RtlUnicodeStringToAnsiString",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 322 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF14",
+      "name": "RtlInitUnicodeString",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 301 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF24",
+      "name": "RtlUnicodeToMultiByteN",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 323 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF34",
+      "name": "RtlMultiByteToUnicodeN",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 307 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF44",
+      "name": "KeDelayExecutionThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 90 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF54",
+      "name": "KeSetCurrentStackPointers",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 155 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF64",
+      "name": "RtlAssert",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 280 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF74",
+      "name": "VdEnableRingBufferRPtrWriteBack",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 438 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF84",
+      "name": "VdInitializeRingBuffer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 451 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DF94",
+      "name": "MmGetPhysicalAddress",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 190 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFA4",
+      "name": "VdSetSystemCommandBufferGpuIdentifierAddress",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 473 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFB4",
+      "name": "VdEnableDisableClockGating",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 436 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFC4",
+      "name": "VdPersistDisplay",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 455 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFD4",
+      "name": "sprintf",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 315 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFE4",
+      "name": "VdGetCurrentDisplayGamma",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 441 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270DFF4",
+      "name": "VdShutdownEngines",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 476 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E004",
+      "name": "VdQueryVideoMode",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 458 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E014",
+      "name": "VdGetCurrentDisplayInformation",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 442 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E024",
+      "name": "VdSetDisplayMode",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 467 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E034",
+      "name": "VdSetGraphicsInterruptCallback",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 469 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E044",
+      "name": "VdInitializeEngines",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 450 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E054",
+      "name": "VdIsHSIOTrainingSucceeded",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 454 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E064",
+      "name": "KeLockL2",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 107 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E074",
+      "name": "KeUnlockL2",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 108 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E084",
+      "name": "VdQueryVideoFlags",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 457 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E094",
+      "name": "VdCallGraphicsNotificationRoutines",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 433 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0A4",
+      "name": "VdInitializeScalerCommandBuffer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 453 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0B4",
+      "name": "VdRetrainEDRAMWorker",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 618 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0C4",
+      "name": "NetDll_XNetStartup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 51 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0D4",
+      "name": "NetDll_XNetCleanup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 52 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0E4",
+      "name": "NetDll_XNetRandom",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 53 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E0F4",
+      "name": "NetDll_XNetCreateKey",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 54 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E104",
+      "name": "NetDll_XNetRegisterKey",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 55 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E114",
+      "name": "NetDll_XNetUnregisterKey",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 56 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E124",
+      "name": "NetDll_XNetXnAddrToInAddr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 57 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E134",
+      "name": "NetDll_XNetServerToInAddr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 58 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E144",
+      "name": "NetDll_XNetInAddrToXnAddr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 60 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E154",
+      "name": "NetDll_XNetUnregisterInAddr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 63 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E164",
+      "name": "NetDll_XNetXnAddrToMachineId",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 64 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E174",
+      "name": "NetDll_XNetConnect",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 65 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E184",
+      "name": "NetDll_XNetGetConnectStatus",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 66 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E194",
+      "name": "NetDll_XNetQosListen",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 69 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1A4",
+      "name": "NetDll_XNetQosLookup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 70 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1B4",
+      "name": "NetDll_XNetQosServiceLookup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 71 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1C4",
+      "name": "NetDll_XNetQosRelease",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 72 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1D4",
+      "name": "NetDll_XNetGetTitleXnAddr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 73 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1E4",
+      "name": "NetDll_XNetGetEthernetLinkStatus",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 75 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E1F4",
+      "name": "NetDll_XNetQosGetListenStats",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 77 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E204",
+      "name": "NetDll_WSAStartup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 1 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E214",
+      "name": "NetDll_WSACleanup",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 2 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E224",
+      "name": "NetDll_socket",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 3 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E234",
+      "name": "NetDll_closesocket",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 4 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E244",
+      "name": "NetDll_shutdown",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 5 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E254",
+      "name": "NetDll_ioctlsocket",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 6 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E264",
+      "name": "NetDll_setsockopt",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 7 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E274",
+      "name": "NetDll_bind",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 11 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E284",
+      "name": "NetDll_connect",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 12 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E294",
+      "name": "NetDll_listen",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 13 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2A4",
+      "name": "NetDll_accept",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 14 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2B4",
+      "name": "NetDll_select",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 15 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2C4",
+      "name": "NetDll_recv",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 18 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2D4",
+      "name": "NetDll_recvfrom",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 20 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2E4",
+      "name": "NetDll_send",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 22 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E2F4",
+      "name": "NetDll_sendto",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 24 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E304",
+      "name": "NetDll_inet_addr",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 26 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E314",
+      "name": "NetDll_WSAGetLastError",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 27 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E324",
+      "name": "NetDll___WSAFDIsSet",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 34 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E334",
+      "name": "XamFree",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 492 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E344",
+      "name": "XamAlloc",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 490 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E354",
+      "name": "XNetLogonGetMachineID",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 309 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E364",
+      "name": "XNetLogonGetTitleID",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 310 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E374",
+      "name": "XamSessionRefObjByHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 791 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E384",
+      "name": "XamSessionCreateHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 790 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E394",
+      "name": "XamGetPrivateEnumStructureFromHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 591 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3A4",
+      "name": "XamCreateEnumeratorHandle",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 590 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3B4",
+      "name": "XamUserReadProfileSettings",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 537 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3C4",
+      "name": "XamUserWriteProfileSettings",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 538 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3D4",
+      "name": "XamVoiceHeadsetPresent",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 781 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3E4",
+      "name": "XamVoiceClose",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 783 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E3F4",
+      "name": "XMsgCancelIORequest",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 504 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E404",
+      "name": "XamVoiceSubmitPacket",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 782 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E414",
+      "name": "XamVoiceCreate",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 780 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E424",
+      "name": "XMsgStartIORequestEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xam.xex ordinal 508 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E434",
+      "name": "KeTryToAcquireSpinLockAtRaisedIrql",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 174 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E444",
+      "name": "XAudioRegisterRenderDriverClient",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 499 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E454",
+      "name": "XAudioUnregisterRenderDriverClient",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 500 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E464",
+      "name": "XAudioSubmitRenderDriverFrame",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 501 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E474",
+      "name": "KeReleaseSemaphore",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 136 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E484",
+      "name": "XAudioGetVoiceCategoryVolume",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 504 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E494",
+      "name": "XAudioGetVoiceCategoryVolumeChangeMask",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 503 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4A4",
+      "name": "KeWaitForMultipleObjects",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 175 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4B4",
+      "name": "KeResumeThread",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 146 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4C4",
+      "name": "KeInitializeSemaphore",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 116 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4D4",
+      "name": "XMAReleaseContext",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 550 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4E4",
+      "name": "XMACreateContext",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 548 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E4F4",
+      "name": "ObLookupAnyThreadByThreadId",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 266 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E504",
+      "name": "RtlImageNtHeader",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 425 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E514",
+      "name": "MmIsAddressValid",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 191 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E524",
+      "name": "NtCancelTimer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 205 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E534",
+      "name": "NtSetTimerEx",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 250 (name from Xenia)",
+      "size": 16
+    },
+    {
+      "address": "8270E544",
+      "name": "NtCreateTimer",
+      "source": "import",
+      "confidence": "certain",
+      "note": "thunk to xboxkrnl.exe ordinal 215 (name from Xenia)",
+      "size": 16
+    }
+  ]
+}

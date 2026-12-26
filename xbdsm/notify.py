@@ -86,6 +86,8 @@ class Stream:
         try:
             with Xbdm(self.host, timeout=self.timeout) as x:
                 self.modules = x.modules()
+                from .diag import game_symbols
+                self.symbols = game_symbols(x)      # names for addresses, when the game has a file
         except (XbdmError, OSError):
             pass
 
@@ -148,7 +150,7 @@ class Stream:
                 for k in ("address", "start", "addr"):
                     a = _addr(ev.get(k))
                     if a is not None and self.modules:
-                        ev[k + "_where"] = where(a, self.modules)
+                        ev[k + "_where"] = where(a, self.modules, getattr(self, "symbols", None))
                 yield ev
             try:
                 chunk = self.sock.recv(65536)

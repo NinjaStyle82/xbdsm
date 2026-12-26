@@ -73,6 +73,36 @@ class DiagTest(unittest.TestCase):
         self.assertEqual(diag.where(0x816F14E8, mods), "xam.xex+0x1014E8")
         self.assertEqual(diag.where(0x10, mods), "0x00000010")
 
+    def test_where_with_names(self):
+        from xbdsm.symbols import Symbols
+        mods = [{"name": "default.xex", "base": "0x82000000", "size": "0x00100000"}]
+        syms = Symbols({"format": 1, "title_id": "FFFF0001", "module": "default.xex",
+                        "base": "82000000", "functions": [
+                            {"address": "82012000", "name": "UpdateInput", "source": "ai-guess",
+                             "confidence": "low", "size": 0x40}]})
+        self.assertEqual(diag.where(0x82012010, mods, syms), "UpdateInput+0x10 (default.xex+0x12010)")
+        self.assertEqual(diag.where(0x82013000, mods, syms), "default.xex+0x13000")
+
+    def test_walk_stack(self):
+        mem = {}
+        put = lambda a, v: mem.__setitem__(a, v)
+        sp = 0x70000100
+        put(sp, 0x70000200); put(0x70000200 - 8, 0x82012408); put(0x82012404, 0x48000101)   # bl
+        put(0x70000200, 0x70000300); put(0x70000300 - 8, 0x82012018); put(0x82012014, 0x4E800421)  # bctrl
+        put(0x70000300, 0x70000400); put(0x70000400 - 8, 0x82012210); put(0x8201220C, 0x38600001)  # not a call
+        frames = diag.walk_stack(lambda a: mem.get(a, 0), sp, lambda a: 0x82000000 <= a < 0x82100000)
+        self.assertEqual(frames, [0x82012408, 0x82012018])
+        put(sp, 0x70000100 - 0x10)                                         # chain going down
+        self.assertEqual(diag.walk_stack(lambda a: mem.get(a, 0), sp, lambda a: True), [])
+
+    def test_format_report(self):
+        text = diag.format_report({"why": "no new frame", "time": "t", "symbols": "415607F7 (3 names)",
+                                   "threads": [{"thread": "0xFB000008", "info": {"start": "0x82100000"},
+                                                "iar": "Wait+0x8 (default.xex+0x8)", "lr": "x",
+                                                "stack": ["SioDevice_Update+0x74 (default.xex+0x252F04)"]}]})
+        self.assertIn("thread 0xFB000008  start 0x82100000", text)
+        self.assertRegex(text, r"#1 +SioDevice_Update\+0x74")
+
 
 if __name__ == "__main__":
     unittest.main()

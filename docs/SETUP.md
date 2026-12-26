@@ -170,6 +170,9 @@ Ghidra 12.2 and Java 25 (Temurin 25.0.5). The symbol files bundled in `xbdsm/dat
 | Guitar Hero III | 415607F7 | default.xex, check 0x00a6e966 | 4876A81A | `xbdsm/data/symbols/415607F7.json` |
 | Guitar Hero World Tour | 4156081A | default.xex | 48ED1A09 | `xbdsm/data/symbols/4156081A.json` |
 | Guitar Hero 5 | 41560840 | default.xex | 4A429FFB | `xbdsm/data/symbols/41560840.json` |
+| Guitar Hero II | 415607E7 | default.xex | 461B919F | `xbdsm/data/symbols/415607E7.json` (imports only) |
+| Halo 3 | 4D5307E6 | default.xex, check 0x008245e1 | 46CA84B5 | `xbdsm/data/symbols/4D5307E6.json` (imports only) |
+| Halo: Reach | 4D53085B | default.xex, check 0x00b85f1d | 4C4AAE66 | `xbdsm/data/symbols/4D53085B.json` (imports only) |
 
 Import names come from `xbdsm/data/x360_exports.json`, generated from
 [Xenia](https://github.com/xenia-project/xenia)'s `xboxkrnl_table.inc` and `xam_table.inc` at

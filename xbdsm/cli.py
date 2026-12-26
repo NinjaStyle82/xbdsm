@@ -552,12 +552,14 @@ def cmd_remote(a, con, s):
         elif a.action == "dump-module":
             from . import symbols
             name = a.arg or "default.xex"
-            out = a.value or os.path.join(con.cfg.state_dir, "dumps", time.strftime("%Y%m%d-%H%M%S-")
-                                          + name.replace(".", "_") + ".bin")
+            stem = (a.title.upper() if a.title and name.lower() == "default.xex"
+                    else time.strftime("%Y%m%d-%H%M%S-") + name.replace(".", "_"))
+            out = a.value or os.path.join(con.cfg.state_dir, "dumps", stem + ".bin")
             os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
             meta = symbols.dump_module(
                 x, name, out, os.path.join(con.cfg.state_dir, "cache", "export-tables.json"),
-                progress=lambda d, t: print(f"\r  {d * 100 // max(t, 1)}%", end="", flush=True),
+                progress=((lambda d, t: print(f"\r  {d * 100 // max(t, 1)}%", end="", flush=True))
+                          if sys.stdout.isatty() else None),
                 title=a.title)
             named = sum(1 for t in meta["imports"] if t["name"])
             print(f"\r{out}: {meta['size']:#x} bytes at {meta['base']:08X}, title {meta['title_id']}, "
@@ -566,6 +568,13 @@ def cmd_remote(a, con, s):
                   f"{len(meta['import_slots'])} import slots")
             print(f"description: {os.path.splitext(out)[0]}.json  (load it in Ghidra: "
                   "ghidra/XbdsmLoadDump.java)")
+        elif a.action == "report":
+            from . import diag
+            folder = a.arg or os.path.join(con.cfg.state_dir, "runs", time.strftime("%Y%m%d-%H%M%S-report"))
+            out = diag.snapshot(x, folder, "remote report")
+            with open(os.path.join(out, "report.txt"), encoding="utf-8") as fh:
+                print(fh.read(), end="")
+            print(f"saved in {out}")
         elif a.action == "raw":
             print(x.cmd(a.arg))
 
@@ -885,8 +894,8 @@ def main(argv=None):
     rm = sub.add_parser("remote", help="talk to the debug monitor (xbdm)")
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
-                                         "input-off", "fps", "log", "gdb", "trace", "dump-module", "raw"])
-    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
+                                         "input-off", "fps", "log", "gdb", "trace", "dump-module", "report", "raw"])
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); report: folder; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
                     help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")

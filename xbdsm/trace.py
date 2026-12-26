@@ -22,7 +22,7 @@ import time
 from typing import Dict, Iterator, List, Optional, Tuple
 
 from .asm import Asm, D, addi, addis, cmplwi, li, lis, lwz, mr, ori, stw
-from .diag import where
+from .diag import is_call, where
 from .hook import HookError, relocate
 from .xbdm import Xbdm, XbdmError
 
@@ -108,16 +108,6 @@ def build_stub(org: int, block: int, entries: int, tid: int, target: int, displa
     if len(code) > (STUB_MAX_STACK if stack else STUB_MAX):
         raise TraceError("routine too long")
     return code
-
-
-def is_call(word: int) -> bool:
-    """bl / bcl, or bctrl / bclrl (calls through a pointer, as task tables and vtables do)"""
-    op = word >> 26
-    if not word & 1:
-        return False
-    if op in (16, 18):
-        return True
-    return op == 19 and (word >> 1) & 0x3FF in (16, 528)
 
 
 def reads_scratch(word: int) -> bool:

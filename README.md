@@ -17,7 +17,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 |---|---|
 | **Mod safely** | A recorded known-good setup, changes only inside sessions, saves backed up first, a write allowlist that keeps saves and system files out of reach, and one command back to "Ready to play" |
 | **Test builds hands-off** | `test build.xex --game X`: verify, deploy, reboot, check the plugin loaded and its patches are live in RAM, play, screenshot, check logs, roll back on failure. `smoke`: every installed game in one run |
-| **Watch a running game** | A live event log like `adb logcat` (crashes as module+offset), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's location |
+| **Watch a running game** | A live event log like `adb logcat` (crashes named from the symbol database), screenshots and screen matching, frame rate from the GPU, hang reports with every thread's call stack |
 | **Drive any game** | Press buttons, record and replay real play, through a RAM hook installed over xbdm: no plugin, nothing on disk |
 | **Trace functions** | Frida-style tracepoints: log a function's arguments and caller on every call while the game keeps running |
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
@@ -153,7 +153,7 @@ python -m xbdsm remote log --json               # one JSON object per event
 
 Streams the debug monitor's events: debug output (`D`, from plugins, homebrew and debug builds;
 retail games have theirs compiled out), crashes (`E`: exceptions, rips, asserts, with the
-address as module+offset), title changes and module loads (`I`), and with `--level verbose`
+address as module+offset, plus the function's name when the game has a symbol file), title changes and module loads (`I`), and with `--level verbose`
 every thread start and end (`V`). It keeps going across reboots and game changes. The exit
 code is 1 if any crash event arrived.
 
@@ -184,8 +184,25 @@ scene; a song's scenes vary, so alternate A/B rounds.
 
 During `test --game` and `smoke`, the GPU fence is watched for the whole play time; a game
 that stops drawing for 6 s fails, and like a game that's gone, it leaves `diag-HHMMSS/` in the
-run folder: a screenshot, every thread's instruction pointer and return address as
-module+offset, the module list and the plugin log.
+run folder: a screenshot, every thread's instruction pointer, return address and call stack,
+the module list and the plugin log. `report.txt` is the readable version of `report.json`.
+Addresses are module+offset, with the function's name first when the game has a symbol file.
+`remote report` takes one on demand (during a session). From GH3 at its title screen:
+
+```text
+thread 0xF9000018  start 0x82372e28
+  at      xboxkrnl.exe+0x35360
+  lr      xboxkrnl.exe+0x332FC
+  #1      xboxkrnl.exe+0x4B1EC
+  #2      default.xex+0x138B14
+  #3      default.xex+0x372F70
+  #4      default.xex+0x4B2520
+  #5      xboxkrnl.exe+0x35E58
+```
+
+Frames get names only where the symbol file has one; these GH3 threads wait in engine code
+that it doesn't cover yet (it names script functions and imports). A waiting thread's stack
+doesn't move, so it is walked from the saved r1, checking every frame the same way as `remote trace --stack`.
 
 ## Driving games
 
@@ -388,6 +405,9 @@ What's in the database now: Guitar Hero III (415607F7) with 1493 names (326 impo
 the engine's script-function table, 2 from strings, 3 confirmed live, 33 AI guesses) and
 `415607F7.fidb` built from them (hashes and names only, beside the `.json`); GH World Tour (4156081A, 1562 names) and
 GH5 (41560840, 1930) from their own dumps, imports and engine table only.
+Guitar Hero II (415607E7, 179), Halo 3 (4D5307E6, 290) and Halo: Reach (4D53085B, 299) have
+their imports named only: their engines (Harmonix, Bungie) keep no table of script function
+names in the retail builds (Halo 3's script names are stripped), so the rest is for labeling.
 
 Checked with Ghidra's own Function ID analyzer (12.2, `415607F7.fidb` attached, Analysis > One
 Shot > Function ID on the analyzed GH5 program): it named 14 GH5 functions. The 9 that GH5's
