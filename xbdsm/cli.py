@@ -952,6 +952,50 @@ def cmd_symbols(a, con, s):
     if not a.dump:
         raise SystemExit(f"symbols {a.action}: give " +
                          ("a dump's .bin" if a.action == "build" else "a title ID or a symbol file"))
+    if a.action == "name":
+        path = symbols.symbols_path(a.dump) if not os.path.exists(a.dump) else a.dump
+        if not path or not a.what or not a.newname or not a.note:
+            raise SystemExit("symbols name TITLE ADDRESS NAME --note \"what showed it\"")
+        db = symbols.load_symbols(path)
+        table = symbols.cached_functions(os.path.join(load().state_dir, "cache"),
+                                         db.get("module", "default.xex"), db.get("module_timestamp", ""))
+        size = next((f.get("size") for f in table if int(f["address"], 16) == int(a.what, 16)), None)
+        try:
+            e = symbols.add_name(db, int(a.what, 16), a.newname, a.source, a.confidence, a.note,
+                                 size=size, force=a.force)
+        except ValueError as err:
+            raise SystemExit(f"not named: {err}")
+        symbols.save_symbols(db, path)
+        print(f"{e['address']}  {e['name']}  [{e['source']}, {e['confidence']}]  -> {path}")
+        return
+    if a.action == "from-capture":
+        if not a.what:
+            raise SystemExit("symbols from-capture CAPTURE TITLE")
+        path = symbols.symbols_path(a.what)
+        if not path:
+            raise SystemExit(f"no symbol file for {a.what}")
+        db = symbols.load_symbols(path)
+        state = load().state_dir
+        table = symbols.cached_functions(os.path.join(state, "cache"), db.get("module", "default.xex"),
+                                         db.get("module_timestamp", ""))
+        if not table:
+            raise SystemExit(f"no function table cached for {db.get('module')} "
+                             f"{db.get('module_timestamp')}: capture once with the game running first")
+        with open(a.dump, encoding="utf-8") as fh:
+            events = [_json.loads(l) for l in fh if l.strip()]
+        rows = symbols.unnamed_callers(events, db, table)
+        names = {int(f["address"], 16): f["name"] for f in db["functions"]}
+        for r in rows:
+            label = f"{r['name']} [{r['source']}]" if r["name"] and r["source"] != "pdata" else "(unnamed)"
+            calls = ", ".join(f"{k} x{v}" for k, v in r["calls"].items())
+            sites = ", ".join(f"+0x{o:X}" for o in sorted(r["sites"]))
+            parents = ", ".join(f"{names.get(p) or f'FUN_{p:08x}'} x{n}" for p, n in
+                                sorted(r["parents"].items(), key=lambda kv: -kv[1])[:3])
+            print(f"{r['address']:08X}  {label}\n    calls {calls} (at {sites})"
+                  + (f"\n    called from {parents}" if parents else "")
+                  + (f"\n    paths {', '.join(sorted(r['paths'])[:3])}"
+                     + (f" (+{len(r['paths']) - 3} more)" if len(r['paths']) > 3 else "") if r["paths"] else ""))
+        return
     if a.action == "lookup":
         sy = symbols.Symbols.for_title(a.dump)
         if not sy:
@@ -1147,7 +1191,10 @@ def main(argv=None):
     pg.add_argument("path", nargs="?", help="console path, e.g. /Hdd1/PeerPressure/xbdm.xex")
     sy = sub.add_parser("symbols", help="symbol databases for Ghidra: build one from a "
                         "`remote dump-module` dump, or check / summarize one (offline)")
-    sy.add_argument("action", choices=["build", "check", "list", "lookup"])
+    sy.add_argument("action", choices=["build", "check", "list", "lookup", "name", "from-capture"],
+                    help="name TITLE ADDRESS NAME: add or upgrade a name; from-capture CAPTURE "
+                    "TITLE: the functions in a remote files capture that call the kernel's file "
+                    "functions themselves, named or not")
     sy.add_argument("dump", nargs="?", help="build: the dump's .bin (its .json beside it); "
                     "check: a title ID or a symbol file; lookup: a title ID")
     sy.add_argument("what", nargs="?", help="lookup: names or addresses, comma-separated "
@@ -1155,6 +1202,12 @@ def main(argv=None):
     sy.add_argument("--out", help="build: symbol file (default the bundled database, "
                     "xbdsm/data/symbols/<TITLEID>.json; merged if it exists, labels already there win)")
     sy.add_argument("--game", help="build: the game's name, for the file")
+    sy.add_argument("newname", nargs="?", help="name: the function's new name")
+    sy.add_argument("--note", help="name: what showed it (kept in the file; required)")
+    sy.add_argument("--source", default="confirmed-live", help="name: how it was found "
+                    "(default confirmed-live: checked on the console)")
+    sy.add_argument("--confidence", default="high", help="name: certain, high, medium or low")
+    sy.add_argument("--force", action="store_true", help="name: replace a name from a stronger source")
     for cmd in ("report", "files-report"):
         fr = sub.add_parser(cmd, help="an HTML page from a saved capture (remote files, remote "
                             "trace --save), a test or smoke run folder, or a hang report folder; "

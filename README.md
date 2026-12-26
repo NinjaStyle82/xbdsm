@@ -606,7 +606,24 @@ python -m xbdsm symbols lookup 415607F7 CFunc_LoadPak,82252EA0
 ```
 
 `symbols build` writes into the bundled database (`--out` for elsewhere) and merges: names
-already there win, so a rebuild never undoes labels made in Ghidra. A file in a folder named by
+already there win, so a rebuild never undoes labels made in Ghidra.
+
+Naming functions from what a game was seen doing:
+
+```powershell
+# which functions call the kernel's file functions themselves, named or not
+python -m xbdsm symbols from-capture gh3.jsonl 415607F7
+# name one, with what showed it (kept in the file)
+python -m xbdsm symbols name 415607F7 824AC460 CloseHandle --note "only direct NtClose caller..."
+```
+
+`from-capture` works from call sites in a `remote files` capture (any number of captures,
+concatenated), finds each one's function in the module's `.pdata` table (cached the first time
+the game was watched), and skips other modules loaded at the same address (Aurora). `name`
+adds a `confirmed-live` entry by default (`--source`, `--confidence`), takes the function's size
+from that table, and refuses to replace a name from a stronger source (`--force` to do it). GH3's
+file layer found this way: `CreateFileA`, `ReadFile` and `CloseHandle` (XAPI, linked into the
+game), so captures and hang reports name them. A file in a folder named by
 `$env:XBDSM_SYMBOLS` takes precedence over the bundled one, for your own labels.
 
 The dump's `.json` lists the PE sections with their permissions, the `.pdata` function table,

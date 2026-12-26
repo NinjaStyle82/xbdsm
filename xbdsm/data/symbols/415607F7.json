@@ -14305,6 +14305,14 @@
       }
     },
     {
+      "address": "824AC460",
+      "name": "CloseHandle",
+      "source": "confirmed-live",
+      "confidence": "high",
+      "note": "remote files captures in GH3 (default and --kernel): the game's only direct NtClose caller (+0x1C, 85 calls, 20 files); the code calls NtClose, then sets the last error from a negative status and returns FALSE, else TRUE: XAPI CloseHandle",
+      "size": 72
+    },
+    {
       "address": "824AC4A8",
       "name": "ai_XContentCreateEx",
       "source": "ai-guess",
@@ -14337,6 +14345,22 @@
         "specific": "e89a797ee26015d8",
         "units": 47
       }
+    },
+    {
+      "address": "824AFFE0",
+      "name": "CreateFileA",
+      "source": "confirmed-live",
+      "confidence": "high",
+      "note": "remote files captures in GH3: the game's only direct NtCreateFile caller (+0x160, 152 calls, 27 GAME: files); RtlInitAnsiString on the path, then NtCreateFile and the last-error path: XAPI CreateFile (ANSI). Earlier captures also showed this site as FUN_824afe30+0x310 (before .pdata names)",
+      "size": 500
+    },
+    {
+      "address": "824B02E0",
+      "name": "ReadFile",
+      "source": "confirmed-live",
+      "confidence": "high",
+      "note": "remote files captures in GH3: the game's only direct NtReadFile caller (two sites, +0x84 and +0xFC, 912 calls), followed by NtWaitForSingleObjectEx for a pending read: XAPI ReadFile",
+      "size": 388
     },
     {
       "address": "824B2F20",

@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 145 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 150 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -49,10 +49,9 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-- **Name game functions from captures**: a capture shows which unnamed functions open every
-  file (in GH3, `FUN_824afe30` and `FUN_824affe0`). Write such names into the game's symbol file
-  as `confirmed-live`, so later reports and Ghidra show them. Offered 2026-12-25; parked by the
-  user ("not now").
+- **GH3's directory function at 824B1218**: opens directories (`GAME:\data\streams\`) with
+  NtOpenFile and closes them, called from 824ACE38 (which also calls RtlInitAnsiString). Could
+  be FindFirstFile or a directory check; not named until its arguments are traced.
 - **Why hooking the kernel's `NtReadFile` stopped a launch** (see Hazards). Until understood,
   `--kernel` watches opens and lookups only.
 
@@ -89,6 +88,8 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-25: `symbols from-capture` and `symbols name`; GH3's `CreateFileA` (824AFFE0),
+  `ReadFile` (824B02E0) and `CloseHandle` (824AC460) named from captures and their code.
 - 2026-12-25: extracted games get their title ID from the first 64 KB of `default.xex`
   (`Console.read_head`, `xex.title_id_of`), cached in `cache/title-ids.json`: Halo 3 shows
   4D5307E6 and `launch`/`smoke` accept it.

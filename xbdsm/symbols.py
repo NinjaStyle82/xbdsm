@@ -505,6 +505,103 @@ def merge_symbols(old: Dict, new: Dict) -> Dict:
     return out
 
 
+def add_name(db: Dict, address: int, name: str, source: str, confidence: str, note: str,
+             size: Optional[int] = None, force: bool = False) -> Dict:
+    """put a name in a symbol file: a new entry, or one replacing an unnamed (pdata) entry or
+    a weaker guess. A name from a stronger source (an import, the engine's own table, an earlier
+    live check) is kept unless force. Returns the entry."""
+    if source not in SOURCES or confidence not in CONFIDENCE:
+        raise ValueError(f"source one of {SOURCES}, confidence one of {CONFIDENCE}")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_@:.$]*", name):
+        raise ValueError(f"{name!r}: not a symbol name")
+    key = f"{address:08X}"
+    funcs = db.setdefault("functions", [])
+    taken = next((f for f in funcs if f["name"] == name and f["address"].upper() != key), None)
+    if taken:
+        raise ValueError(f"{name} is already the name of {taken['address']}")
+    old = next((f for f in funcs if f["address"].upper() == key), None)
+    weak = ("pdata", "ai-guess")
+    if old and old["source"] not in weak and not force:
+        raise ValueError(f"{key} is already {old['name']} ({old['source']}, {old['confidence']}); "
+                         "pass force to replace it")
+    entry = {"address": key, "name": name, "source": source, "confidence": confidence, "note": note}
+    if old:
+        for k in ("size", "fid"):
+            if k in old:
+                entry[k] = old[k]
+        if old["name"] != name and old["source"] != "pdata":
+            entry["note"] = f"{note} (was {old['name']}, {old['source']})"
+        funcs[funcs.index(old)] = entry
+    else:
+        funcs.append(entry)
+        funcs.sort(key=lambda f: int(f["address"], 16))
+    if size and "size" not in entry:
+        entry["size"] = size
+    check_symbols(db)
+    return entry
+
+
+def cached_functions(cache_dir: str, module: str, timestamp: str) -> List[Dict]:
+    """the function table function_symbols cached for this build of a module (any base)"""
+    import glob
+    for p in sorted(glob.glob(os.path.join(cache_dir, f"functions-{module}-{timestamp}-*.json"))):
+        with open(p, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d.get("functions", d) if isinstance(d, dict) else d
+    return []
+
+
+def unnamed_callers(events: List[Dict], db: Dict, table: List[Dict]) -> List[Dict]:
+    """from a remote files capture: the functions in the symbol file's module that call the
+    kernel's file functions themselves, by call site (lr - 4), with what they call, how often,
+    who calls them and a few paths. Named ones are marked, so only new work stands out."""
+    import bisect
+    base = int(db.get("base") or "82000000", 16)
+    starts = sorted((int(f["address"], 16), f.get("size")) for f in table)
+    keys = [a for a, _ in starts]
+    names = {int(f["address"], 16): f for f in db.get("functions", [])}
+
+    def owner(a):
+        i = bisect.bisect_right(keys, a) - 1
+        if i < 0:
+            return None
+        st, size = starts[i]
+        return st if not size or a < st + size else None
+    out: Dict[int, Dict] = {}
+    module = db.get("module", "default.xex").lower()
+    for e in events:
+        caller = e.get("caller") if isinstance(e.get("caller"), str) else ""
+        mod = e.get("module") or (caller.split("+0x")[0] if re.match(r"[\w.]+\.(xex|exe|dll)\+0x", caller)
+                                  else None)
+        if not mod or mod.lower() != module:
+            continue                             # another module at the same base (Aurora), or unknown
+        lr = e.get("lr")
+        if isinstance(lr, str):
+            lr = int(lr, 16)
+        if not lr and isinstance(e.get("caller"), str) and "+0x" in e["caller"] \
+                and e["caller"].startswith(db.get("module", "default.xex")):
+            lr = base + int(e["caller"].split("+0x")[1], 16) + 4
+        if not lr:
+            continue
+        site = lr - 4
+        f = owner(site)
+        if f is None:
+            continue
+        r = out.setdefault(f, {"address": f, "name": (names.get(f) or {}).get("name"),
+                               "source": (names.get(f) or {}).get("source"), "calls": {},
+                               "sites": set(), "parents": {}, "paths": set()})
+        r["calls"][e["call"]] = r["calls"].get(e["call"], 0) + 1
+        r["sites"].add(site - f)
+        if e.get("path"):
+            r["paths"].add(e["path"])
+        st = e.get("stack") or []
+        if len(st) > 1:
+            p = owner((int(st[1], 16) if isinstance(st[1], str) else st[1]) - 4)
+            if p is not None:
+                r["parents"][p] = r["parents"].get(p, 0) + 1
+    return sorted(out.values(), key=lambda r: -sum(r["calls"].values()))
+
+
 # ---- the bundled database: name <-> address for a loaded module ----
 def symbol_dirs() -> List[str]:
     """where symbol files are looked for, first match wins: $XBDSM_SYMBOLS (os.pathsep-separated;
