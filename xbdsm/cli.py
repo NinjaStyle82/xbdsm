@@ -287,7 +287,7 @@ def cmd_trace(a, con):
     """log calls to functions without stopping anything (Frida-style tracepoints)"""
     import json as _json
     from . import trace
-    from .symbols import Symbols, export_ordinal
+    from .symbols import all_symbols, export_ordinal
     from .xbdm import Xbdm, XbdmError
     if not a.arg:
         print("usage: remote trace WHAT[,WHAT...]  (a symbol name, 0x82001234, default.xex+0x1234,\n"
@@ -297,10 +297,10 @@ def cmd_trace(a, con):
         syms = None
         if not a.no_symbols:
             try:
-                syms = Symbols.for_module(x)
+                syms = all_symbols(x, os.path.join(con.cfg.state_dir, "cache"))
             except (XbdmError, OSError, ValueError) as e:
                 print(f"symbols: not loaded ({e})")
-        if syms is not None:
+        if syms is not None and syms.game is not None:
             print(f"symbols: {syms.title_id} ({len(syms)} names, {os.path.basename(syms.path)})")
         with trace.Tracer(x, symbols=syms, stack=a.stack) as t:
             for spec in a.arg.split(","):

@@ -51,11 +51,12 @@ def walk_stack(read32, sp: int, in_code, depth: int = 16) -> List[int]:
     return out
 
 
-def game_symbols(x: Xbdm):
-    """the running game's symbol file, or None (never fails: a report beats a name)"""
+def game_symbols(x: Xbdm, cache_dir: Optional[str] = None):
+    """names for addresses: the running game's symbol file and names inside the kernel and xam
+    (a SymbolSet), or None (never fails: a report beats a name)"""
     try:
-        from .symbols import Symbols
-        return Symbols.for_module(x)
+        from .symbols import all_symbols
+        return all_symbols(x, cache_dir)
     except Exception:                                  # noqa: BLE001 - reports must not break
         return None
 
@@ -90,7 +91,7 @@ def snapshot(x: Xbdm, folder: str, why: str, log_text: Optional[str] = None) -> 
         mods = x.modules()
         report["modules"] = mods
         syms = game_symbols(x)
-        if syms is not None:
+        if syms is not None and syms.game is not None:
             report["symbols"] = f"{syms.title_id} ({len(syms)} names)"
         ranges = code_ranges(x, mods)
         in_code = lambda a: any(lo <= a < hi for lo, hi in ranges)

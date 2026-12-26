@@ -192,17 +192,20 @@ Addresses are module+offset, with the function's name first when the game has a 
 ```text
 thread 0xF9000018  start 0x82372e28
   at      xboxkrnl.exe+0x35360
-  lr      xboxkrnl.exe+0x332FC
-  #1      xboxkrnl.exe+0x4B1EC
+  lr      KeWaitForSingleObject+0x1DC (xboxkrnl.exe+0x332FC)
+  #1      NtWaitForSingleObjectEx+0x64 (xboxkrnl.exe+0x4B1EC)
   #2      default.xex+0x138B14
   #3      default.xex+0x372F70
   #4      default.xex+0x4B2520
   #5      xboxkrnl.exe+0x35E58
 ```
 
-Frames get names only where the symbol file has one; these GH3 threads wait in engine code
-that it doesn't cover yet (it names script functions and imports). A waiting thread's stack
-doesn't move, so it is walked from the saved r1, checking every frame the same way as `remote trace --stack`.
+Names come from the game's symbol file and from the kernel and xam themselves: their export
+tables give each export's address (named from Xenia's tables) and their `.pdata` its size, so
+a frame inside an export reads `KeWaitForSingleObject+0x1DC`. That's read from RAM once per
+system build and cached in `~/.xbdsm/cache/` (about 20 s the first time). Frames in functions
+neither names (the kernel's own internals, engine code not labeled yet) stay module+offset; in
+this report 46 of 227 frames got names. A waiting thread's stack doesn't move, so it is walked from the saved r1, checking every frame the same way as `remote trace --stack`.
 
 ## Driving games
 

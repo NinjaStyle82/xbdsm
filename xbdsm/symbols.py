@@ -28,7 +28,7 @@ SCN_CODE, SCN_EXEC, SCN_READ, SCN_WRITE = 0x20, 0x20000000, 0x40000000, 0x800000
 CHUNK = 0x10000
 
 # where a name came from, most trusted first; an entry's `source` is one of these
-SOURCES = ("import", "engine-table", "confirmed-live", "string-xref", "ai-guess")
+SOURCES = ("import", "export", "engine-table", "confirmed-live", "string-xref", "ai-guess")
 CONFIDENCE = ("certain", "high", "medium", "low")
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
@@ -644,3 +644,110 @@ class Symbols:
 
     def __len__(self) -> int:
         return len(self.entries)
+
+
+# ---- names inside the system modules (kernel, xam) ----
+SYSTEM_MODULES = ("xboxkrnl.exe", "xam.xex")
+
+
+def system_symbols_db(image: bytes, module: str, base: int, timestamp: Optional[int] = None) -> Optional[Dict]:
+    """a symbol file for a system module's image: each export (found with its export table)
+    named from Xenia's tables, with its size from the module's .pdata when the export starts a
+    function there (so frames inside it get Name+0x.. and frames elsewhere get no name)"""
+    at = find_export_table(image, base, len(image))
+    if at is None:
+        return None
+    exports = parse_export_table(image[at:])[1]
+    sizes, code = {}, None
+    try:
+        info = pe_info(image[:0x1000])
+        code = [(base + c["rva"], base + c["rva"] + c["size"]) for c in info["sections"]
+                if c["flags"] & (SCN_EXEC | SCN_CODE)]
+        if info["pdata"]:
+            rva, size = info["pdata"]
+            sizes = {f["start"]: f["size"] for f in parse_pdata(image[rva:rva + size])}
+    except ValueError:
+        pass
+    funcs, seen = [], set()
+    for ordinal, addr in sorted(exports.items()):
+        if addr in seen or not base <= addr < base + len(image) or addr % 4 or \
+                (code and not any(lo <= addr < hi for lo, hi in code)):
+            continue                                   # data exports, or one routine twice
+        hit = export_name(module, ordinal)
+        if not hit:
+            continue
+        seen.add(addr)
+        e = {"address": f"{addr:08X}", "name": hit[0], "source": "export", "confidence": "certain",
+             "note": f"{module} ordinal {ordinal} (name from Xenia)"}
+        if sizes.get(addr):
+            e["size"] = sizes[addr]
+        funcs.append(e)
+    return {"format": 1, "title_id": None, "game": module, "module": module, "base": f"{base:08X}",
+            "module_timestamp": f"{timestamp:08X}" if timestamp else None, "functions": funcs}
+
+
+def system_symbols(x: Xbdm, module: str, cache_dir: Optional[str] = None) -> Optional["Symbols"]:
+    """names inside a loaded system module (xboxkrnl.exe, xam.xex), read from its image in RAM
+    once per build and cached in cache_dir"""
+    m = next((m for m in x.modules() if m.get("name", "").lower() == module.lower()), None)
+    if m is None:
+        return None
+    base, size = int(m["base"], 0), int(m["size"], 0)
+    ts = int(m["timestamp"], 0) if m.get("timestamp") else None
+    path = os.path.join(cache_dir, f"system-{module}-{ts or 0:08X}-{base:08X}.json") if cache_dir else None
+    if path and os.path.exists(path):
+        return Symbols(load_symbols(path), path=path)
+    db = system_symbols_db(read_image(x, base, size), module, base, ts)
+    if db is None:
+        return None
+    if path:
+        os.makedirs(cache_dir, exist_ok=True)
+        save_symbols(db, path)
+    return Symbols(db, path=path)
+
+
+class SymbolSet:
+    """the game's names plus the system modules' (kernel, xam): name_at asks each; address_of
+    and entry only the game's (names in system code aren't trace targets)"""
+
+    def __init__(self, game: Optional["Symbols"], system: Iterable[Optional["Symbols"]] = ()):
+        self.game = game
+        self.members = [m for m in [game, *system] if m is not None]
+        self.title_id = game.title_id if game else None
+        self.path = game.path if game else None
+
+    def name_at(self, addr: int) -> Optional[str]:
+        for m in self.members:
+            n = m.name_at(addr)
+            if n:
+                return n
+        return None
+
+    def lookup(self, addr: int):
+        for m in self.members:
+            hit = m.lookup(addr)
+            if hit:
+                return hit
+        return None
+
+    def address_of(self, name: str) -> Optional[int]:
+        return self.game.address_of(name) if self.game else None
+
+    def entry(self, name: str):
+        return self.game.entry(name) if self.game else None
+
+    def __len__(self) -> int:
+        return len(self.game) if self.game else 0
+
+
+def all_symbols(x: Xbdm, cache_dir: Optional[str] = None) -> SymbolSet:
+    """the running game's symbol file (if any) and names inside the kernel and xam"""
+    cache_dir = cache_dir or os.path.join(os.path.expanduser("~"), ".xbdsm", "cache")
+    game = Symbols.for_module(x)
+    system = []
+    for mod in SYSTEM_MODULES:
+        try:
+            system.append(system_symbols(x, mod, cache_dir))
+        except (XbdmError, OSError, ValueError):
+            pass
+    return SymbolSet(game, system)

@@ -343,5 +343,51 @@ class TestLookup(unittest.TestCase):
             self.assertTrue(len(s) > 0)
 
 
+
+class TestSystemNames(unittest.TestCase):
+    """names inside the kernel/xam: exports from their export table, sized by their .pdata"""
+
+    def image(self):
+        base = 0x80040000
+        img = bytearray(0x3000)
+        img[:0x400] = pe([(b".text", 0x1000, 0x1000, X_CODE), (b".pdata", 0x2000, 0x10, X_RO),
+                          (b".data", 0x2400, 0x800, X_RW)], pdata=(0x2000, 0x10))
+        img[0x2000:0x2008] = struct.pack(">II", base + 0x1100, (0x10 << 8) | 2)   # 16 instructions
+        offs = [0] * 16
+        offs[2], offs[3], offs[4], offs[5] = 0x1100, 0x1200, 0x2900, 0x1100      # ordinals 3..6
+        t = export_table(base, offs)
+        img[0x2800:0x2800 + len(t)] = t
+        return bytes(img), base
+
+    def test_db(self):
+        img, base = self.image()
+        db = symbols.system_symbols_db(img, "xboxkrnl.exe", base, 0x12345678)
+        by = {f["address"]: f for f in db["functions"]}
+        self.assertEqual(sorted(by), ["80041100", "80041200"])           # data and repeat dropped
+        self.assertEqual(by["80041100"]["name"], symbols.export_name("xboxkrnl.exe", 3)[0])
+        self.assertEqual(by["80041100"]["size"], 0x40)
+        self.assertNotIn("size", by["80041200"])                        # no .pdata entry
+        s = symbols.Symbols(db)
+        name = symbols.export_name("xboxkrnl.exe", 3)[0]
+        self.assertEqual(s.name_at(base + 0x1108), name + "+0x8")
+        self.assertIsNone(s.name_at(base + 0x1140))                      # past its end
+        self.assertIsNone(s.name_at(base + 0x1204))                      # size unknown: start only
+
+    def test_set(self):
+        img, base = self.image()
+        sysn = symbols.Symbols(symbols.system_symbols_db(img, "xboxkrnl.exe", base))
+        game = symbols.Symbols({"format": 1, "title_id": "415607F7", "module": "default.xex",
+                                "base": "82000000", "functions": [
+                                    {"address": "82001000", "name": "GameFn", "source": "ai-guess",
+                                     "confidence": "low", "size": 0x20}]})
+        st = symbols.SymbolSet(game, [sysn])
+        self.assertEqual(st.name_at(0x82001004), "GameFn+0x4")
+        self.assertTrue(st.name_at(base + 0x1104).endswith("+0x4"))
+        self.assertEqual(st.address_of("GameFn"), 0x82001000)
+        self.assertIsNone(st.address_of(symbols.export_name("xboxkrnl.exe", 3)[0]))   # not a target
+        self.assertEqual(len(st), 1)
+        self.assertIsNone(symbols.SymbolSet(None, [sysn]).address_of("GameFn"))
+
+
 if __name__ == "__main__":
     unittest.main()
