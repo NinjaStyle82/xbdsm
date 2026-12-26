@@ -299,7 +299,7 @@ def cmd_trace(a, con):
     from .xbdm import Xbdm, XbdmError
     if not a.arg:
         print("usage: remote trace WHAT[,WHAT...]  (a symbol name, 0x82001234, default.xex+0x1234,\n"
-              "       xam:401, xam:XamInputGetState, xboxkrnl:NtCreateFile)")
+              "       xam:XamInputGetState, xboxkrnl:NtCreateFile, or an export number: xam:401)")
         return 2
     with Xbdm(con.cfg.host) as x:
         syms = None

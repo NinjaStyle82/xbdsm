@@ -51,7 +51,7 @@ python -m xbdsm launch "Guitar Hero III"
 python -m xbdsm remote log                          # live events, Ctrl+C to stop
 python -m xbdsm remote press --hook "a,wait:2000,start"
 python -m xbdsm remote screenshot now.png
-python -m xbdsm remote trace xam:401 --seconds 5    # every call the game makes to XamInputGetState
+python -m xbdsm remote trace xam:XamInputGetState --seconds 5    # every call the game makes to it
 python -m xbdsm remote quit                         # back to Aurora
 python -m xbdsm remote files --launch "Guitar Hero III" --seconds 30 --html files.jsonl  # every file it loads, as a page
 python -m xbdsm remote gdb                          # then: gdb-multiarch -ex "target remote 127.0.0.1:2159"
@@ -272,7 +272,7 @@ runs.
 ```powershell
 python -m xbdsm remote trace SioDevice_Update --stack --seconds 1  # by name, with the call stack
 python -m xbdsm remote trace default.xex+0x8BB17C --seconds 10    # a function by module+offset
-python -m xbdsm remote trace xam:401,0x82123450 --args 6          # several at once
+python -m xbdsm remote trace xam:XamInputGetState,0x82123450 --args 6   # several at once
 python -m xbdsm remote trace xam:XamInputGetState --json > calls.jsonl
 ```
 
@@ -492,7 +492,7 @@ threads (the kernel's thread switch). Runs saved before frame rates were split i
 and frame-time numbers show their single set of numbers.
 
 ```powershell
-python -m xbdsm remote trace xam:401 --stack --seconds 10 --save input.jsonl --html
+python -m xbdsm remote trace xam:XamInputGetState --stack --seconds 10 --save input.jsonl --html
 ```
 
 ### GDB, radare2 and Ghidra
