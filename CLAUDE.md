@@ -30,6 +30,10 @@ sessions, so the first rule beats every other goal: **leave the console as you f
   it off. `remote quit` (xbdm, sessions only) goes back to Aurora.
 - `reboot` and `session ... --reboot` take about 65 s; the tool waits for FTP to go down and
   come back (`boot.py`), plus AnyLink's boot line when AnyLink is installed.
+- No game-specific tooling in the repo: build tools that work for any game. Per-game work
+  (patch files, scripts, tables, measurements) goes in `~/.xbdsm/patches/` and
+  `~/.xbdsm/projects/<game>/` (see STATUS, *Work kept outside the repo*), never the scratchpad,
+  which doesn't survive. Bundled symbol data is the exception.
 - xbdsm is for any game and plugin; AnyLink is one setup. Keep features working without it
   (AnyLink-specific checks only when its log or blocks are there).
 - Check results by looking: read the screenshots a run saves (`~/.xbdsm/runs/`), don't assume.
@@ -58,7 +62,7 @@ sessions, so the first rule beats every other goal: **leave the console as you f
 ## Code
 
 - `xbdsm/cli.py` all commands; `safety.py` allowlist, known-good, sessions; `console.py` FTP;
-  `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching (`lzx.py` LZX decoder); `patches/` the plugin patches;
+  `xbdm.py` debug monitor; `xex.py` / `asm.py` XEX patching (`lzx.py` LZX decoder, `xexpatch.py` patch files); `patches/` the plugin patches;
   `inject.py` input; `hook.py` RAM input hook, `replay.py`; `screen.py` screen checks;
   `memsearch.py`; `diag.py` hang reports; `notify.py` event stream (`remote log`); `gdbstub.py` GDB server; `trace.py` tracepoints; `files.py` file monitor; `report.py` the `report` command and file capture page, `report_run.py` / `report_hang.py` / `report_trace.py` the other pages, `pages.py` their shared look (keep every page on it); `records.py` session records (every command run in a session), `report_session.py` their page; `kalloc.py` kernel memory (borrows xbdm's thread); `saves.py`, `art.py`, `games.py`, `god.py`, `testrun.py`.
 - Patches find their patch points by code pattern (`sigs.py`, `patches/anylink_sites.py`;

@@ -6,18 +6,31 @@ work stretch**: move finished goals to *Done*, add what you learned to *Hazards*
 you checked on the console. Rules for working on the console are in [CLAUDE.md](../CLAUDE.md);
 the setup it was tested on is in [SETUP.md](SETUP.md).
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-27.
 
 ## Repo state
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 166 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 173 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
   (415607F7, plus a Ghidra Function ID database), Guitar Hero World Tour (4156081A), Guitar
   Hero 5 (41560840), Halo 3 (4D5307E6), Halo: Reach (4D53085B).
+
+## Work kept outside the repo
+
+Game-specific work (patch files, per-game scripts, measurements) stays out of the repo, which
+holds only tooling that works for any game. It lives in the state folder (`~/.xbdsm`), which
+survives reboots and new conversations (the agent scratchpad does not):
+
+- `patches/*.json`: patch files for `xex-patch` (e.g. `quake4-fps.json`).
+- `projects/<game>/`: per-game scripts and tables (e.g. `projects/quake4/tools/ab.py`: A/B
+  frame rate over id Tech 4 cvars set live over xbdm; `cvars.json`: cvar name -> static object).
+- `game-backups/<TitleID>/`: original game files replaced on the console (put back with `push`).
+- `dumps/`, `runs/`, `sessions/`, `fixtures/`, `cache/`: RAM dumps, run reports, session
+  records, test fixtures.
 
 ## What works
 
@@ -44,16 +57,17 @@ Last updated: 2026-12-25.
 | Symbol databases, Ghidra import, lookup API | `symbols ...`, `remote dump-module` | live |
 | Memory search and pokes | `remote search/poke` | live |
 | Games, DLC installs, box art | `games`, `aurora art` | live 2026-12-25 |
+| Disc images, XEX conversion (encrypted, LZX), shareable patch files | `iso-extract`, `xex-decrypt`, `xex-patch` | live 2026-12-27 (Quake 4 converted, patched, booted) |
 
 ## Goals
 
 ### Next (no person needed at the console)
 
-- Quake 4 frame-rate patch (see Done, 2026-12-27): check it in combat scenes and later levels,
-  then decide whether to install it for play and to offer it in the Xbox Homebrew Discord
-  (the patched file is built from the user's own disc, so share the recipe, not the XEX).
-  Building it: `xex-decrypt default.xex` (now also LZX), then
-  `Xex.set_word(0x829AAF84 + 8, 0x8205FB34)` (r_lod_shadows' default -> r_shadows' "1").
+- Quake 4 frame-rate patch (installed for play, see Done 2026-12-27): check it in combat scenes
+  and later levels; share `~/.xbdsm/patches/quake4-fps.json` in the Xbox Homebrew Discord (the
+  patch file, never the game file). Untested on the other Quake 4 release: its patch point is
+  found by content, so it either applies or refuses. A title update for Quake 4, if one is
+  installed, would expect the original file (untested).
 
 ### Needs a person at the console
 
@@ -91,6 +105,16 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-27: `xex-patch PATCH.json default.xex`: patch files (JSON) that find their patch
+  points by content (a pointer to a string, a byte pattern) and check what's there before
+  writing, so a fix can be shared without the game. `~/.xbdsm/patches/quake4-fps.json` built
+  the Quake 4 file now installed for play (original in `~/.xbdsm/game-backups/415607D2/`).
+  Benchmark round 2 at the heavy spot (patched, 25.7 fps; com_speeds game 10 + front end 15 +
+  back end 10 ms, still serial): no further gain from r_lod_shadows_percent 0.12/0.25,
+  r_lod_entities, r_useFastSkinning, r_lod_animations_distance, r_lightDetailLevel,
+  r_useFrustumFarDistance, bse_maxParticles, r_skipPostProcess; the engine's other r_use*
+  optimisations are already on, vsync (r_swapInterval) is off, and com_syncGameFrame would slow
+  game time. r_shadows 0 still gives 28.0 (no shadows at all); r_skipDecals 1 drops to 20.1.
 - 2026-12-27: LZX. `xbdsm/lzx.py` decodes LZX (libmspack semantics); `xex-decrypt` now turns an
   LZX-compressed retail XEX into an unencrypted basic-compressed one, page hashes checked.
   Two loader rules found by tracing the 17559 kernel (c4f0 picks FUN_8007e780 for basic,

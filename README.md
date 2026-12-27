@@ -756,6 +756,13 @@ candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
   basic-compressed, so `xex.py` can patch them. PeerPressure refused dev-encrypted HarissaCube
   0.2.1 ("The game couldn't start"); its unencrypted copy runs. Quake 4's frame-rate patch
   (r_lod_shadows on by default, 20 -> 26 fps in a heavy scene) was made this way
+- `xex-patch fix.json default.xex [out.xex]`: applies a patch file, a small JSON list of edits
+  that find their own patch points (`{"pointer_to": "some_string"}`, `{"pattern": "7c 08 ?? a6"}`,
+  or a fixed `{"address": ...}`, each plus an `offset`) and say what must be there first
+  (`expect`) and what to write (`set`: a `word`, `bytes`, or a pointer to a `string`). A
+  different build or an already-patched file is refused, nothing written; encrypted and LZX
+  files are converted first. Share the patch file, not the game: anyone applies it to their own
+  copy. Format in `xbdsm/xexpatch.py`
 - `aurora art "Guitar Hero 5" cover.jpg` (needs `pillow numpy`; a title ID works too, for apps
   outside Games): writes the game's
   `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one in

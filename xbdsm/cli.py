@@ -208,6 +208,28 @@ def cmd_xex_decrypt(a, con, s):
     return 0
 
 
+def cmd_xex_patch(a, con, s):
+    from . import xexpatch
+    try:
+        patch = xexpatch.load(a.patch)
+        print(f"{patch.get('name', a.patch)}" + (f": {patch['description']}" if patch.get("description") else ""))
+        with open(a.file, "rb") as fh:
+            out, log = xexpatch.apply(patch, fh.read())
+    except ImportError:
+        print("this XEX is encrypted; converting it needs pycryptodome: pip install pycryptodome")
+        return 1
+    except (ValueError, KeyError, OSError) as e:
+        print(f"not patched: {e}")
+        return 1
+    for line in log:
+        print("  " + line)
+    dst = a.out or os.path.splitext(a.file)[0] + "-patched.xex"
+    with open(dst, "wb") as fh:
+        fh.write(out)
+    print(f"hashes verified; wrote {dst}")
+    return 0
+
+
 def cmd_recovery_usb(a, con, s):
     folder = a.folder
     if not os.path.isdir(folder):
@@ -1305,6 +1327,11 @@ def main(argv=None):
                         "for dev-encrypted homebrew PeerPressure refuses; LZX comes out basic-compressed)")
     xd.add_argument("file")
     xd.add_argument("out", nargs="?", help="default: FILE-decrypted.xex")
+    xp = sub.add_parser("xex-patch", help="apply a patch file (JSON; finds its own patch points) to an XEX; "
+                        "encrypted / LZX files are converted first")
+    xp.add_argument("patch")
+    xp.add_argument("file")
+    xp.add_argument("out", nargs="?", help="default: FILE-patched.xex")
     r = sub.add_parser("recovery-usb", help="write the known-good pploader.ini to a USB stick")
     r.add_argument("folder")
     r.add_argument("--overwrite", action="store_true")
@@ -1489,10 +1516,10 @@ def main(argv=None):
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
         "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
-        "xex-decrypt": cmd_xex_decrypt, "iso-extract": cmd_iso_extract,
+        "xex-decrypt": cmd_xex_decrypt, "xex-patch": cmd_xex_patch, "iso-extract": cmd_iso_extract,
     }
     handlers["files-report"] = handlers["report"] = cmd_files_report
-    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report", "xex-decrypt", "iso-extract") or (a.cmd == "games" and a.action == "verify-local")
+    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report", "xex-decrypt", "xex-patch", "iso-extract") or (a.cmd == "games" and a.action == "verify-local")
     return _recorded(argv if argv is not None else sys.argv[1:], a, handlers, offline)
 
 
