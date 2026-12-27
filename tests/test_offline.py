@@ -163,8 +163,9 @@ class TestXex(unittest.TestCase):
         cfg = Config(host="x")
         gd = "/Hdd1/PeerPressure/Dashboard/Data/GameData/"
         check_write(cfg, gd + "41560840_0000000B/GC41560840.asset")
+        check_write(cfg, gd + "FFFF3601_00000005/GCFFFF3601.asset")    # AnyLink Manager (agreed)
         for bad in ("41560840_0000000B/GameCoverInfo.bin", "41560840_0000000B/GC4156081A.asset",
-                    "41560840_0000000B", "FFFF3601_00000005/GCFFFF3601.asset",
+                    "41560840_0000000B", "FFFE07D1_00000005/GCFFFE07D1.asset",
                     "41560840_0000000B/PluginData/x.asset"):
             with self.assertRaises(Refused, msg=bad):
                 check_write(cfg, gd + bad)

@@ -751,7 +751,8 @@ candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
 - `xex-decrypt default.xex [out.xex]` (needs `pycryptodome`): an unencrypted copy of a devkit-
   or retail-encrypted XEX, hashes checked. PeerPressure refused dev-encrypted HarissaCube 0.2.1
   ("The game couldn't start"); its unencrypted copy runs
-- `aurora art "Guitar Hero 5" cover.jpg` (needs `pillow numpy`): writes the game's
+- `aurora art "Guitar Hero 5" cover.jpg` (needs `pillow numpy`; a title ID works too, for apps
+  outside Games): writes the game's
   `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one in
   `~/.xbdsm/art-backup/`; then `aurora restart`. Full wraparound covers:
   `http://xboxunity.net/Resources/Lib/CoverInfo.php?titleid=<TID>`, then

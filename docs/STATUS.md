@@ -86,6 +86,9 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-27: `aurora art` takes a title ID too (apps outside Games). Art writes for one
+  FFF-range homebrew ID are allowed with the user's OK: `safety.ART_HOMEBREW_FFF` = {FFFF3601}
+  (AnyLink 360 Manager); the rest of the FFF range (system titles) stays refused.
 - 2026-12-27: **HarissaCube 0.2.1 refused on PeerPressure, fixed**: `remote trace --kernel --after`
   on the title loader (user-agreed exception, `trace.KERNEL_AFTER_OK`) showed the image loading
   fine, then the hypervisor's final check on its security info (`FUN_8007a958`, hypervisor call

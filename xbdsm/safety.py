@@ -43,6 +43,10 @@ def aurora_art_dir(cfg: Config) -> str:
 
 INSTALL_TYPES = {"00007000": "game (GOD)", "00000002": "DLC"}
 
+# homebrew title IDs in the FFFxxxxx range (otherwise system titles) whose Aurora art may be
+# written; each added with the user's OK. FFFF3601: AnyLink 360 Manager (2026-12-27)
+ART_HOMEBREW_FFF = {"FFFF3601"}
+
 
 def check_write(cfg: Config, path: str):
     """raise Refused unless the tool is allowed to create, change or delete this path"""
@@ -76,7 +80,7 @@ def check_write(cfg: Config, path: str):
         rel = p[len(norm(art)):].strip("/").split("/")
         if (len(rel) == 2 and re.fullmatch(r"([0-9A-Fa-f]{8})_[0-9A-Fa-f]{8}", rel[0])
                 and re.fullmatch(r"(?i)(GC|BK|GL|SS)" + rel[0][:8] + r"\.asset", rel[1])
-                and not rel[0].upper().startswith("FFF")):
+                and (not rel[0].upper().startswith("FFF") or rel[0][:8].upper() in ART_HOMEBREW_FFF)):
             return
         raise Refused(f"{path}: only a game's .asset art files under {art} may be changed")
     if _under(p, cfg.plugin_dir):

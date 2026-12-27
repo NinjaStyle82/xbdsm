@@ -1036,15 +1036,18 @@ def cmd_aurora_art(a, con):
     from .safety import aurora_art_dir
     if not a.arg or not a.image:
         raise SystemExit("usage: xbdsm aurora art <game> <image file>")
-    g = games_mod.find(con, a.arg)
+    if re.fullmatch(r"[0-9A-Fa-f]{8}", a.arg):          # a title ID: also apps outside Games
+        tid, name = a.arg.upper(), a.arg.upper()
+    else:
+        g = games_mod.find(con, console_arg(a.arg))
+        tid, name = g.title_id, g.name
     games_mod.aurora_titles(con)                           # refreshes the local content.db copy
     db = sqlite3.connect(f"file:{os.path.join(con.cfg.state_dir, 'content.db')}?mode=ro", uri=True)
     rows = [r for r in db.execute("select Id, TitleId from ContentItems")
-            if f"{r[1] & 0xFFFFFFFF:08X}" == g.title_id]
+            if f"{r[1] & 0xFFFFFFFF:08X}" == tid]
     db.close()
     if not rows:
-        raise SystemExit(f"{g.name}: not in Aurora's database; rescan first")
-    tid = g.title_id
+        raise SystemExit(f"{name}: not in Aurora's database; rescan first")
     folder = f"{aurora_art_dir(con.cfg)}/{tid}_{rows[0][0]:08X}"
     target = f"{folder}/GC{tid}.asset"
     data = art.box_asset(Image.open(a.image))
@@ -1059,7 +1062,7 @@ def cmd_aurora_art(a, con):
     with open(local, "wb") as f:
         f.write(data)
     con.upload(local, target)
-    print(f"{g.name}: box art written to {target}; `xbdsm aurora restart` shows it")
+    print(f"{name}: box art written to {target}; `xbdsm aurora restart` shows it")
 
 
 def cmd_launch(a, con, s):
