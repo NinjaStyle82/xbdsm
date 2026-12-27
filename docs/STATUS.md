@@ -86,6 +86,11 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
+- 2026-12-27: HarissaCube 0.2.1 (decrypted) GameCube boot tests, driven with `remote press --hook`
+  from its game list, `remote fps` 10 s each (attract/intro scenes, not gameplay): Luigi's Mansion
+  ~29 fps (native 30, hitches to 250 ms), Double Dash 59.6, Mario Party 7 32-39 (slow), Simpsons
+  Hit & Run 59.6. FtpDll has no REST: interrupted uploads restart from zero. Wired: ~8 MB/s,
+  Wi-Fi ~0.45. HarissaCube downloads cover art from the internet (not Xbox Live).
 - 2026-12-27: `aurora art` takes a title ID too (apps outside Games). Art writes for one
   FFF-range homebrew ID are allowed with the user's OK: `safety.ART_HOMEBREW_FFF` = {FFFF3601}
   (AnyLink 360 Manager); the rest of the FFF range (system titles) stays refused.
