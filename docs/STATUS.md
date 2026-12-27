@@ -25,7 +25,9 @@ Game-specific work (patch files, per-game scripts, measurements) stays out of th
 holds only tooling that works for any game. It lives in the state folder (`~/.xbdsm`), which
 survives reboots and new conversations (the agent scratchpad does not):
 
-- `patches/*.json`: patch files for `xex-patch` (e.g. `quake4-fps.json`).
+- `patches/*.json`: patch files for `xex-patch` (e.g. `quake4-fps.json`). Published ones go to
+  the separate repo https://github.com/NinjaStyle82/xbdsm-patches (local clone
+  `../xbdsm-patches`), one folder per game with a README (change, measurements, what was tested).
 - `projects/<game>/`: per-game scripts and tables (e.g. `projects/quake4/tools/ab.py`: A/B
   frame rate over id Tech 4 cvars set live over xbdm; `cvars.json`: cvar name -> static object).
 - `game-backups/<TitleID>/`: original game files replaced on the console (put back with `push`).
@@ -64,8 +66,8 @@ survives reboots and new conversations (the agent scratchpad does not):
 ### Next (no person needed at the console)
 
 - Quake 4 frame-rate patch (installed for play, see Done 2026-12-27): check it in combat scenes
-  and later levels; share `~/.xbdsm/patches/quake4-fps.json` in the Xbox Homebrew Discord (the
-  patch file, never the game file). Untested on the other Quake 4 release: its patch point is
+  and later levels. Published in xbdsm-patches and posted in the Xbox Homebrew Discord
+  (2026-12-27); watch for replies. Idea: `xex-patch NAME` fetching from xbdsm-patches. Untested on the other Quake 4 release: its patch point is
   found by content, so it either applies or refuses. A title update for Quake 4, if one is
   installed, would expect the original file (untested).
 
