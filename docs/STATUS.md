@@ -49,8 +49,7 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-- **Why hooking the kernel's `NtReadFile` stopped a launch** (see Hazards). Until understood,
-  `--kernel` watches opens and lookups only.
+(nothing queued)
 
 ### Needs a person at the console
 
@@ -81,10 +80,14 @@ CLAUDE.md come from them; the code refuses most of them.
 | 2026-12-25 | New xbdm connections every 0.2 s while a game loaded froze it | One connection, polled every 2 s, during loads and quits |
 | 2026-12-25 | smoke's event listener reconnecting while a game quit froze it | Stop listeners before quitting a game |
 | 2026-12-25 | A tracepoint on the kernel's `MmIsAddressValid` froze it at once | Kernel tracepoints only on the Nt* file functions (`trace.KERNEL_UNSAFE`) |
-| 2026-12-25 | With the kernel's `NtReadFile` hooked, a launch stopped before xam opened `default.xex`, and plain launches failed until a reboot (the hooks themselves came off cleanly) | `--kernel` hooks opens and lookups only |
+| 2026-12-25 | With the kernel's `NtReadFile` hooked and the ring in spare section space, a launch stopped before xam opened `default.xex`, and plain launches failed until a reboot | Reads in `--kernel` only with the ring in kernel pool (the default); `--no-alloc` leaves them out. Pool ring checked through two launches 2026-12-27 |
+| 2026-12-27 | `session start --reboot` once didn't come back: ping answered, FTP and xbdm didn't (before any hook was set); a power cycle fixed it | Rare; if `status` can't reach FTP after a reboot, ask for a power cycle |
 
 ## Done (most recent first)
 
+- 2026-12-27: `remote files --kernel` watches reads too (ring in kernel pool): two GH3 launches
+  with `NtReadFile` hooked inside the kernel, ~1,300 calls each, none dropped; the kernel's loader
+  reading `default.xex` shows; a plain launch afterwards works.
 - 2026-12-26: GH3's `FindFirstFileA` (824ACE38) and `FindFirstFile_OpenAndQuery` (824B1218)
   named; traced from launch with the new `remote trace --launch GAME --string REG`.
 - 2026-12-25: `symbols from-capture` and `symbols name`; GH3's `CreateFileA` (824AFFE0),

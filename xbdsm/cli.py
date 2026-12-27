@@ -556,9 +556,13 @@ def cmd_files(a, con):
     if a.opens_only:
         calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
     if a.kernel:                                   # everyone closes handles: only if asked
-        # reads hooked in the kernel stopped a launch in testing (xam never opened
-        # default.xex): kernel mode watches opens and lookups; reads are watched without --kernel
-        calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
+        # reads are hooked too since the ring moved to kernel pool: a launch with NtReadFile
+        # hooked once stopped while the ring sat in spare section space (checked 2026-12-27),
+        # so with --no-alloc (spare space again) reads stay off
+        if a.no_alloc:
+            calls = [c for c in calls if files.CALLS[c][0] in ("open", "stat", "close")]
+            print("--kernel --no-alloc: opens and lookups only (reads hooked with the ring in "
+                  "spare space stopped a launch once)")
         rc = cmd_files_kernel(a, con, [c for c in calls if c != "NtClose" or a.closes])
         html_report(a)
         return rc

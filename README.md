@@ -429,9 +429,11 @@ ring holds 512 calls: a 30 s GH3 launch, 384 calls, none dropped (8 slots droppe
 `--no-alloc` uses only the spare space. `NtClose` is left out unless `--closes` (everything
 closes handles all the time). The kernel's code is restored when the command ends.
 
-`--kernel` watches opens and lookups only: with the kernel's read function hooked too, a launch
-stopped before xam opened `default.xex` (and launches failed until a reboot); watch reads
-without `--kernel`. To see the captured calls as a page, see [Capture reports](#capture-reports).
+`--kernel` watches reads too (`--opens-only` to leave them out), so the launch shows the
+kernel's loader reading `default.xex` (its header, then the image) before the game's own
+reads. With `--no-alloc` it watches opens and lookups only: once, with the ring in spare section
+space and the read function hooked, a launch stopped before xam opened `default.xex` and
+launches failed until a reboot; with the ring in kernel memory it works (checked twice). To see the captured calls as a page, see [Capture reports](#capture-reports).
 
 How: the path is copied by the tracepoint itself at the moment of the call (the game's string
 is gone a moment later; every pointer is checked before it's followed), and so is a read's
