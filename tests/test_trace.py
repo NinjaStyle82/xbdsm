@@ -450,6 +450,7 @@ class CaptureRoutineTest(unittest.TestCase):
             trace.check_capture(("mem", 5, 500))
 
 
+@unittest.skipUnless(__import__("importlib").util.find_spec("capstone"), "capstone not installed")
 class StubDisasmTest(unittest.TestCase):
     def test_routine_disassembles(self):
         import capstone
@@ -461,13 +462,13 @@ class StubDisasmTest(unittest.TestCase):
             self.assertTrue(any(o.startswith(want) for o in ops), (want, ops))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ModuleOfTest(unittest.TestCase):
     def test_module_of(self):
         t = trace.Tracer.__new__(trace.Tracer)
         t.mods = [{"name": "default.xex", "base": "0x82000000", "size": "0x100000"}]
         self.assertEqual(t.module_of(0x82001234), "default.xex")
         self.assertEqual(t.module_of(0x90000000), "?")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -24,6 +24,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      # 3.13 with the optional packages (disassembly, art, crypto tests run); 3.10 without, so
+      # the core stays standard-library only and the optional tests skip cleanly
+      - if: matrix.python == '3.13'
+        run: python -m pip install capstone pillow numpy pycryptodome
       - run: python -m unittest discover tests -v
 
   anylink-v530:
