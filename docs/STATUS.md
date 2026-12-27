@@ -11,7 +11,9 @@ Last updated: 2026-12-27.
 ## Repo state
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
-  Windows and Linux (`.github/workflows/tests.yml`).
+  Windows and Linux (`.github/workflows/tests.yml`; Python 3.13 with the optional packages,
+  3.10 without). A test that needs an optional package must skip without it (CI was red
+  from 2026-12-26 to 2026-12-27 over one that didn't).
 - Tests: `python -m unittest discover tests`, 173 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
