@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 159 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 161 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -49,7 +49,10 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-(nothing queued)
+- Quake 4 (415607D2, installed at /Hdd1/Games/Quake 4) frame rate, asked for in the Xbox
+  Homebrew Discord. Find a heavy scene (combat, the dropship cutscene ran 25.7 fps), repeat the
+  cvar A/B tests there, then patch the cause. Its default.xex is LZX-compressed, which the XEX
+  patcher can't write yet: RAM pokes first, a file patch needs compressed-XEX support.
 
 ### Needs a person at the console
 
@@ -85,6 +88,13 @@ CLAUDE.md come from them; the code refuses most of them.
 | 2026-12-27 | `session start --reboot` once didn't come back: ping answered, FTP and xbdm didn't (before any hook was set); a power cycle fixed it | Rare; if `status` can't reach FTP after a reboot, ask for a power cycle |
 
 ## Done (most recent first)
+
+- 2026-12-27: `iso-extract` (XDVDFS disc images, `xiso.py`) and Quake 4 installed from an ISO
+  with `games install-folder`. Checked live in a session: first outdoor area 53.6 fps (median
+  18 ms, a 60 fps ceiling); the engine's cvars are live in RAM (idCVar: name +4, int +36,
+  float +40 of the heap copy at +44) and `remote poke` changes them in game. r_shadows 0 there:
+  54.6 fps (shadows visibly off); r_skipInteractions 1: 59.9. com_showFPS draws nothing in the
+  retail build. Dropship cutscene 25.7 fps (33.7 ms median)
 
 - 2026-12-27: HarissaCube 0.2.1 (decrypted) GameCube boot tests, driven with `remote press --hook`
   from its game list, `remote fps` 10 s each (attract/intro scenes, not gameplay): Luigi's Mansion

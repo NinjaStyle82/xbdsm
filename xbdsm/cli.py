@@ -175,6 +175,21 @@ def cmd_restore(a, con, s):
     return 1 if diffs else 0
 
 
+def cmd_iso_extract(a, con, s):
+    from . import xiso
+    dst = a.out or os.path.splitext(a.file)[0]
+    try:
+        with xiso.Xiso(a.file) as x:
+            def prog(done, total):
+                print(f"\r  {done / 2**20:8.0f} / {total / 2**20:.0f} MB", end="", flush=True)
+            n = x.extract(dst, prog)
+    except (xiso.XisoError, OSError) as e:
+        print(f"{a.file}: {e}")
+        return 1
+    print(f"\n{n} files in {dst}; `xbdsm games install-folder \"{dst}\" NAME` copies it to the console")
+    return 0
+
+
 def cmd_xex_decrypt(a, con, s):
     from . import xex
     try:
@@ -1283,6 +1298,9 @@ def main(argv=None):
     se.add_argument("--reboot", action="store_true", help="session start/end: reboot and wait afterwards")
     se.add_argument("--force", action="store_true", help="start even if the console differs from known-good")
     sub.add_parser("restore", help="put the known-good setup back now")
+    ie = sub.add_parser("iso-extract", help="extract an Xbox / Xbox 360 disc image (XDVDFS) to a folder")
+    ie.add_argument("file")
+    ie.add_argument("out", nargs="?", help="default: the ISO's name without .iso")
     xd = sub.add_parser("xex-decrypt", help="write an unencrypted copy of an XEX (devkit or retail key; "
                         "for dev-encrypted homebrew PeerPressure refuses)")
     xd.add_argument("file")
@@ -1471,10 +1489,10 @@ def main(argv=None):
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
         "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
-        "xex-decrypt": cmd_xex_decrypt,
+        "xex-decrypt": cmd_xex_decrypt, "iso-extract": cmd_iso_extract,
     }
     handlers["files-report"] = handlers["report"] = cmd_files_report
-    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report", "xex-decrypt") or (a.cmd == "games" and a.action == "verify-local")
+    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report", "xex-decrypt", "iso-extract") or (a.cmd == "games" and a.action == "verify-local")
     return _recorded(argv if argv is not None else sys.argv[1:], a, handlers, offline)
 
 
