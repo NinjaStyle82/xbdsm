@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Xbox Build, Debug & Safe Modding: test and mod a softmodded Xbox 360 over the LAN"
 readme = "README.md"
 requires-python = ">=3.9"
+license = { text = "MIT" }
 dependencies = []                    # the core is standard library only
 
 [project.optional-dependencies]

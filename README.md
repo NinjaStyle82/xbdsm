@@ -24,6 +24,7 @@ AnyLink360 guitar setup it grew up on is one use of it.
 | **Debug with GDB, radare2, Ghidra** | A GDB remote-protocol server over xbdm; radare2 and Ghidra's debugger connect through it. Ghidra (with an XEX loader) shows the same addresses as the console |
 | **Find and change values** | Cheat-engine-style memory search (`search start 3`, `next 2`, `next changed`) and pokes, RAM only |
 | **Patch XEX files in Python** | A small PowerPC assembler, patches that find their patch points by code pattern, page-hash re-signing, and a check that the console would load the result |
+| **Share game fixes** | `xex-patch fix.json default.xex`: a few lines of JSON anyone applies to their own copy of a game (encrypted and LZX files converted first). Published patches live in [xbdsm-patches](https://github.com/NinjaStyle82/xbdsm-patches), starting with a ~20% frame-rate fix for Quake 4 |
 | **Manage games and DLC** | Installed games with real names, GOD package verification, DLC installs checked by CRC, box art in Aurora's own format |
 
 ```powershell
@@ -735,6 +736,8 @@ candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
   that code changed
 - `check file.xex`: would the console load it? (page hashes, header digest)
 - `xbdsm/asm.py`: the PowerPC assembler the patches, the input hook and tracepoints are built with
+- `xex-patch fix.json default.xex`: patch files for games, shareable without the game (see
+  *Games and content*); published ones in [xbdsm-patches](https://github.com/NinjaStyle82/xbdsm-patches)
 
 ## Games and content
 
@@ -788,3 +791,7 @@ server are tested against in-memory fakes (`test_guards.py`, `test_hook.py`, `te
 `test_gdbstub.py`, and the dump/symbol parsing in `test_symbols.py`). The AnyLink patch tests need AnyLink360 v5.3.0's
 `AnyLink360_PeerPressure.xex` saved as `~/.xbdsm/fixtures/AnyLink360.xex` (or in
 `$env:XBDSM_FIXTURES`); without it they're skipped.
+
+## License
+
+MIT (see [LICENSE](LICENSE)).
