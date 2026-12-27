@@ -202,3 +202,59 @@ def title_id_of(head: bytes) -> Optional[str]:
                 return None
             return f"{struct.unpack_from('>I', head, value + 0x0C)[0]:08X}"
     return None
+
+
+DEVKIT_KEY = bytes(16)                                       # XEX2 key of devkit builds (XDK imagexex)
+RETAIL_KEY = bytes.fromhex("20B185A59D28FDC340583FBB0896BF91")
+
+
+def decrypt(data: bytes) -> Tuple[bytes, str]:
+    """an unencrypted copy of an encrypted, basic-compressed XEX2 (devkit or retail key) and the
+    key it used. The image hashes cover the decrypted image, so only the header digest changes.
+    Why: PeerPressure loads dev-encrypted builds by telling them apart (apparently by their
+    signature); HarissaCube 0.2.1 was refused that way, and its unencrypted copy loads."""
+    from Crypto.Cipher import AES                             # pycryptodome
+    d = bytearray(data)
+    magic, _f, pe_off, _r, sec, nopt = struct.unpack(">4sIIIII", d[:24])
+    if magic != b"XEX2":
+        raise ValueError("not an XEX2 file")
+    hdrs = {struct.unpack(">I", d[24 + 8 * i:28 + 8 * i])[0]: struct.unpack(">I", d[28 + 8 * i:32 + 8 * i])[0]
+            for i in range(nopt)}
+    ff = hdrs.get(0x3FF)
+    if ff is None:
+        raise ValueError("no file format header")
+    size, enc, comp = struct.unpack(">IHH", d[ff:ff + 8])
+    if enc != 1:
+        raise ValueError("not encrypted")
+    if comp != 1:
+        raise ValueError("only basic compression is handled")
+    blocks = [struct.unpack(">II", d[ff + i:ff + i + 8]) for i in range(8, size, 8)]
+    s = parse_security(bytes(d[:max(sec + 0x200, 0x1000)]), sec)
+    raw = bytes(d[pe_off:])
+    m = len(raw) // 16 * 16
+    for name, k in (("devkit", DEVKIT_KEY), ("retail", RETAIL_KEY)):
+        key = AES.new(k, AES.MODE_ECB).decrypt(bytes(d[sec + 0x150:sec + 0x160]))
+        dec = AES.new(key, AES.MODE_CBC, bytes(16)).decrypt(raw[:m]) + raw[m:]
+        if dec[:2] == b"MZ":
+            break
+    else:
+        raise ValueError("neither the devkit nor the retail key gives a PE image")
+    img = bytearray()
+    pos = 0
+    for a, z in blocks:
+        img += dec[pos:pos + a] + bytes(z)
+        pos += a
+    img += bytes(max(0, s.image_size - len(img)))
+    want = bytes(d[s.img_hash_off:s.img_hash_off + 20])
+    p = 0
+    for i, e in enumerate(s.descs):
+        npg = struct.unpack(">I", d[e:e + 4])[0] >> 4
+        if hashlib.sha1(bytes(img[p:p + npg * s.page]) + bytes(d[e:e + 24])).digest() != want:
+            raise ValueError(f"page hash chain breaks at descriptor {i}: damaged file")
+        want = bytes(d[e + 4:e + 24])
+        p += npg * s.page
+    d[pe_off:] = dec
+    d[ff + 4:ff + 6] = struct.pack(">H", 0)
+    o = s.digest_off
+    d[o:o + 20] = hashlib.sha1(bytes(d[o + 24:s.header_size]) + bytes(d[0:sec + 8])).digest()
+    return bytes(d), name

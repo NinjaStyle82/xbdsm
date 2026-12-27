@@ -175,6 +175,24 @@ def cmd_restore(a, con, s):
     return 1 if diffs else 0
 
 
+def cmd_xex_decrypt(a, con, s):
+    from . import xex
+    try:
+        with open(a.file, "rb") as fh:
+            out, key = xex.decrypt(fh.read())
+    except ImportError:
+        print("xex-decrypt needs pycryptodome: pip install pycryptodome")
+        return 1
+    except ValueError as e:
+        print(f"{a.file}: {e}")
+        return 1
+    dst = a.out or os.path.splitext(a.file)[0] + "-decrypted.xex"
+    with open(dst, "wb") as fh:
+        fh.write(out)
+    print(f"{key} key; hashes verified; wrote {dst} (unencrypted)")
+    return 0
+
+
 def cmd_recovery_usb(a, con, s):
     folder = a.folder
     if not os.path.isdir(folder):
@@ -1045,7 +1063,7 @@ def cmd_aurora_art(a, con):
 
 
 def cmd_launch(a, con, s):
-    g = games_mod.find(con, a.game)
+    g = games_mod.find(con, console_arg(a.game))
     print(f"launching {g.name or g.folder}")
     games_mod.launch(con, g)
     print("sent. FTP is off while the game runs; `xbdsm remote quit` goes back to Aurora.")
@@ -1197,7 +1215,7 @@ def cmd_games(a, con, s):
         if not any(r["type"] in ("DLC", "title update") or r["drive"] == "Aurora" for r in rows):
             print("no DLC or title updates installed")
     elif a.action == "verify":
-        g = games_mod.find(con, a.game)
+        g = games_mod.find(con, console_arg(a.game))
         if g.kind != "GOD":
             raise SystemExit(f"{g.folder} is {g.kind}; only GOD packages carry a hash tree")
         print(f"checking {g.name or g.folder} on the console (streams the whole game)")
@@ -1236,7 +1254,7 @@ def cmd_games(a, con, s):
             raise SystemExit(str(e))
         print(f"copied to {dest}; launch it with xbdsm launch \"{dest.rsplit('/', 1)[1]}\"")
     elif a.action == "delete":
-        g = games_mod.find(con, a.game)
+        g = games_mod.find(con, console_arg(a.game))
         want = g.name or g.folder.rsplit("/", 1)[1]
         print(f"about to delete {g.folder}\n  game: {want}\n  kind: {g.kind}")
         typed = a.confirm if a.confirm is not None else input(f"type the game's name ({want}) to delete: ")
@@ -1262,6 +1280,10 @@ def main(argv=None):
     se.add_argument("--reboot", action="store_true", help="session start/end: reboot and wait afterwards")
     se.add_argument("--force", action="store_true", help="start even if the console differs from known-good")
     sub.add_parser("restore", help="put the known-good setup back now")
+    xd = sub.add_parser("xex-decrypt", help="write an unencrypted copy of an XEX (devkit or retail key; "
+                        "for dev-encrypted homebrew PeerPressure refuses)")
+    xd.add_argument("file")
+    xd.add_argument("out", nargs="?", help="default: FILE-decrypted.xex")
     r = sub.add_parser("recovery-usb", help="write the known-good pploader.ini to a USB stick")
     r.add_argument("folder")
     r.add_argument("--overwrite", action="store_true")
@@ -1446,9 +1468,10 @@ def main(argv=None):
         "rollback": cmd_rollback, "builds": cmd_builds, "check": cmd_check, "patch": cmd_patch,
         "log": cmd_log, "plugins": cmd_plugins, "reboot": cmd_reboot, "aurora": cmd_aurora,
         "launch": cmd_launch, "test": cmd_test, "smoke": cmd_smoke, "guitar-check": cmd_guitar_check, "saves": cmd_saves, "remote": cmd_remote, "symbols": cmd_symbols, "ls": cmd_ls, "pull": cmd_pull, "push": cmd_push, "games": cmd_games,
+        "xex-decrypt": cmd_xex_decrypt,
     }
     handlers["files-report"] = handlers["report"] = cmd_files_report
-    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report") or (a.cmd == "games" and a.action == "verify-local")
+    offline = a.cmd in ("check", "patch", "symbols", "files-report", "report", "xex-decrypt") or (a.cmd == "games" and a.action == "verify-local")
     return _recorded(argv if argv is not None else sys.argv[1:], a, handlers, offline)
 
 

@@ -68,7 +68,7 @@ sessions, so the first rule beats every other goal: **leave the console as you f
   `AnyLink360_PeerPressure.xex` as `AnyLink360.xex` in `XBDSM_FIXTURES` (default
   `~/.xbdsm/fixtures`); `tests/fixtures.py` builds the rest. Without it they're skipped.
 - Keep `docs/SETUP.md` true: versions, paths and checksums others use to reproduce the setup.
-- Optional: `capstone` (disassembly), `pillow` + `numpy` (`aurora art`).
+- Optional: `capstone` (disassembly), `pillow` + `numpy` (`aurora art`), `pycryptodome` (`xex-decrypt`).
 
 ## Public repo
 

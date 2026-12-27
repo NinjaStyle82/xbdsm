@@ -40,13 +40,13 @@ Keep the console off Xbox Live: it is modded, and xbdm has no password.
 ```powershell
 git clone https://github.com/NinjaStyle82/xbdsm
 cd xbdsm
-python -m pip install -e .[all]     # optional extras: capstone, pillow, numpy
+python -m pip install -e .[all]     # optional extras: capstone, pillow, numpy, pycryptodome
 copy xbdsm.example.json xbdsm.json  # then fill in the console's address and FTP login
 python -m xbdsm status
 ```
 
 The core needs nothing outside Python's standard library. The extras add disassembly
-(`capstone`) and `aurora art` (`pillow`, `numpy`). `xbdsm.json` is ignored by git; settings can
+(`capstone`), `aurora art` (`pillow`, `numpy`) and `xex-decrypt` (`pycryptodome`). `xbdsm.json` is ignored by git; settings can
 also come from `XBDSM_HOST`, `XBDSM_USER`, `XBDSM_PASSWORD` and so on.
 
 ## 2. The guitar build of AnyLink

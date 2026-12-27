@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 157 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 159 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -86,14 +86,16 @@ CLAUDE.md come from them; the code refuses most of them.
 
 ## Done (most recent first)
 
-- 2026-12-27: **HarissaCube 0.2.1 refused on PeerPressure, solved**: the hypervisor rejects its
-  RSA signature. `remote trace --kernel --after` on the title loader (user-agreed exception,
-  `trace.KERNEL_AFTER_OK`) showed `FUN_8007ac08` -> `FUN_8007a958` -> hypervisor call 0x16 on the
-  security info returning 0, i.e. `STATUS_INVALID_IMAGE_FORMAT`, after the image itself loaded.
-  Every hash in 0.2.1 verifies (header digest, page chain, import chain); swapping signatures
-  between builds decides it: 0.2.0 with 0.2.1's signature is refused too, 0.2.1 with 0.2.0's
-  as well. So 0.2.0 is signed for a key the patched hypervisor accepts, 0.2.1 isn't (XeUnshackle
-  skips the check). Fix is on the author's side: sign 0.2.1 as 0.2.0 was.
+- 2026-12-27: **HarissaCube 0.2.1 refused on PeerPressure, fixed**: `remote trace --kernel --after`
+  on the title loader (user-agreed exception, `trace.KERNEL_AFTER_OK`) showed the image loading
+  fine, then the hypervisor's final check on its security info (`FUN_8007a958`, hypervisor call
+  0x16) refusing it: `STATUS_INVALID_IMAGE_FORMAT`. PeerPressure removes signature and hash
+  checks but loads *dev-encrypted* builds specially; swapping only the 256 signature bytes made
+  0.2.0 fail the same way, so the signature decides how a dev-encrypted image is handled (my
+  reading; not confirmed in PeerPressure's code, which isn't public). Every hash in 0.2.1
+  verifies. Fix: `xbdsm xex-decrypt` writes an unencrypted copy; 0.2.1 that way loads and
+  reaches its language screen (checked live, screenshot). Installed as
+  `/Hdd1/Games/HarissaCube 0.2.1 fixed`; the test folders were removed (0.2.0 kept).
 - 2026-12-27: `games install-folder` (homebrew from this PC); `xex.py` reads the page size from
   the header (64 KB pages for images without the small-pages flag); kernel-mode `remote files`
   always hooks `NtClose`, so reused handles keep the right path. HarissaCube 0.2.1 vs 0.2.0
