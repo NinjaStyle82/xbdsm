@@ -47,6 +47,26 @@ def mask(names: Iterable[str]) -> int:
     return m
 
 
+def parse_step(step: str) -> dict:
+    """'a+ls=0:32767+rt=255' -> Pad.set keyword arguments"""
+    out = {"buttons": 0}
+    names = []
+    for part in step.split("+"):
+        k, eq, v = part.partition("=")
+        k = k.lower()
+        if not eq:
+            names.append(part)
+        elif k in ("ls", "rs"):
+            x, y = (max(-32768, min(32767, int(n))) for n in v.replace(",", ":").split(":"))
+            out[k[0] + "x"], out[k[0] + "y"] = x, y
+        elif k in ("lt", "rt"):
+            out[k] = max(0, min(255, int(v)))
+        else:
+            raise ValueError(f"unknown input {part!r}: use a button name, ls=X:Y, rs=X:Y, lt=N or rt=N")
+    out["buttons"] = mask(names)
+    return out
+
+
 class Pad:
     """Pad(xbdm).press('a') -- the game sees player `user` press A.
     Pad(xbdm, virtual=True): plugs in a controller of its own (no real one needed);
@@ -106,12 +126,21 @@ class Pad:
         time.sleep(after_ms / 1000)
 
     def sequence(self, steps: Iterable[str], ms: int = 120, gap_ms: int = 400):
-        """'right', 'right', 'a', 'wait:2000', 'green+down' (+ holds several at once)"""
+        """'right', 'right', 'a', 'wait:2000', 'green+down' (+ holds several at once);
+        sticks and triggers: 'ls=0:32767@2000' (left stick up for 2 s), 'rs=X:Y', 'lt=255',
+        'rt=255+ls=0:20000'; '@MS' sets that step's hold time"""
         for s in steps:
             if s.startswith("wait:"):
                 time.sleep(int(s[5:]) / 1000)
                 continue
-            self.press(*s.split("+"), ms=ms, after_ms=gap_ms)
+            hold = ms
+            if "@" in s:
+                s, t = s.rsplit("@", 1)
+                hold = int(t)
+            self.set(**parse_step(s))
+            time.sleep(hold / 1000)
+            self.neutral()
+            time.sleep(gap_ms / 1000)
 
     def plug_in(self):
         """virtual pad: connect it, nothing held"""

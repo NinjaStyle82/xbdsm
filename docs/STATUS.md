@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 161 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 162 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -49,10 +49,12 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-- Quake 4 (415607D2, installed at /Hdd1/Games/Quake 4) frame rate, asked for in the Xbox
-  Homebrew Discord. Find a heavy scene (combat, the dropship cutscene ran 25.7 fps), repeat the
-  cvar A/B tests there, then patch the cause. Its default.xex is LZX-compressed, which the XEX
-  patcher can't write yet: RAM pokes first, a file patch needs compressed-XEX support.
+- Quake 4 (415607D2, /Hdd1/Games/Quake 4) frame-rate fix: `r_lod_shadows 1` (see Done). Make
+  it stick: point the static idCVar's default (obj 0x829A????+8, find it by name in a dump) at a
+  "1" string in default.xex. The XEX is LZX-compressed: needs LZX decompression in `xex.py`
+  (useful for any retail game). default.cfg does not work: this build never runs it at start
+  (kernel file monitor: it opens d:\pk4mode, then only default.pk4), and r_lod_shadows lacks
+  NOCHEAT. Then check it in combat scenes and other levels.
 
 ### Needs a person at the console
 
@@ -88,6 +90,15 @@ CLAUDE.md come from them; the code refuses most of them.
 | 2026-12-27 | `session start --reboot` once didn't come back: ping answered, FTP and xbdm didn't (before any hook was set); a power cycle fixed it | Rare; if `status` can't reach FTP after a reboot, ask for a power cycle |
 
 ## Done (most recent first)
+
+- 2026-12-27: Quake 4 profiled live. Heavy spot (first level, facing the Strogg facility):
+  20.1 fps, 50 ms frames. The engine's own com_speeds timers (globals at 0x829C1D0C: frame,
+  w +8, backend +0xC, frontend +0x10, game +0x18; read with com_speeds 1) show game 13 +
+  renderer front end 24 + back end 10 ms, one after another on one CPU thread: CPU-bound.
+  r_lod_shadows 1 (no CPU shadow volumes for entities under 6% of the screen): front end
+  25 -> 15 ms, 20.6 -> 25.4 fps, screenshots identical but for fire flicker. r_shadows 0: 27.9;
+  lighting off: 30.0; post-process, particles, entity LOD, decals: no gain. `remote press` now
+  takes sticks and triggers (`ls=0:32767@3000`, `rs=X:Y`, `rt=255`)
 
 - 2026-12-27: `iso-extract` (XDVDFS disc images, `xiso.py`) and Quake 4 installed from an ISO
   with `games install-folder`. Checked live in a session: first outdoor area 53.6 fps (median

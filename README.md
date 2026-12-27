@@ -262,6 +262,7 @@ this report 46 of 227 frames got names. A waiting thread's stack doesn't move, s
 
 ```powershell
 python -m xbdsm remote press --hook "a,wait:2000,start"     # during a session
+python -m xbdsm remote press --hook "ls=0:32767@3000,rs=32767:0@700"   # walk 3 s, turn (sticks: X:Y, triggers: rt=255)
 python -m xbdsm remote record run.json --seconds 30          # play; every change is kept
 python -m xbdsm remote replay run.json
 python -m xbdsm remote hook uninstall                        # or reboot

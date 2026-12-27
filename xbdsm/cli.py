@@ -1416,7 +1416,7 @@ def main(argv=None):
     rm.add_argument("action", choices=["ping", "modules", "quit", "peek", "poke", "screenshot", "expect",
                                          "search", "hook", "record", "replay", "press",
                                          "input-off", "fps", "log", "gdb", "trace", "files", "dump-module", "report", "raw"])
-    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); report: folder; files: save events (JSON lines) here; screenshot: output .png; press: right,right,a,wait:2000,green+down; raw: command")
+    rm.add_argument("arg", nargs="?", help="peek: ADDR:LEN; dump-module: module name (default default.xex); report: folder; files: save events (JSON lines) here; screenshot: output .png; press: right,right,a,wait:2000,green+down, sticks/triggers ls=0:32767@2000 rs=X:Y rt=255 (@MS: hold); raw: command")
     rm.add_argument("--user", type=int, default=0, help="press: player index 0..3")
     rm.add_argument("--hook", action="store_true",
                     help="press: use xbdsm's RAM input hook (any setup; installs it if needed)")
