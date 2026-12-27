@@ -18,7 +18,8 @@ import struct
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-PAGE = 0x1000
+PAGE = 0x1000                # small pages; images without the flag below use 64 KB pages
+SMALL_PAGES = 0x10000000     # security info image flags: 4 KB pages
 
 
 @dataclass
@@ -30,19 +31,23 @@ class Security:
     img_hash_off: int
     digest_off: int
     descs: List[int]
+    page: int = PAGE
 
 
 def parse_security(d: bytes, sec: int) -> Security:
     header_size = struct.unpack(">I", d[8:12])[0]
     image_size = struct.unpack(">I", d[sec + 4:sec + 8])[0]
     p = sec + 8 + 0x100
-    _info_size, _flags, load = struct.unpack(">III", d[p:p + 12])
+    _info_size, flags, load = struct.unpack(">III", d[p:p + 12])
     img_hash_off = p + 12
     digest_off = img_hash_off + 20 + 4 + 20 + 16 + 16 + 4
     q = digest_off + 20 + 4 + 4
     count = struct.unpack(">I", d[q:q + 4])[0]
     descs = [q + 4 + 24 * i for i in range(count)]
-    return Security(sec, header_size, image_size, load, img_hash_off, digest_off, descs)
+    # the plugin builds set the flag (4 KB pages); an image without it uses 64 KB pages
+    # (HarissaCube 0.2.x at 0x82000000: 1,106 descriptors for 17,696 4 KB pages of image)
+    page = PAGE if flags & SMALL_PAGES else 0x10000
+    return Security(sec, header_size, image_size, load, img_hash_off, digest_off, descs, page)
 
 
 class Xex:
@@ -111,18 +116,19 @@ class Xex:
         for p in self.security.descs:
             info = struct.unpack(">I", self.file[p:p + 4])[0]
             out.append((p, off, info >> 4))
-            off += (info >> 4) * PAGE
+            off += (info >> 4) * self.security.page
         return out
 
     def check_hashes(self) -> Tuple[bool, bool]:
         """(page chain ok, header digest ok) for the file as it is"""
         s, d = self.security, bytes(self.file)
         bl = self._blocks()
-        img = bytes(self._image_from_file()) + b"\0" * max(0, bl[-1][1] + bl[-1][2] * PAGE - len(self.image))
+        pg = s.page
+        img = bytes(self._image_from_file()) + b"\0" * max(0, bl[-1][1] + bl[-1][2] * pg - len(self.image))
         want = d[s.img_hash_off:s.img_hash_off + 20]
         chain = True
         for p, off, n in bl:
-            if hashlib.sha1(img[off:off + n * PAGE] + d[p:p + 24]).digest() != want:
+            if hashlib.sha1(img[off:off + n * pg] + d[p:p + 24]).digest() != want:
                 chain = False
                 break
             want = d[p + 4:p + 24]
@@ -153,10 +159,11 @@ class Xex:
                                  f"0x{i0 + n:X}..0x{end:X}, which the file doesn't store")
         s = self.security
         bl = self._blocks()
-        imgp = bytes(self.image) + b"\0" * max(0, bl[-1][1] + bl[-1][2] * PAGE - len(self.image))
+        pg = s.page
+        imgp = bytes(self.image) + b"\0" * max(0, bl[-1][1] + bl[-1][2] * pg - len(self.image))
         for idx in range(len(bl) - 1, -1, -1):
             p, off, n = bl[idx]
-            h = hashlib.sha1(imgp[off:off + n * PAGE] + bytes(out[p:p + 24])).digest()
+            h = hashlib.sha1(imgp[off:off + n * pg] + bytes(out[p:p + 24])).digest()
             if idx == 0:
                 out[s.img_hash_off:s.img_hash_off + 20] = h
             else:

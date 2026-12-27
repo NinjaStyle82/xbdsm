@@ -204,3 +204,35 @@ def installed_content(con: Console, names: Optional[Dict[str, str]] = None) -> L
         pass
     return rows
 
+
+def install_folder(con: Console, local: str, name: Optional[str] = None,
+                   progress=None, log=print) -> str:
+    """copy a folder from this PC (homebrew, an extracted game: default.xex at its top) to
+    <games_dir>/<name>; every file checked by CRC on the console. Returns the console folder."""
+    import re as _re
+    local = os.path.abspath(local)
+    if not os.path.isfile(os.path.join(local, "default.xex")):
+        raise ValueError(f"{local}: no default.xex at the top of the folder")
+    name = name or os.path.basename(local.rstrip("\\/"))
+    if not _re.fullmatch(r"[A-Za-z0-9 _.()\-]{1,42}", name):
+        raise ValueError(f"{name!r}: a folder name of up to 42 letters, digits, spaces and _.()-")
+    dest = con.cfg.games_dir.rstrip("/") + "/" + name
+    try:
+        there = con.size(dest + "/default.xex") is not None
+    except Exception:                        # the folder doesn't exist yet (550)
+        there = False
+    if there:
+        raise ValueError(f"{dest} already has a default.xex: delete it first or pick another name")
+    files = []
+    for root, _dirs, names in os.walk(local):
+        for n in names:
+            src = os.path.join(root, n)
+            rel = os.path.relpath(src, local).replace(os.sep, "/")
+            if any(len(part) > 42 for part in rel.split("/")):
+                raise ValueError(f"{rel}: FATX names are 42 characters at most")
+            files.append((src, dest + "/" + rel))
+    for src, path in sorted(files, key=lambda f: f[1] != dest + "/default.xex"):
+        log(f"{path} ({os.path.getsize(src):,} bytes)")
+        con.upload(src, path, verify=True, progress=progress)
+    return dest
+

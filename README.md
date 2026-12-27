@@ -730,6 +730,10 @@ candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
   (`<TitleID>/00000002/`, found from each package's own header; anything that isn't DLC is
   refused), checked by CRC and skipped if already there; then `aurora rescan`. DLC that needs a
   license still needs one
+- `games install-folder FOLDER [NAME]`: copies homebrew or an extracted game from this PC
+  (`default.xex` at the folder's top) to `Games/<NAME>`, every file checked by CRC; then
+  `launch NAME` starts it, and `remote files --kernel --launch NAME` shows how far the loader
+  gets with it
 - `aurora art "Guitar Hero 5" cover.jpg` (needs `pillow numpy`): writes the game's
   `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one in
   `~/.xbdsm/art-backup/`; then `aurora restart`. Full wraparound covers:

@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 151 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 154 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -49,7 +49,12 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-(nothing queued)
+- **Why HarissaCube 0.2.1 won't load on PeerPressure** (0.2.0 does; reported on Ringworm and
+  FreeMyXe too, fine with XeUnshackle). Checked 2026-12-27: imports, page types, writable+
+  executable JIT sections, encryption and hashes all match 0.2.0; storing its zero-filled JIT
+  sections as data didn't help. The kernel reads the whole image, then refuses it ~1.5 s later.
+  The next step is a tracepoint in the kernel's XEX loader for its status, which the
+  kernel-tracepoint rule forbids: only with the user's OK, near the console.
 
 ### Needs a person at the console
 
@@ -81,10 +86,15 @@ CLAUDE.md come from them; the code refuses most of them.
 | 2026-12-25 | smoke's event listener reconnecting while a game quit froze it | Stop listeners before quitting a game |
 | 2026-12-25 | A tracepoint on the kernel's `MmIsAddressValid` froze it at once | Kernel tracepoints only on the Nt* file functions (`trace.KERNEL_UNSAFE`) |
 | 2026-12-25 | With the kernel's `NtReadFile` hooked and the ring in spare section space, a launch stopped before xam opened `default.xex`, and plain launches failed until a reboot | Reads in `--kernel` only with the ring in kernel pool (the default); `--no-alloc` leaves them out. Pool ring checked through two launches 2026-12-27 |
+| 2026-12-27 | A launch the loader refused (HarissaCube 0.2.1) leaves the console on the Xbox dashboard behind a "couldn't start" dialog. Once, with the kernel file hooks set through that and removed there, it then froze (ping only; power cycle). Another time `remote quit` from there worked | After a refused launch, end the capture quickly and `remote quit`; if xbdm and FTP stop answering, ask for a power cycle |
 | 2026-12-27 | `session start --reboot` once didn't come back: ping answered, FTP and xbdm didn't (before any hook was set); a power cycle fixed it | Rare; if `status` can't reach FTP after a reboot, ask for a power cycle |
 
 ## Done (most recent first)
 
+- 2026-12-27: `games install-folder` (homebrew from this PC); `xex.py` reads the page size from
+  the header (64 KB pages for images without the small-pages flag); kernel-mode `remote files`
+  always hooks `NtClose`, so reused handles keep the right path. HarissaCube 0.2.1 vs 0.2.0
+  tested on PeerPressure (see Next).
 - 2026-12-27: `remote files --kernel` watches reads too (ring in kernel pool): two GH3 launches
   with `NtReadFile` hooked inside the kernel, ~1,300 calls each, none dropped; the kernel's loader
   reading `default.xex` shows; a plain launch afterwards works.
