@@ -318,6 +318,8 @@ python -m xbdsm remote trace default.xex+0x8BB17C --seconds 10    # a function b
 python -m xbdsm remote trace xam:XamInputGetState,0x82123450 --args 6   # several at once
 python -m xbdsm remote trace xam:XamInputGetState --json > calls.jsonl
 python -m xbdsm remote trace 0x824ACE38 --launch "Guitar Hero III" --string r3   # from launch, with the path r3 points to
+# what the kernel's title loader returned at each step, for a launch (set in Aurora first)
+python -m xbdsm remote trace 0x8007D830,0x8007D62C --kernel --after --launch "HarissaCube 0.2.1"
 ```
 
 Each call to a traced function logs its arguments (r3..r10 and f1), its caller and the time,
@@ -325,6 +327,18 @@ and the game never stops. When the game has a symbol file (see [Symbol databases
 functions can be named and callers show as names; otherwise they show as module+offset.
 `xam:ORDINAL`, `xam:NAME` and `xboxkrnl:NAME` trace the running game's import thunks for that
 export, i.e. every call the game makes to it (a bare export name works too).
+
+`--after` traces return points instead: each address is the instruction right after a call
+(`bl`), and r3 there is what the call returned, shown with its NTSTATUS name. `--kernel` sets the
+tracepoints in Aurora, where they survive the launch that follows. Inside the kernel, `--after`
+only works in the functions listed in `trace.KERNEL_AFTER_OK` (the title loader chain, by
+kernel build); entries only on the Nt* file functions. This is how a refused homebrew launch
+was traced to its cause:
+
+```text
+   1801.0 ms  after FUN_8007d528+0x104      r3=C000007B STATUS_INVALID_IMAGE_FORMAT
+   1815.9 ms  after XexLoadExecutable+0x50  r3=C000007B STATUS_INVALID_IMAGE_FORMAT
+```
 
 `--stack` adds the call stack, once per call site:
 

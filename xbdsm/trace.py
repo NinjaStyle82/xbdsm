@@ -53,6 +53,50 @@ def kernel_traceable(name: str) -> bool:
     return not name.startswith(KERNEL_UNSAFE)
 
 
+# kernel functions where the user has agreed to tracepoints at return points (--after), by
+# kernel build (xboxkrnl.exe timestamp): (start, end, name). Each runs in the thread that asked
+# for it, at normal priority, like the Nt* file calls. Added 2026-12-27 with the user's OK, to
+# find why the loader refuses an image: the title loader chain of kernel 17559.
+KERNEL_AFTER_OK = {
+    "5DAA916B": [
+        (0x8007D7E0, 0x8007D858, "XexLoadExecutable"),
+        (0x8007D6E8, 0x8007D7C0, "FUN_8007d6e8 (called by XexLoadExecutable)"),
+        (0x8007D528, 0x8007D6E4, "FUN_8007d528"),
+        (0x8007CED0, 0x8007D0E4, "FUN_8007ced0"),
+        (0x8007C4F0, 0x8007CECC, "FUN_8007c4f0 (reads the image)"),
+        (0x8007E780, 0x8007EA80, "FUN_8007e780"),
+    ],
+}
+
+# NTSTATUS values worth a name in a trace
+NTSTATUS = {
+    0x00000000: "STATUS_SUCCESS", 0xC0000001: "STATUS_UNSUCCESSFUL",
+    0xC0000005: "STATUS_ACCESS_VIOLATION", 0xC000000D: "STATUS_INVALID_PARAMETER",
+    0xC0000017: "STATUS_NO_MEMORY", 0xC0000018: "STATUS_CONFLICTING_ADDRESSES",
+    0xC0000022: "STATUS_ACCESS_DENIED", 0xC0000034: "STATUS_OBJECT_NAME_NOT_FOUND",
+    0xC0000035: "STATUS_OBJECT_NAME_COLLISION", 0xC0000039: "STATUS_OBJECT_PATH_INVALID",
+    0xC000003A: "STATUS_OBJECT_PATH_NOT_FOUND", 0xC000007B: "STATUS_INVALID_IMAGE_FORMAT",
+    0xC000009A: "STATUS_INSUFFICIENT_RESOURCES", 0xC00000E5: "STATUS_INTERNAL_ERROR",
+    0xC0000102: "STATUS_FILE_CORRUPT_ERROR", 0xC0000135: "STATUS_DLL_NOT_FOUND",
+    0xC0000138: "STATUS_ORDINAL_NOT_FOUND", 0xC0000139: "STATUS_ENTRYPOINT_NOT_FOUND",
+    0xC0000142: "STATUS_DLL_INIT_FAILED", 0xC0000221: "STATUS_IMAGE_CHECKSUM_MISMATCH",
+    0xC0000428: "STATUS_INVALID_IMAGE_HASH", 0xC0000244: "STATUS_AUDIT_FAILED",
+}
+
+
+def status_name(v: int) -> str:
+    v &= 0xFFFFFFFF
+    return NTSTATUS.get(v, "error" if v & 0x80000000 else "ok")
+
+
+def kernel_after_ok(timestamp: str, addr: int) -> Optional[str]:
+    """the agreed kernel function holding addr (a return-point tracepoint), or None"""
+    for lo, hi, name in KERNEL_AFTER_OK.get(timestamp.upper(), []):
+        if lo <= addr < hi:
+            return name
+    return None
+
+
 class TraceError(RuntimeError):
     pass
 
@@ -445,9 +489,11 @@ class Tracer:
                 return at
         raise TraceError(f"no free code space within 32 MB of {target:08X}")
 
-    def attach(self, addr: int, name: Optional[str] = None, capture=None) -> int:
+    def attach(self, addr: int, name: Optional[str] = None, capture=None,
+               after_call: bool = False) -> int:
         """trace the function at addr; capture: copy data an argument points to at each call
-        (see check_capture; needs Tracer(capture=True))"""
+        (see check_capture; needs Tracer(capture=True)). after_call: addr is the instruction
+        right after a `bl`, so r3 (args[0] in a hit) is what that call returned"""
         if capture is not None:
             if not self.capture:
                 raise TraceError("capture needs Tracer(capture=True)")
@@ -457,7 +503,12 @@ class Tracer:
         prev, word = struct.unpack(">II", self.x.read_memory(addr - 4, 8))
         if any(p["addr"] == addr for p in self.points.values()):
             raise TraceError(f"{addr:08X} is already traced")
-        if word != MFLR_R12 and prev not in (BLR, BCTR, 0):
+        if after_call:
+            if prev >> 26 != 18 or prev & 3 != 1:
+                raise TraceError(f"{self.where(addr)}: the instruction before isn't a call (bl)")
+            if word >> 26 in (18, 19):
+                raise TraceError(f"{self.where(addr)} is a branch ({word:08X})")
+        elif word != MFLR_R12 and prev not in (BLR, BCTR, 0):
             raise TraceError(f"{self.where(addr)} doesn't look like a function start "
                              f"(first instruction {word:08X}, word before {prev:08X})")
         if (word >> 26) == 16:

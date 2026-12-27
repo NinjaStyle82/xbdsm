@@ -317,12 +317,97 @@ def _trace_exports(x, t, con, module, what):
     return thunks
 
 
+def cmd_trace_kernel(a, con):
+    """remote trace --kernel [--after] [--launch GAME]: tracepoints set in Aurora in modules that
+    stay loaded (ring in kernel pool), so they see a launch from its start. Inside the kernel only
+    the Nt* file functions' entries, or with --after the return points in functions the user
+    agreed to (trace.KERNEL_AFTER_OK)"""
+    import json as _json
+    from . import kalloc, trace
+    from .symbols import all_symbols
+    from .xbdm import Xbdm, XbdmError
+    cache = os.path.join(con.cfg.state_dir, "cache")
+    specs = []
+    for spec in a.arg.split(","):
+        spec = spec.strip()
+        if spec.startswith("@"):
+            with open(spec[1:], encoding="utf-8") as fh:
+                specs += [l.split()[0] for l in fh if l.strip() and not l.startswith("#")]
+        elif spec:
+            specs.append(spec)
+    path = g = None
+    if a.launch:
+        g = games_mod.find(con, a.launch)
+        path = games_mod.launch_path(con, g)
+    x = Xbdm(con.cfg.host, timeout=20)
+    x.connect()
+    save = open(a.save, "w", encoding="utf-8") if a.save else None
+    try:
+        if a.launch and x.running_title() is not None:
+            print("a game is running: `xbdsm remote quit` first")
+            return 1
+        syms = None if a.no_symbols else all_symbols(x, cache)
+        kmod = next((m for m in x.modules() if m.get("name", "").lower() == "xboxkrnl.exe"), {})
+        kts = f"{int(kmod.get('timestamp', '0'), 0):08X}"
+        size = 0x8000
+        block = (kalloc.allocate(x, size, cache), size)
+        with trace.Tracer(x, symbols=syms, entries=256, persistent=True, block=block,
+                          stack=a.stack) as t:
+            kb, ks = int(kmod.get("base", "0"), 0), int(kmod.get("size", "0"), 0)
+            for spec in specs:
+                addr = t.resolve(spec)
+                if kb <= addr < kb + ks:
+                    owner = trace.kernel_after_ok(kts, addr) if a.after else None
+                    if a.after and owner is None:
+                        print(f"{spec}: not in a kernel function agreed for --after "
+                              f"(trace.KERNEL_AFTER_OK, kernel {kts})")
+                        return 1
+                    if not a.after and not trace.kernel_traceable(t.where(addr)):
+                        print(f"{spec}: not safe to trace inside the kernel")
+                        return 1
+                t.attach(addr, name=f"{t.where(addr)}" if not a.after else
+                         f"after {t.where(addr)}", after_call=a.after)
+            print(f"{len(t.points)} tracepoints set (kernel {kts}); ring at {t.block:08X}", flush=True)
+            if path:
+                con.launch(path)
+                con.close()
+                print(f"launching {g.name or g.folder}...", flush=True)
+            t0 = None
+            try:
+                for h in t.hits(seconds=a.seconds, interval=0.05):
+                    t0 = h["tb"] if t0 is None else t0
+                    ms = ((h["tb"] - t0) & 0xFFFFFFFF) / 50000.0
+                    r3 = h["args"][0] & 0xFFFFFFFF
+                    line = (f"{ms:10.1f} ms  {h['name']:<44} r3={r3:08X}"
+                            + (f" {trace.status_name(r3)}" if a.after else ""))
+                    print(line, flush=True)
+                    if save:
+                        rec = t.record(h, with_stack=a.stack)
+                        rec["status"] = trace.status_name(r3) if a.after else None
+                        save.write(_json.dumps(rec) + "\n")
+            except KeyboardInterrupt:
+                pass
+            print("\n" + ", ".join(f"{p['name']}: {p['hits']}" for p in t.points.values() if p["hits"])
+                  + (f"; {t.dropped} not read in time" if t.dropped else ""))
+    except (trace.TraceError, XbdmError, ValueError) as e:
+        print(f"trace: {e}")
+        return 1
+    finally:
+        if save:
+            save.close()
+        x.close()
+    print("tracepoints removed")
+    return 0
+
+
 def cmd_trace(a, con):
     """log calls to functions without stopping anything (Frida-style tracepoints)"""
     import json as _json
     from . import trace
     from .symbols import all_symbols, export_ordinal
     from .xbdm import Xbdm, XbdmError
+    if a.arg and (a.kernel or a.after):
+        return cmd_trace_kernel(a, con)
     if not a.arg:
         print("usage: remote trace WHAT[,WHAT...]  (a symbol name, 0x82001234, default.xex+0x1234,\n"
               "       xam:XamInputGetState, xboxkrnl:NtCreateFile, or an export number: xam:401)")
@@ -1304,7 +1389,9 @@ def main(argv=None):
     rm.add_argument("--args", type=int, default=4, help="trace: arguments to show (r3..)")
     rm.add_argument("--writes", action="store_true", help="files: also watch writes")
     rm.add_argument("--kernel", action="store_true",
-                    help="files: hook the kernel's file functions (every caller; with --launch, from the game's first instruction)")
+                    help="files: hook the kernel's file functions (every caller; with --launch, from the game's "
+                    "first instruction); trace: set the tracepoints in Aurora where they survive a launch "
+                    "(with --launch GAME), kernel addresses allowed as described for --after")
     rm.add_argument("--save", metavar="FILE",
                     help="trace: also save every call as JSON lines (a report source)")
     rm.add_argument("--mask-profiles", action="store_true",
@@ -1314,6 +1401,9 @@ def main(argv=None):
     rm.add_argument("--no-alloc", action="store_true",
                     help="remote files: no ring from system pool, only spare space (few slots)")
     rm.add_argument("--only", metavar="MODULE", help="files --kernel: show only calls from this module (default.xex: the game)")
+    rm.add_argument("--after", action="store_true", help="trace: each address is the instruction "
+                    "right after a call; shows r3, what the call returned (an NTSTATUS for kernel "
+                    "code). Inside the kernel only in functions agreed in trace.KERNEL_AFTER_OK")
     rm.add_argument("--string", metavar="REG", help="trace: show the text this register points "
                     "to at each call (r3 for a function taking a path first)")
     rm.add_argument("--launch", metavar="GAME", help="files, trace: start this game and watch from the moment it loads")

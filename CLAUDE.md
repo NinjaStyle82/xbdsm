@@ -42,8 +42,10 @@ sessions, so the first rule beats every other goal: **leave the console as you f
   (as `smoke` does). Opening connections quickly, or a listener reconnecting mid-quit, froze
   the console (power cycle needed). Stop listeners (`remote log`, recorders) before quitting.
 - Tracepoints inside the kernel (`--kernel`, persistent mode): only on functions shown safe
-  (the Nt* file calls). Never on memory management, interrupts, scheduling or locks
-  (`trace.KERNEL_UNSAFE`): one on MmIsAddressValid froze the console.
+  (the Nt* file calls), or with `--after` at return points inside the functions the user agreed
+  to in `trace.KERNEL_AFTER_OK` (the title loader chain, 2026-12-27). Never on memory
+  management, interrupts, scheduling or locks (`trace.KERNEL_UNSAFE`): one on MmIsAddressValid
+  froze the console. Adding a function to `KERNEL_AFTER_OK` needs the user's OK.
 - Never send xbdm `stop` or `break` on this console (softmod, retail kernel): they freeze it
   until a reboot. `remote gdb` is read-only for that reason; use `remote trace` (tracepoints at
   function entries, nothing stops) to see a function's arguments.
