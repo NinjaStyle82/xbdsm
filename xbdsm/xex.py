@@ -209,11 +209,12 @@ RETAIL_KEY = bytes.fromhex("20B185A59D28FDC340583FBB0896BF91")
 
 
 def decrypt(data: bytes) -> Tuple[bytes, str]:
-    """an unencrypted copy of an encrypted, basic-compressed XEX2 (devkit or retail key) and the
-    key it used. The image hashes cover the decrypted image, so only the header digest changes.
-    Why: PeerPressure loads dev-encrypted builds by telling them apart (apparently by their
-    signature); HarissaCube 0.2.1 was refused that way, and its unencrypted copy loads."""
-    from Crypto.Cipher import AES                             # pycryptodome
+    """an unencrypted, basic-compressed copy of an XEX2 that is encrypted (devkit or retail key)
+    and/or LZX-compressed (most retail games), and how it was stored ("retail", "devkit+lzx",
+    ...). The page hash chain covers the plain image, so it is checked and kept; the header digest
+    is recomputed. Why: PeerPressure loads dev-encrypted builds by telling them apart
+    (apparently by their signature); HarissaCube 0.2.1 was refused that way, and its unencrypted
+    copy loads. And `Xex` patches only basic-compressed files."""
     d = bytearray(data)
     magic, _f, pe_off, _r, sec, nopt = struct.unpack(">4sIIIII", d[:24])
     if magic != b"XEX2":
@@ -224,26 +225,42 @@ def decrypt(data: bytes) -> Tuple[bytes, str]:
     if ff is None:
         raise ValueError("no file format header")
     size, enc, comp = struct.unpack(">IHH", d[ff:ff + 8])
-    if enc != 1:
-        raise ValueError("not encrypted")
-    if comp != 1:
-        raise ValueError("only basic compression is handled")
-    blocks = [struct.unpack(">II", d[ff + i:ff + i + 8]) for i in range(8, size, 8)]
+    if enc not in (0, 1) or comp not in (1, 2):
+        raise ValueError(f"encryption {enc} / compression {comp} not handled")
+    if enc == 0 and comp == 1:
+        raise ValueError("already unencrypted and basic-compressed")
     s = parse_security(bytes(d[:max(sec + 0x200, 0x1000)]), sec)
     raw = bytes(d[pe_off:])
-    m = len(raw) // 16 * 16
-    for name, k in (("devkit", DEVKIT_KEY), ("retail", RETAIL_KEY)):
-        key = AES.new(k, AES.MODE_ECB).decrypt(bytes(d[sec + 0x150:sec + 0x160]))
-        dec = AES.new(key, AES.MODE_CBC, bytes(16)).decrypt(raw[:m]) + raw[m:]
-        if dec[:2] == b"MZ":
-            break
+    how = []
+    if enc == 1:
+        from Crypto.Cipher import AES                         # pycryptodome
+        m = len(raw) // 16 * 16
+        for name, k in (("devkit", DEVKIT_KEY), ("retail", RETAIL_KEY)):
+            key = AES.new(k, AES.MODE_ECB).decrypt(bytes(d[sec + 0x150:sec + 0x160]))
+            dec = AES.new(key, AES.MODE_CBC, bytes(16)).decrypt(raw[:m]) + raw[m:]
+            if comp == 1 and dec[:2] == b"MZ":
+                break
+            if comp == 2 and _lzx_blocks_ok(dec, d, ff):
+                break
+        else:
+            raise ValueError("neither the devkit nor the retail key decrypts it")
+        raw = dec
+        how.append(name)
+    if comp == 1:
+        img = bytearray()
+        pos = 0
+        for i in range(8, size, 8):
+            a, z = struct.unpack(">II", d[ff + i:ff + i + 8])
+            img += raw[pos:pos + a] + bytes(z)
+            pos += a
     else:
-        raise ValueError("neither the devkit nor the retail key gives a PE image")
-    img = bytearray()
-    pos = 0
-    for a, z in blocks:
-        img += dec[pos:pos + a] + bytes(z)
-        pos += a
+        from . import lzx
+        window = struct.unpack(">I", d[ff + 8:ff + 12])[0]
+        bits = window.bit_length() - 1
+        if 1 << bits != window:
+            raise ValueError(f"LZX window 0x{window:X} is not a power of two")
+        img = bytearray(lzx.decompress(_lzx_stream(raw, d, ff), s.image_size, bits))
+        how.append("lzx")
     img += bytes(max(0, s.image_size - len(img)))
     want = bytes(d[s.img_hash_off:s.img_hash_off + 20])
     p = 0
@@ -253,8 +270,56 @@ def decrypt(data: bytes) -> Tuple[bytes, str]:
             raise ValueError(f"page hash chain breaks at descriptor {i}: damaged file")
         want = bytes(d[e + 4:e + 24])
         p += npg * s.page
-    d[pe_off:] = dec
-    d[ff + 4:ff + 6] = struct.pack(">H", 0)
+    # the kernel reads each block straight into the image: keep block sizes whole pages
+    stored = bytes(img[:s.image_size]).rstrip(b"\0")
+    stored += bytes(-len(stored) % 0x1000)
+    stored = stored[:s.image_size]
+    zeros = s.image_size - len(stored)
+    if comp == 1:
+        d[pe_off:] = raw
+        d[ff + 4:ff + 6] = struct.pack(">H", 0)
+    else:
+        if size < 24:
+            raise ValueError("file format header too small to rewrite")
+        # basic compression: the stored image and its trailing zeros, then a (0, 0) entry. The
+        # kernel's basic loader (17559: FUN_8007e780) refuses a list whose last word isn't 0
+        d[ff:ff + 24] = struct.pack(">IHHIIII", 24, 0, 1, len(stored), zeros, 0, 0)
+        d[ff + 24:ff + size] = bytes(size - 24)
+        d[pe_off:] = stored
     o = s.digest_off
     d[o:o + 20] = hashlib.sha1(bytes(d[o + 24:s.header_size]) + bytes(d[0:sec + 8])).digest()
-    return bytes(d), name
+    return bytes(d), "+".join(how)
+
+
+def _lzx_walk(raw: bytes, d: bytes, ff: int, check: bool):
+    """the chunks of an LZX-compressed image; each block: next block's size (4) and SHA1 (20),
+    then chunks (u16 size, data) up to a zero size. The first block's size and SHA1 sit in the
+    file format header, each later one's in the block before it."""
+    size, want = struct.unpack(">I", d[ff + 12:ff + 16])[0], bytes(d[ff + 16:ff + 36])
+    p = 0
+    while size:
+        block = raw[p:p + size]
+        if len(block) != size:
+            raise ValueError("compressed image ends inside a block")
+        if check and hashlib.sha1(block).digest() != want:
+            raise ValueError(f"compressed block at 0x{p:X} fails its hash")
+        nxt, want = struct.unpack(">I", block[:4])[0], block[4:24]
+        q = 24
+        while q + 2 <= size:
+            n = (block[q] << 8) | block[q + 1]
+            q += 2
+            if n == 0:
+                break
+            yield block[q:q + n]
+            q += n
+        p += size
+        size = nxt
+
+
+def _lzx_blocks_ok(raw: bytes, d: bytes, ff: int) -> bool:
+    size, want = struct.unpack(">I", d[ff + 12:ff + 16])[0], bytes(d[ff + 16:ff + 36])
+    return hashlib.sha1(raw[:size]).digest() == want
+
+
+def _lzx_stream(raw: bytes, d: bytes, ff: int) -> bytes:
+    return b"".join(_lzx_walk(raw, d, ff, check=True))

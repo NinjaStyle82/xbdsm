@@ -752,8 +752,10 @@ candidates in `~/.xbdsm/search.json` and narrows them. Pokes are RAM only.
 - `iso-extract game.iso [folder]`: the files of an Xbox / Xbox 360 disc image (XDVDFS), ready
   for `games install-folder`
 - `xex-decrypt default.xex [out.xex]` (needs `pycryptodome`): an unencrypted copy of a devkit-
-  or retail-encrypted XEX, hashes checked. PeerPressure refused dev-encrypted HarissaCube 0.2.1
-  ("The game couldn't start"); its unencrypted copy runs
+  or retail-encrypted XEX, hashes checked; LZX-compressed retail XEXs (most disc games) come out
+  basic-compressed, so `xex.py` can patch them. PeerPressure refused dev-encrypted HarissaCube
+  0.2.1 ("The game couldn't start"); its unencrypted copy runs. Quake 4's frame-rate patch
+  (r_lod_shadows on by default, 20 -> 26 fps in a heavy scene) was made this way
 - `aurora art "Guitar Hero 5" cover.jpg` (needs `pillow numpy`; a title ID works too, for apps
   outside Games): writes the game's
   `GC<TitleID>.asset` (900x600 DXT5, Aurora's own layout) and keeps the old one in

@@ -12,7 +12,7 @@ Last updated: 2026-12-25.
 
 - Branch `main` is the only branch; it is pushed to GitHub and CI runs the offline tests on
   Windows and Linux (`.github/workflows/tests.yml`).
-- Tests: `python -m unittest discover tests`, 162 pass. The AnyLink patch tests need the
+- Tests: `python -m unittest discover tests`, 166 pass. The AnyLink patch tests need the
   v5.3.0 release `.xex` as a fixture (see CLAUDE.md); without it they are skipped.
 - The console's normal setup is the recorded known-good one ("Ready to play"); no session open.
 - Bundled symbol files (`xbdsm/data/symbols/`): Guitar Hero II (415607E7), Guitar Hero III
@@ -49,12 +49,11 @@ Last updated: 2026-12-25.
 
 ### Next (no person needed at the console)
 
-- Quake 4 (415607D2, /Hdd1/Games/Quake 4) frame-rate fix: `r_lod_shadows 1` (see Done). Make
-  it stick: point the static idCVar's default (obj 0x829A????+8, find it by name in a dump) at a
-  "1" string in default.xex. The XEX is LZX-compressed: needs LZX decompression in `xex.py`
-  (useful for any retail game). default.cfg does not work: this build never runs it at start
-  (kernel file monitor: it opens d:\pk4mode, then only default.pk4), and r_lod_shadows lacks
-  NOCHEAT. Then check it in combat scenes and other levels.
+- Quake 4 frame-rate patch (see Done, 2026-12-27): check it in combat scenes and later levels,
+  then decide whether to install it for play and to offer it in the Xbox Homebrew Discord
+  (the patched file is built from the user's own disc, so share the recipe, not the XEX).
+  Building it: `xex-decrypt default.xex` (now also LZX), then
+  `Xex.set_word(0x829AAF84 + 8, 0x8205FB34)` (r_lod_shadows' default -> r_shadows' "1").
 
 ### Needs a person at the console
 
@@ -87,10 +86,19 @@ CLAUDE.md come from them; the code refuses most of them.
 | 2026-12-25 | A tracepoint on the kernel's `MmIsAddressValid` froze it at once | Kernel tracepoints only on the Nt* file functions (`trace.KERNEL_UNSAFE`) |
 | 2026-12-25 | With the kernel's `NtReadFile` hooked and the ring in spare section space, a launch stopped before xam opened `default.xex`, and plain launches failed until a reboot | Reads in `--kernel` only with the ring in kernel pool (the default); `--no-alloc` leaves them out. Pool ring checked through two launches 2026-12-27 |
 | 2026-12-27 | A launch the loader refused (HarissaCube 0.2.1) leaves the console on the Xbox dashboard behind a "couldn't start" dialog. Once, with the kernel file hooks set through that and removed there, it then froze (ping only; power cycle). Another time `remote quit` from there worked | After a refused launch, end the capture quickly and `remote quit`; if xbdm and FTP stop answering, ask for a power cycle |
+| 2026-12-27 | After several refused launches, the "couldn't start" dialog kept coming back over the next game that did start (title screen, menus) | Reboot after refused launches before judging a new build |
 | 2026-12-27 | `session start --reboot` once didn't come back: ping answered, FTP and xbdm didn't (before any hook was set); a power cycle fixed it | Rare; if `status` can't reach FTP after a reboot, ask for a power cycle |
 
 ## Done (most recent first)
 
+- 2026-12-27: LZX. `xbdsm/lzx.py` decodes LZX (libmspack semantics); `xex-decrypt` now turns an
+  LZX-compressed retail XEX into an unencrypted basic-compressed one, page hashes checked.
+  Two loader rules found by tracing the 17559 kernel (c4f0 picks FUN_8007e780 for basic,
+  FUN_8007ea80 for LZX): the basic block list must end with a (0, 0) entry, and each block's
+  data size must be whole 4 KB pages; either one wrong gives STATUS_INVALID_IMAGE_FORMAT
+  ("The game couldn't start"). Checked live: Quake 4 converted and patched (r_lod_shadows
+  default "1") boots, the live cvar reads 1, heavy spot 25.8 fps vs 21.5 with r_lod_shadows 0.
+  The original default.xex was put back after the test.
 - 2026-12-27: Quake 4 profiled live. Heavy spot (first level, facing the Strogg facility):
   20.1 fps, 50 ms frames. The engine's own com_speeds timers (globals at 0x829C1D0C: frame,
   w +8, backend +0xC, frontend +0x10, game +0x18; read with com_speeds 1) show game 13 +

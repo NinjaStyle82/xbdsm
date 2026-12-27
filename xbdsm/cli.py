@@ -1302,7 +1302,7 @@ def main(argv=None):
     ie.add_argument("file")
     ie.add_argument("out", nargs="?", help="default: the ISO's name without .iso")
     xd = sub.add_parser("xex-decrypt", help="write an unencrypted copy of an XEX (devkit or retail key; "
-                        "for dev-encrypted homebrew PeerPressure refuses)")
+                        "for dev-encrypted homebrew PeerPressure refuses; LZX comes out basic-compressed)")
     xd.add_argument("file")
     xd.add_argument("out", nargs="?", help="default: FILE-decrypted.xex")
     r = sub.add_parser("recovery-usb", help="write the known-good pploader.ini to a USB stick")
